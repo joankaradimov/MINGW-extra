@@ -1,0 +1,81 @@
+# Maintainer: Joan Karadimov <joan.karadimov@gmail.com>
+
+_realname=lunasvg
+pkgbase=mingw-w64-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
+pkgver=3.5.0
+pkgrel=1
+pkgdesc="SVG rendering and manipulation library in C++ (mingw-w64)"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64')
+url='https://github.com/sammycage/lunasvg'
+msys2_repository_url='https://github.com/sammycage/lunasvg'
+msys2_references=(
+  'aur: lunasvg'
+)
+license=('spdx:MIT')
+depends=("${MINGW_PACKAGE_PREFIX}-cc-libs"
+         "${MINGW_PACKAGE_PREFIX}-plutovg")
+makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
+             "${MINGW_PACKAGE_PREFIX}-cmake"
+             "${MINGW_PACKAGE_PREFIX}-ninja")
+source=("${_realname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz"
+        "test-lunasvg.cpp")
+sha256sums=('1abf1472ee6c4d19797916e8cc3c2e4b628e0d81178ffac60bdb0d457e32c690'
+            'b6b1aa29c3ec051903348beb086e8c8a4f9d6f7d4e45375929285e9234a9af67')
+
+prepare() {
+  # The plutovg submodule, empty in the tarball; the system one is used.
+  rm -r "${_realname}-${pkgver}/plutovg"
+}
+
+build() {
+  declare -a extra_config
+  if check_option "debug" "n"; then
+    extra_config+=("-DCMAKE_BUILD_TYPE=Release")
+  else
+    extra_config+=("-DCMAKE_BUILD_TYPE=Debug")
+  fi
+
+  MSYS2_ARG_CONV_EXCL="-DCMAKE_INSTALL_PREFIX=" \
+    cmake \
+      -GNinja \
+      -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}" \
+      "${extra_config[@]}" \
+      -DBUILD_SHARED_LIBS=ON \
+      -DUSE_SYSTEM_PLUTOVG=ON \
+      -DLUNASVG_BUILD_EXAMPLES=OFF \
+      -S "${_realname}-${pkgver}" \
+      -B "build-${MSYSTEM}"
+
+  cmake --build "build-${MSYSTEM}"
+}
+
+check() {
+  # Upstream has no tests. A consumer of the staged package, found through
+  # its CMake config, renders an SVG and checks the pixels.
+  local _stage="${srcdir}/stage-${MSYSTEM}" _consumer="${srcdir}/consumer-${MSYSTEM}"
+  rm -rf "${_stage}" "${_consumer}"
+  DESTDIR="${_stage}" cmake --install "build-${MSYSTEM}"
+
+  mkdir -p "${_consumer}"
+  cp "${srcdir}/test-lunasvg.cpp" "${_consumer}/"
+  cat > "${_consumer}/CMakeLists.txt" <<'EOF'
+cmake_minimum_required(VERSION 3.15)
+project(test-lunasvg CXX)
+find_package(lunasvg 3.5 REQUIRED)
+add_executable(test-lunasvg test-lunasvg.cpp)
+target_link_libraries(test-lunasvg PRIVATE lunasvg::lunasvg)
+EOF
+  cmake -GNinja -DCMAKE_PREFIX_PATH="${_stage}${MINGW_PREFIX}" \
+    -S "${_consumer}" -B "${_consumer}/build"
+  cmake --build "${_consumer}/build"
+  PATH="${_stage}${MINGW_PREFIX}/bin:${PATH}" "${_consumer}/build/test-lunasvg.exe"
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install "build-${MSYSTEM}"
+
+  install -Dm644 "${_realname}-${pkgver}/LICENSE" \
+    "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/LICENSE"
+}
