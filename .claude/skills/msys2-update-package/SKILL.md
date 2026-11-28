@@ -203,7 +203,10 @@ python -I $R start --work $T/queue --old $T/old/<pkg>/src/<dir> --new <pkg>/src/
 ```
 
 A recipe that unpacks its own sources in `prepare()` (`noextract`) gets no tree from
-`--noprepare`; unpack both tarballs the way its `prepare()` does, with the same options.
+`--noprepare`; unpack both tarballs the way its `prepare()` does, with the same options. The
+same goes for anything `prepare()` does to the sources before its patches (chkdraft converts its
+UTF-16 resource script with `iconv`): do it to both trees, or a patch made in the queue will not
+match what `prepare()` patches.
 `<dir>` is where `prepare()` applies the patches; they are taken at `-p1` (`--strip 0` for
 `-p0`). If `start` says a patch does not apply to the old tree, the recipe applies it some
 other way (another directory, a condition): handle that one by hand.
@@ -236,7 +239,10 @@ nothing conflicts: qtermwidget 2.5.0 added a `getPtyName()` that asks for a POSI
 the ConPTY patch removes on Windows, and its rewritten `done()` still asked the process for an
 exit status the Windows class does not have. So build every environment before calling the
 patches done. While resolving a patch's conflict, carry its intent into the code around it (the
-`done()` call above); for new upstream code that breaks, write a new patch. Read the changelog
+`done()` call above); for new upstream code that breaks, write a new patch, unless an existing
+patch's stated purpose already covers it (chkdraft's "include the standard headers that are
+used" took 2.20's new missing includes). To change a patch in the middle of the queue, check out
+its commit, amend it, and replay the rest with `git rebase --onto HEAD <old commit> queue`. Read the changelog
 for new behaviour in the code the patches touch, and when `check()` does not reach it, test it
 on Windows directly: the same `done()` began popping a modal dialog whenever `bash.exe` exited
 non-zero, because its "is this an interactive shell" test looks for a name ending in `sh`.
