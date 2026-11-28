@@ -4,7 +4,7 @@ _realname=chkdraft
 _upstreamname=Chkdraft
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
-pkgver=2.12
+pkgver=2.20
 pkgrel=1
 pkgdesc="A StarCraft map editor based on Scmdraft (mingw-w64)"
 arch=('any')
@@ -15,7 +15,7 @@ license=('spdx:MIT')
 msys2_repository_url='https://github.com/TheNitesWhoSay/Chkdraft'
 # Header-only. Upstream's CMake fetches this exact tag with FetchContent; it is
 # supplied from source=() instead so the build never reaches the network.
-_rarecppver=2.6.2
+_rarecppver=2.6.5
 # Chkdraft defines UNICODE and hands wchar_t paths to StormLib and CascLib, so
 # it needs both in their UNICODE flavour: stormlib is built that way from 9.40-3
 # on, casclib always has been here. Both reject a mismatch at compile time.
@@ -46,20 +46,24 @@ source=("${_realname}-${pkgver}.tar.gz::https://github.com/TheNitesWhoSay/${_ups
         "0008-link-the-static-libraries-in-dependency-order.patch"
         "0009-keep-user-data-in-local-appdata.patch"
         "0010-decode-profile-paths-as-utf-8.patch"
-        "0011-compare-backup-times-in-the-right-order.patch")
-sha256sums=('f65e3604152adfeaf53e89464446101c6b223d842fa92fbb60b2692f415a2c23'
-            '3e0250cf2c8a87470bd6817f5fa8fb18e995f7c3d18264543fe62e36e1094a73'
+        "0011-compare-backup-times-in-the-right-order.patch"
+        "0012-spell-menuex-separators-the-way-windres-reads-them.patch"
+        "0013-make-the-tile-alternative-comparison-const.patch")
+sha256sums=('a8f0ba6fc08e20a942fa84b6b2184ba59fc9b3a106b73e82ab738e8275aab923'
+            'bbb3b74075915a3dbe0e6f1503053a985e9b307764af2aa55a6b0d4911c3cc6a'
             '584784b76287095bedf1f244707c95b8541ee79f001b824664e91159e51606af'
             '74234d01c90d54d22be6c607e2f6aab3973b6204a0757a4feb569eebc70ac187'
             '91a7aa258f647bcbf0a1f1e6f52c7e4e0566c6450626a919e4f30aaede9a544b'
-            'b9739ecb720fe638423dd682b000365fea6ddc92c3c32d4e67b8fde279351b3a'
+            'd36697810be07293080f06229f9cc781f32d6c7e420acadac9639a65518ebf26'
             'ae37ca81698efd955a527cdd547b56613b2dcc03cc3483be6f74daa7db702c66'
             'd11095c6c38cb2f744c7e6bf5ad9313595bac4b397cfd2e347ab01c6abf5b154'
             'e66afd383a12d9258f2a9c1873691ebd6bbc641cd7d31043514cb419ab17c0fc'
             'f6c5f05ec6915973b76708e57bc352cf477c535652d748abad93d5cf8bc17138'
             'c3df53399719317db6a6c0c7dd9a841b53f1ae9df3401160e5e76384d4ce2403'
             'b215383c9c1e259e58261fbca1915def8ed7a20fa5749cda84c6b6fc81db478d'
-            '13f9a89b2acb9fb534ed177b92db695a8fa85b5155d68b39c11c53918dbc1b5c')
+            '13f9a89b2acb9fb534ed177b92db695a8fa85b5155d68b39c11c53918dbc1b5c'
+            'aaa6b2cc4d6032432d7257c46bf089c350bc32e3538fb81b5e4e4a2ad8659065'
+            '84e8b5ba8ec417e0d7182a47b56c0bd843ff463f118fc1d4d36d750f58de9493')
 
 apply_patch_with_msg() {
   for _patch in "$@"; do
@@ -88,6 +92,13 @@ prepare() {
     0009-keep-user-data-in-local-appdata.patch \
     0010-decode-profile-paths-as-utf-8.patch \
     0011-compare-backup-times-in-the-right-order.patch
+
+  # resource.rc keeps its CRLF line endings through iconv, and so do these
+  # hunks; MSYS patch applies CRLF hunks only in binary mode.
+  msg2 "Applying 0012-spell-menuex-separators-the-way-windres-reads-them.patch"
+  patch -Np1 --binary -i "${srcdir}/0012-spell-menuex-separators-the-way-windres-reads-them.patch"
+
+  apply_patch_with_msg 0013-make-the-tile-alternative-comparison-const.patch
 }
 
 build() {

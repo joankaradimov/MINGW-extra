@@ -1,0 +1,24 @@
+Make the tile alternative comparison const
+
+The tile downgrader (new in 2.20) sorts a std::vector<TileAlternative>, whose
+operator< is a non-const member function. std::sort compares through const
+references, which libc++ enforces and libstdc++ does not, so CLANG64 stopped
+with "invalid operands to binary expression ('const TileAlternative' and
+'const TileAlternative')". The comparison changes nothing; mark it const.
+
+Upstream: not submitted yet (master still has it)
+Applies-to: all environments
+
+diff --git a/src/chkdraft/mapping/chkd_plugins.cpp b/src/chkdraft/mapping/chkd_plugins.cpp
+index 0430bcc..3f7e876 100644
+--- a/src/chkdraft/mapping/chkd_plugins.cpp
++++ b/src/chkdraft/mapping/chkd_plugins.cpp
+@@ -941,7 +941,7 @@ struct TileAlternative
+     std::uint16_t altMtxmTileValue = 0;
+     std::uint64_t matchScore = 0;
+ 
+-    inline bool operator<(const TileAlternative & other) { return matchScore > other.matchScore || (matchScore == other.matchScore && altMtxmTileValue < other.altMtxmTileValue); }
++    inline bool operator<(const TileAlternative & other) const { return matchScore > other.matchScore || (matchScore == other.matchScore && altMtxmTileValue < other.altMtxmTileValue); }
+ };
+ 
+ std::uint16_t getMegaTileIndex(const Sc::Terrain::Tiles & tiles, std::uint16_t mtxmTileValue)

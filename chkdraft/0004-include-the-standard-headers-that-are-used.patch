@@ -7,23 +7,43 @@ windows_item.cpp calls std::find, without including <cstring>, <memory> or
 libstdc++ does not, so GCC stops with "'memset' is not a member of 'std'" and
 its siblings -- in every translation unit that includes edit_control.h.
 
+2.20 added more of the same: edit_control.h and dropdown_control.h call
+std::strtoll without <cstdlib>, and list_view_control.cpp uses std::vector
+without <vector>. Clang's libc++ supplies neither through other headers, so
+CLANG64 stopped with "no member named 'strtoll' in namespace 'std'".
+
 Upstream: not submitted yet
 Applies-to: all environments
 
+Refreshed for 2.20.
+
+diff --git a/src/windows/dropdown_control.h b/src/windows/dropdown_control.h
+index b8a1565..4f9dec4 100644
+--- a/src/windows/dropdown_control.h
++++ b/src/windows/dropdown_control.h
+@@ -1,6 +1,7 @@
+ #ifndef DROPDOWNCONTROL_H
+ #define DROPDOWNCONTROL_H
+ #include "window_control.h"
++#include <cstdlib>
+ #include <vector>
+ 
+ namespace WinLib {
 diff --git a/src/windows/edit_control.h b/src/windows/edit_control.h
-index e7feb32..3db05d5 100644
+index e7feb32..f29517c 100644
 --- a/src/windows/edit_control.h
 +++ b/src/windows/edit_control.h
-@@ -1,6 +1,7 @@
+@@ -1,6 +1,8 @@
  #ifndef EDITCONTROL_H
  #define EDITCONTROL_H
  #include "window_control.h"
++#include <cstdlib>
 +#include <cstring>
  
  namespace WinLib {
  
 diff --git a/src/windows/list_box_control.cpp b/src/windows/list_box_control.cpp
-index 8cc0725..8d9d15b 100644
+index 0e3fe2e..783474f 100644
 --- a/src/windows/list_box_control.cpp
 +++ b/src/windows/list_box_control.cpp
 @@ -2,6 +2,7 @@
@@ -34,8 +54,20 @@ index 8cc0725..8d9d15b 100644
  
  namespace WinLib {
  
+diff --git a/src/windows/list_view_control.cpp b/src/windows/list_view_control.cpp
+index ebd7702..faeb54a 100644
+--- a/src/windows/list_view_control.cpp
++++ b/src/windows/list_view_control.cpp
+@@ -2,6 +2,7 @@
+ #include "cross_cut/simple_icu.h"
+ #include <CommCtrl.h>
+ #include <iostream>
++#include <vector>
+ 
+ namespace WinLib {
+ 
 diff --git a/src/windows/windows_item.cpp b/src/windows/windows_item.cpp
-index 3340fe9..30d7c7e 100644
+index 3d9d198..dbb78d3 100644
 --- a/src/windows/windows_item.cpp
 +++ b/src/windows/windows_item.cpp
 @@ -1,6 +1,7 @@

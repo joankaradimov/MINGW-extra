@@ -1,0 +1,215 @@
+Spell the MENUEX separators the way windres reads them
+
+Chkdraft 2.20 turned the main menu into a MENUEX resource, and Visual Studio
+wrote its 29 separators in the bare form, MENUITEM MFT_SEPARATOR. Microsoft's
+rc accepts that; neither resource compiler MSYS2 has does:
+
+    GNU windres (UCRT64):   resource.rc:61: syntax error
+    llvm-windres (CLANG64): expected string, got 0x00000800L
+
+Both take MENUEX's documented form, an empty text with the type spelled out --
+MENUITEM "", 0, MFT_SEPARATOR -- which is what Microsoft's documentation shows.
+The hunks are against the UTF-8 copy of the script that prepare() makes.
+
+Upstream: not submitted yet
+Applies-to: all environments
+
+diff --git a/res/resource.rc b/res/resource.rc
+index a7145e8..4ea9cc5 100644
+--- a/res/resource.rc
++++ b/res/resource.rc
+@@ -58,7 +58,7 @@ BEGIN
+         MENUITEM "&Open Backups",               ID_ADVANCED_OPENBACKUPDATABASE,MFT_STRING,MFS_ENABLED
+         POPUP "&Recent Maps",                   65535,MFT_STRING,MFS_ENABLED
+         BEGIN
+-            MENUITEM MFT_SEPARATOR
++            MENUITEM "", 0, MFT_SEPARATOR
+             MENUITEM "Empty Recent Maps List",      ID_RECENTMAPS_EMPTYRECENTMAPSLIST,MFT_STRING,MFS_GRAYED
+         END
+         POPUP "Profiles",                       65535,MFT_STRING,MFS_ENABLED
+@@ -66,39 +66,39 @@ BEGIN
+             MENUITEM "Reload",                      ID_PROFILES_RELOAD,MFT_STRING,MFS_ENABLED
+             MENUITEM "Find Profile...",             ID_PROFILES_FINDPROFILE,MFT_STRING,MFS_ENABLED
+             MENUITEM "Edit Profiles...",            ID_PROFILES_EDITPROFILES,MFT_STRING,MFS_ENABLED
+-            MENUITEM MFT_SEPARATOR
++            MENUITEM "", 0, MFT_SEPARATOR
+         END
+         MENUITEM "&Close\tCtrl+F4",             ID_FILE_CLOSE1,MFT_STRING,MFS_GRAYED
+         MENUITEM "&Save\tCtrl+S",               ID_FILE_SAVE1,MFT_STRING,MFS_GRAYED
+         MENUITEM "Save &As\tCtrl+Shift+S",      ID_FILE_SAVEAS1,MFT_STRING,MFS_GRAYED
+         MENUITEM "Save &Image\tAlt+PrtSc",      ID_FILE_SAVEIMAGE1,MFT_STRING,MFS_GRAYED
+-        MENUITEM MFT_SEPARATOR
++        MENUITEM "", 0, MFT_SEPARATOR
+         MENUITEM "&Quit\tAlt+F4",               ID_FILE_QUIT1,MFT_STRING,MFS_ENABLED
+     END
+     POPUP "Edi&t",                          65535,MFT_STRING,MFS_ENABLED
+     BEGIN
+         MENUITEM "Undo\tCtrl+&Z",               ID_EDIT_UNDO1,MFT_STRING,MFS_GRAYED
+         MENUITEM "Redo\tCtrl+&Y",               ID_EDIT_REDO1,MFT_STRING,MFS_GRAYED
+-        MENUITEM MFT_SEPARATOR
++        MENUITEM "", 0, MFT_SEPARATOR
+         MENUITEM "Cut\tCtrl+&X",                ID_EDIT_CUT1,MFT_STRING,MFS_GRAYED
+         MENUITEM "Copy\tCtrl+&C",               ID_EDIT_COPY1,MFT_STRING,MFS_GRAYED
+         MENUITEM "Paste\tCtrl+&V",              ID_EDIT_PASTE1,MFT_STRING,MFS_GRAYED
+-        MENUITEM MFT_SEPARATOR
++        MENUITEM "", 0, MFT_SEPARATOR
+         POPUP "Find",                           65535,MFT_STRING,MFS_ENABLED
+         BEGIN
+             MENUITEM "Start Location\tCtrl+G",      ID_FIND_STARTLOCATION,MFT_STRING,MFS_GRAYED
+         END
+-        MENUITEM MFT_SEPARATOR
++        MENUITEM "", 0, MFT_SEPARATOR
+         MENUITEM "Select All\tCtrl+&A",         ID_EDIT_SELECTALL,MFT_STRING,MFS_GRAYED
+         MENUITEM "Delete\t&Del",                ID_EDIT_DELETE,MFT_STRING,MFS_GRAYED
+         MENUITEM "Clear Selections\t&Esc",      ID_EDIT_CLEARSELECTIONS,MFT_STRING,MFS_GRAYED
+         MENUITEM "Convert to &Terrain",         ID_EDIT_CONVERTTOTERRAIN,MFT_STRING,MFS_GRAYED
+         MENUITEM "Stac&k Selected",             ID_EDIT_STACKSELECTED,MFT_STRING,MFS_GRAYED
+-        MENUITEM MFT_SEPARATOR
++        MENUITEM "", 0, MFT_SEPARATOR
+         MENUITEM "Create &Location",            ID_EDIT_CREATELOCATION,MFT_STRING,MFS_GRAYED
+         MENUITEM "Create &Inverted Location",   ID_EDIT_CREATEINVERTEDLOCATION,MFT_STRING,MFS_GRAYED
+         MENUITEM "Create Mobile Inverted Location", ID_EDIT_CREATEMOBILEINVERTEDLOCATION,MFT_STRING,MFS_GRAYED
+-        MENUITEM MFT_SEPARATOR
++        MENUITEM "", 0, MFT_SEPARATOR
+         MENUITEM "P&roperties\tEnter",          ID_EDIT_PROPERTIES,MFT_STRING,MFS_GRAYED
+     END
+     POPUP "&View",                          65535,MFT_STRING,MFS_ENABLED
+@@ -112,7 +112,7 @@ BEGIN
+             MENUITEM "&Extra Large\tAlt+E",         ID_GRID_EXTRALARGE,MFT_STRING,MFS_GRAYED
+             MENUITEM "&Custom",                     ID_GRID_CUSTOM,MFT_STRING,MFS_GRAYED
+             MENUITEM "&Disabled",                   ID_GRID_DISABLED,MFT_STRING,MFS_GRAYED
+-            MENUITEM MFT_SEPARATOR
++            MENUITEM "", 0, MFT_SEPARATOR
+             POPUP "C&olor",                         65535,MFT_STRING,MFS_ENABLED
+             BEGIN
+                 MENUITEM "&Black",                      ID_COLOR_BLACK,MFT_STRING,MFS_GRAYED
+@@ -152,20 +152,20 @@ BEGIN
+         BEGIN
+             MENUITEM "Classic GDI\tAlt+1",          ID_SKIN_CLASSICGDI,MFT_STRING,MFS_GRAYED
+             MENUITEM "Classic OpenGL\tAlt+2",       ID_SKIN_CLASSICOPENGL,MFT_STRING,MFS_GRAYED
+-            MENUITEM MFT_SEPARATOR
++            MENUITEM "", 0, MFT_SEPARATOR
+             MENUITEM "Remastered SD\tAlt+3",        ID_SKIN_REMASTEREDSD,MFT_STRING,MFS_GRAYED
+             MENUITEM "Remastered HD2\tAlt+4",       ID_SKIN_REMASTEREDHD2,MFT_STRING,MFS_GRAYED
+             MENUITEM "Remastered HD\tAlt+5",        ID_SKIN_REMASTEREDHD,MFT_STRING,MFS_GRAYED
+-            MENUITEM MFT_SEPARATOR
++            MENUITEM "", 0, MFT_SEPARATOR
+             MENUITEM "Carbot HD2\tAlt+6",           ID_SKIN_CARBOTHD2,MFT_STRING,MFS_GRAYED
+             MENUITEM "Carbot HD\tAlt+7",            ID_SKIN_CARBOTHD,MFT_STRING,MFS_GRAYED
+         END
+-        MENUITEM MFT_SEPARATOR
++        MENUITEM "", 0, MFT_SEPARATOR
+         POPUP "Terrain",                        65535,MFT_STRING,MFS_ENABLED
+         BEGIN
+             MENUITEM "Display Tile Elevations",     ID_TERRAIN_DISPLAYTILEELEVATIONS,MFT_STRING,MFS_GRAYED
+             MENUITEM "Display Tile Buildability",   ID_TERRAIN_DISPLAYTILEBUILDABILITY,MFT_STRING,MFS_GRAYED
+-            MENUITEM MFT_SEPARATOR
++            MENUITEM "", 0, MFT_SEPARATOR
+             MENUITEM "Display Tile Values (&TILE)", ID_TERRAIN_DISPLAYTILEVALUES,MFT_STRING,MFS_GRAYED
+             MENUITEM "Display Tile Values (&MTXM)", ID_TERRAIN_DISPLAYTILEVALUESMTXM,MFT_STRING,MFS_GRAYED
+             MENUITEM "Display Isom Values (&ISOM)", ID_TERRAIN_DISPLAYISOMVALUES,MFT_STRING,MFS_GRAYED
+@@ -187,18 +187,18 @@ BEGIN
+         BEGIN
+             MENUITEM "Default &Unexplored",         ID_PREVIEWFOGOFWAR_DEFAULTUNEXPLORED,MFT_STRING,MFS_GRAYED
+             MENUITEM "Default &Explored",           ID_PREVIEWFOGOFWAR_DEFAULTEXPLORED,MFT_STRING,MFS_GRAYED
+-            MENUITEM MFT_SEPARATOR
++            MENUITEM "", 0, MFT_SEPARATOR
+             MENUITEM "&Show Fog Of War explored areas", ID_PREVIEWFOGOFWAR_SHOWFOGOFWAREXPLOREDAREAS,MFT_STRING,MFS_GRAYED
+         END
+-        MENUITEM MFT_SEPARATOR
++        MENUITEM "", 0, MFT_SEPARATOR
+         POPUP "Logger",                         65535,MFT_STRING,MFS_ENABLED
+         BEGIN
+             MENUITEM "Hide Logger",                 ID_LOGGER_TOGGLELOGGER,MFT_STRING,MFS_ENABLED
+             MENUITEM "Hide Line Numbers",           ID_LOGGER_TOGGLELINENUMBERS,MFT_STRING,MFS_ENABLED
+-            MENUITEM MFT_SEPARATOR
++            MENUITEM "", 0, MFT_SEPARATOR
+             MENUITEM "Open Log File",               ID_LOGGER_OPENLOGFILE,MFT_STRING,MFS_ENABLED
+             MENUITEM "Open Log File Directory",     ID_LOGGER_OPENLOGFILEDIRECTORY,MFT_STRING,MFS_ENABLED
+-            MENUITEM MFT_SEPARATOR
++            MENUITEM "", 0, MFT_SEPARATOR
+             POPUP "Log Level",                      65535,MFT_STRING,MFS_ENABLED
+             BEGIN
+                 MENUITEM "[0] Off",                     ID_LOGLEVEL_OFF,MFT_STRING,MFS_ENABLED
+@@ -233,7 +233,7 @@ BEGIN
+             MENUITEM "Snap to &tiles",              ID_LOCATIONS_SNAPTOTILE,MFT_STRING,MFS_GRAYED
+             MENUITEM "Snap to &Active grid",        ID_LOCATIONS_SNAPTOACTIVEGRID,MFT_STRING,MFS_GRAYED
+             MENUITEM "&No Snap",                    ID_LOCATIONS_NOSNAP,MFT_STRING,MFS_GRAYED | MFS_CHECKED
+-            MENUITEM MFT_SEPARATOR
++            MENUITEM "", 0, MFT_SEPARATOR
+             MENUITEM "Lock Anywhere",               ID_LOCATIONS_LOCKANYWHERE,MFT_STRING,MFS_GRAYED | MFS_CHECKED
+         END
+         POPUP "&Doodads",                       65535,MFT_STRING,MFS_ENABLED
+@@ -249,12 +249,12 @@ BEGIN
+             MENUITEM "Snap Selection to Tiles",     ID_CUTCOPYPASTE_SNAPSELECTIONTOTILES,MFT_STRING,MFS_GRAYED
+             MENUITEM "Snap Selection to Grid",      ID_CUTCOPYPASTE_SNAPSELECTIONTOGRID,MFT_STRING,MFS_GRAYED
+             MENUITEM "No Snap",                     ID_CUTCOPYPASTE_NOSNAP,MFT_STRING,MFS_GRAYED
+-            MENUITEM MFT_SEPARATOR
++            MENUITEM "", 0, MFT_SEPARATOR
+             MENUITEM "Include Doodad Tiles",        ID_CUTCOPYPASTE_INCLUDEDOODADTILES,MFT_STRING,MFS_GRAYED
+-            MENUITEM MFT_SEPARATOR
++            MENUITEM "", 0, MFT_SEPARATOR
+             MENUITEM "Fill Similar Tiles",          ID_CUTCOPYPASTE_FILLSIMILARTILES,MFT_STRING,MFS_GRAYED
+         END
+-        MENUITEM MFT_SEPARATOR
++        MENUITEM "", 0, MFT_SEPARATOR
+         POPUP "&Key Bindings",                  65535,MFT_STRING | MFT_RIGHTJUSTIFY,MFS_ENABLED
+         BEGIN
+             MENUITEM "Enable &WASD",                ID_KEYBINDINGS_ENABLEWASDSCROLL,MFT_STRING,MFS_GRAYED
+@@ -263,11 +263,11 @@ BEGIN
+         BEGIN
+             MENUITEM "&Enable Sound",               ID_OPTIONS_ENABLESOUND,MFT_STRING,MFS_GRAYED
+         END
+-        MENUITEM MFT_SEPARATOR
++        MENUITEM "", 0, MFT_SEPARATOR
+         MENUITEM "P&rofile Settings...",        ID_OPTIONS_PROFILESETTINGS,MFT_STRING,MFS_GRAYED
+         MENUITEM "Load Options...",             ID_EDITOR_LOADOPTIONS,MFT_STRING,MFS_GRAYED
+         MENUITEM "Save Options...",             ID_OPTIONS_SAVEOPTIONS,MFT_STRING,MFS_GRAYED
+-        MENUITEM MFT_SEPARATOR
++        MENUITEM "", 0, MFT_SEPARATOR
+         MENUITEM "A&ssociate Map Files with Chkdraft", ID_ADVANCED_ASSOCIATEMAPFILESWITHC,MFT_STRING,MFS_GRAYED
+         MENUITEM "&Automatically check for updates", ID_ADVANCED_AUTOMATICALLYCHECKFORUPDATES,MFT_STRING,MFS_GRAYED
+         MENUITEM "Cr&eate Start Menu Entries",  ID_ADVANCED_CREATESTARTMENUENTRIES,MFT_STRING,MFS_GRAYED
+@@ -277,15 +277,15 @@ BEGIN
+     BEGIN
+         MENUITEM "T&riggers...",                ID_TRIGGERS_CLASSICMAPTRIGGERS,MFT_STRING,MFS_GRAYED
+         MENUITEM "&Briefing...",                ID_TRIGGERS_CLASSICMISSIONBRIEFING,MFT_STRING,MFS_GRAYED
+-        MENUITEM MFT_SEPARATOR
++        MENUITEM "", 0, MFT_SEPARATOR
+         MENUITEM "D&imensions...",              ID_SCENARIO_MAPDIMENSIONS,MFT_STRING,MFS_GRAYED
+         MENUITEM "Properties...\tCtrl+Shift+Enter", ID_SCENARIO_PROPERTIES,MFT_STRING,MFS_GRAYED
+         MENUITEM "&Forces...\tCtrl+Shift+F",    ID_SCENARIO_FORCES,MFT_STRING,MFS_GRAYED
+-        MENUITEM MFT_SEPARATOR
++        MENUITEM "", 0, MFT_SEPARATOR
+         MENUITEM "&Unit Settings\tCtrl+Shift+H", ID_SCENARIO_UNITSETTINGS,MFT_STRING,MFS_GRAYED
+         MENUITEM "Up&grade Settings\tCtrl+Shift+U", ID_SCENARIO_UPGRADESETTINGS,MFT_STRING,MFS_GRAYED
+         MENUITEM "&Tech Settings\tCtrl+Shift+T", ID_SCENARIO_TECHSETTINGS,MFT_STRING,MFS_GRAYED
+-        MENUITEM MFT_SEPARATOR
++        MENUITEM "", 0, MFT_SEPARATOR
+         MENUITEM "&String Editor\tCtrl+Shift+R", ID_SCENARIO_STRINGS,MFT_STRING,MFS_GRAYED
+         MENUITEM "Sou&nd Editor\tCtrl+Shift+W", ID_SCENARIO_SOUNDEDITOR,MFT_STRING,MFS_GRAYED
+     END
+@@ -293,12 +293,12 @@ BEGIN
+     BEGIN
+         MENUITEM "Text Trig&gers",              ID_TRIGGERS_TRIGGEREDITOR,MFT_STRING,MFS_GRAYED
+         MENUITEM "Text Briefing",               ID_TRIGGERS_MISSIONBRIEFINGEDITOR,MFT_STRING,MFS_GRAYED
+-        MENUITEM MFT_SEPARATOR
++        MENUITEM "", 0, MFT_SEPARATOR
+         MENUITEM "Password...",                 ID_TOOLS_PASSWORD,MFT_STRING,MFS_GRAYED
+         MENUITEM "Map Revealers...",            ID_ADVANCED_MAPREVEALERS,MFT_STRING,MFS_GRAYED
+         MENUITEM "Replace Fog...",              ID_ADVANCED_FOGOFWAR,MFT_STRING,MFS_GRAYED
+         MENUITEM "MPQ Recompiler",              ID_TOOLS_MPQRECOMPILER,MFT_STRING,MFS_ENABLED
+-        MENUITEM MFT_SEPARATOR
++        MENUITEM "", 0, MFT_SEPARATOR
+         POPUP "Scripts",                        65535,MFT_STRING,MFS_ENABLED
+         BEGIN
+             MENUITEM "Randomi&ze Minerals",         ID_SCENARIO_RANDOMIZEMINERALS,MFT_STRING,MFS_GRAYED
+@@ -315,7 +315,7 @@ BEGIN
+         MENUITEM "Tile &Horizontally",          ID_WINDOWS_TILEHORIZONTALLY,MFT_STRING,MFS_GRAYED
+         MENUITEM "Tile &Vertically",            ID_WINDOWS_TILEVERTICALLY,MFT_STRING,MFS_GRAYED
+         MENUITEM "&Close",                      ID_WINDOW_CLOSE,MFT_STRING,MFS_GRAYED
+-        MENUITEM MFT_SEPARATOR
++        MENUITEM "", 0, MFT_SEPARATOR
+         MENUITEM "&Terrain Palette",            ID_WINDOWS_TERRAINPALETTE,MFT_STRING,MFS_GRAYED
+         MENUITEM "&Doodad Palette",             ID_WINDOWS_DOODADPALETTE,MFT_STRING,MFS_GRAYED
+         MENUITEM "&Brush Palette",              ID_WINDOWS_BRUSHPALETTE,MFT_STRING,MFS_GRAYED
