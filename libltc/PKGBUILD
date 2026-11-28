@@ -2,20 +2,22 @@
 # Contributor: Tim Mayberry <mojofunk@gmail.com>
 
 _realname=libltc
-pkgname="${MINGW_PACKAGE_PREFIX}-${_realname}"
+pkgbase=mingw-w64-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
 pkgver=1.3.2
-pkgrel=1
-pkgdesc="Linear/Logitudinal Time Code (LTC) Library"
+pkgrel=2
+pkgdesc="Linear/Longitudinal Time Code (LTC) library (mingw-w64)"
 arch=('any')
-url="https://x42.github.io/libltc/"
-license=("LGPLv3+")
+mingw_arch=('ucrt64' 'clang64')
+url='https://x42.github.io/libltc/'
+license=('spdx:LGPL-3.0-or-later')
 msys2_repository_url='https://github.com/x42/libltc'
 msys2_references=(
   'archlinux: libltc'
 )
-makedepends=("${MINGW_PACKAGE_PREFIX}-gcc" "${MINGW_PACKAGE_PREFIX}-pkg-config")
-depends=("${MINGW_PACKAGE_PREFIX}-gcc-libs")
-options=('staticlibs') # '!strip' 'debug')
+makedepends=("${MINGW_PACKAGE_PREFIX}-autotools"
+             "${MINGW_PACKAGE_PREFIX}-cc")
+checkdepends=('diffutils')
 source=("https://github.com/x42/libltc/releases/download/v${pkgver}/${_realname}-${pkgver}.tar.gz"
         "0001-tests-include-stdlib-h-for-set-fmode.patch"
         "0002-tests-write-ltcdecode-output-in-binary-mode.patch")
@@ -24,30 +26,42 @@ sha256sums=('0a6d42cd6c21e925a27fa560dc45ac80057d275f23342102825909c02d3b1249'
             '5ad71a2f04cec602b6cd181864c29b0b5618b195a575619b054c9fe9fc18d72e')
 
 prepare() {
-  cd "${srcdir}/${_realname}-${pkgver}"
+  cd "${_realname}-${pkgver}"
+
   patch -Np1 -i "${srcdir}/0001-tests-include-stdlib-h-for-set-fmode.patch"
   patch -Np1 -i "${srcdir}/0002-tests-write-ltcdecode-output-in-binary-mode.patch"
 }
 
 build() {
-  mkdir -p "${srcdir}/build-${CARCH}"
-  cd "${srcdir}/build-${CARCH}"
-  ../${_realname}-${pkgver}/configure \
-    --prefix=${MINGW_PREFIX} \
-    --build=${MINGW_CHOST} \
-    --host=${MINGW_CHOST} \
-    --target=${MINGW_CHOST}
+  mkdir -p "build-${MSYSTEM}" && cd "build-${MSYSTEM}"
+
+  # No --target: configure calls AC_CANONICAL_TARGET, so naming a target
+  # prefixes the installed man page with the triplet.
+  ../"${_realname}-${pkgver}"/configure \
+    --prefix="${MINGW_PREFIX}" \
+    --build="${MINGW_CHOST}" \
+    --host="${MINGW_CHOST}" \
+    --enable-static \
+    --enable-shared
+
   make
 }
 
 check() {
-  cd "${srcdir}/build-${CARCH}"
+  cd "build-${MSYSTEM}"
+  # CLANG64 carries a native diff.exe, which cannot read the "-" each test
+  # pipes into it; the tests expect MSYS's.
+  mkdir -p msys-bin
+  printf '#!/bin/sh\nexec /usr/bin/diff "$@"\n' > msys-bin/diff
   # tests/Makefile.am's own check rule and automake's check-am build the same
   # test programs, and race each other under -j.
-  make -j1 check
+  PATH="${PWD}/msys-bin:${PATH}" make -j1 check
 }
 
 package() {
-  cd "${srcdir}/build-${CARCH}"
-  make DESTDIR="$pkgdir" install
+  cd "build-${MSYSTEM}"
+  make install DESTDIR="${pkgdir}"
+
+  install -Dm644 "../${_realname}-${pkgver}/COPYING" \
+    "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/COPYING"
 }
