@@ -3,8 +3,8 @@
 _realname=dr_libs
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
-pkgver=r2696.35b5c39
-_commit='35b5c392cc15456736c440a68dbe073178bbffe0'
+pkgver=r2728.dfbebc3
+_commit='dfbebc36e7a17a0f9511798c1bd77d96f0e74413'
 pkgrel=1
 pkgdesc="Single-file audio decoding libraries: dr_wav, dr_flac and dr_mp3 (mingw-w64)"
 arch=('any')
@@ -24,7 +24,7 @@ checkdepends=("${MINGW_PACKAGE_PREFIX}-cc"
               "${MINGW_PACKAGE_PREFIX}-libsndfile"
               "${MINGW_PACKAGE_PREFIX}-mpg123")
 source=("${_realname}-${_commit}.tar.gz::https://github.com/mackron/dr_libs/archive/${_commit}.tar.gz")
-sha256sums=('d46fa0a831a65b16fcf2b169e6b739c66536437ee78049893788582eb93e39de')
+sha256sums=('3b985f8c14fd34718ba209f8df265f49bdbd0800e51b6fec559e4ecfd98d2261')
 
 check() {
   # Upstream's dr_libs_test decodes and seeks through each file with dr_wav,
