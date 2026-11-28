@@ -4,7 +4,7 @@ _realname=pytest-datadir
 _pyname=${_realname/-/_}
 pkgbase=mingw-w64-python-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-python-${_realname}")
-pkgver=1.8.0
+pkgver=1.9.0
 pkgrel=1
 pkgdesc="pytest plugin for test data directories and files (mingw-w64)"
 arch=('any')
@@ -25,9 +25,9 @@ options=('!strip')
 source=("https://pypi.org/packages/source/${_pyname::1}/${_pyname}/${_pyname}-${pkgver}.tar.gz"
         '0001-build-the-long-path-prefix-with-backslashes.patch'
         '0002-keep-backslashes-behind-the-long-path-prefix.patch')
-sha256sums=('7a15faed76cebe87cc91941dd1920a9a38eba56a09c11e9ddf1434d28a0f78eb'
+sha256sums=('1e81f37069571fe283b58d8c14386898b62e54543654b6b5335d74313c16b1af'
             'd40a1d02b05b75388efdeb9ad77b3077874c72525f2a98878a6ed5471f37a499'
-            '7c2ce1e23af3d01084b28f4f02b959f617d58ee7f3031b06fc76fed2ef3bfe3f')
+            'a46b3a85215fae9552cb6c2bc44bde0b5f72384a93dc49fa12a2aebb632e1090')
 
 prepare() {
   cd "${_pyname}-${pkgver}"
