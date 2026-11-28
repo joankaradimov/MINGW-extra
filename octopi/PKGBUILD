@@ -4,7 +4,7 @@ _realname=octopi
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
 pkgver=0.19.0
-pkgrel=1
+pkgrel=2
 pkgdesc="A Qt frontend for pacman, driving MSYS2's libalpm from a native process (mingw-w64)"
 arch=('any')
 # ucrt64 only: qtermwidget is packaged for ucrt64 alone, and so is
@@ -23,7 +23,8 @@ depends=("${MINGW_PACKAGE_PREFIX}-alpm_octopi_utils"
          # Not in any import table: it is the SVG image-format plugin, which
          # Qt6Gui loads at runtime to draw the tray icon.
          "${MINGW_PACKAGE_PREFIX}-qt6-svg"
-         "${MINGW_PACKAGE_PREFIX}-qtermwidget"
+         # TermWidget subclasses QTermWidget, whose vtable changed in 2.5.0.
+         "${MINGW_PACKAGE_PREFIX}-qtermwidget>=2.5.0"
          # MSYS packages, and deliberately so: what this drives is the MSYS2
          # installation it is inside. checkupdates and paccache are looked for
          # by name, in MSYS2's /usr/bin, by patch 0007.
