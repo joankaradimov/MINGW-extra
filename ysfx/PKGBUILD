@@ -4,7 +4,7 @@ _realname=ysfx
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
 pkgver=0.0.47
-pkgrel=1
+pkgrel=2
 pkgdesc="Hosting library for JSFX audio effects (mingw-w64)"
 arch=('any')
 mingw_arch=('ucrt64' 'clang64')
@@ -15,11 +15,12 @@ msys2_references=(
   'aur: ysfx-saike-mod-git'
 )
 depends=("${MINGW_PACKAGE_PREFIX}-cc-libs")
+# dr_libs compiles into libysfx.dll, so its fixes only arrive with a rebuild.
 makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
              "${MINGW_PACKAGE_PREFIX}-cmake"
              "${MINGW_PACKAGE_PREFIX}-ninja"
              "${MINGW_PACKAGE_PREFIX}-pkgconf"
-             "${MINGW_PACKAGE_PREFIX}-dr_libs"
+             "${MINGW_PACKAGE_PREFIX}-dr_libs>=r2728.dfbebc3"
              "${MINGW_PACKAGE_PREFIX}-stb")
 checkdepends=("${MINGW_PACKAGE_PREFIX}-catch"
               "${MINGW_PACKAGE_PREFIX}-libsndfile")
