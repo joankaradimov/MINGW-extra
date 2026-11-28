@@ -3,8 +3,8 @@
 _realname=lxqt-build-tools
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
-pkgver=2.4.0
-pkgrel=2
+pkgver=2.5.0
+pkgrel=1
 pkgdesc="Various packaging tools and scripts for LXQt applications (mingw-w64)"
 arch=('any')
 mingw_arch=('ucrt64' 'clang64')
@@ -27,7 +27,7 @@ source=("https://github.com/lxqt/${_realname}/releases/download/${pkgver}/${_rea
         "0001-do-not-use-elf-only-linker-flags-on-windows.patch"
         "0002-run-the-desktop-file-merger-through-sh-on-windows.patch"
         "test-consumer.cmake")
-sha256sums=('14999ff954e820a23af44389b9f7c65f9e58b2f1c0a559f0badd38f9b459aee6'
+sha256sums=('eeeeb7dbc2271238306139e660acabe4124b3ebab5434e1e40b1f08cf5bcd4ce'
             '96630f1a941ecd14480e91793fa29847d032657f1459eec8782488d72fd7327e'
             'bb892d88163dfacd6668c4eacd5ac2ebda81b736cdbe7b21376ce082e7d4cc27'
             '76b7773fa9ff3535f10a32fe76529e78dcdccf9af9ec01a02c55eb291ddfe5c9')
