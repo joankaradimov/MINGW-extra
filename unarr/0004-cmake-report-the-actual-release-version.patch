@@ -1,30 +1,37 @@
-Subject: [PATCH] CMake: Report 1.1.1 as the project version
+Subject: [PATCH] CMake: Report 1.2.1 as the project version
 
-The 1.1.1 release never bumped project(VERSION), which is still 1.1.0 from
-the previous release.  Everything derived from it inherits the stale number:
-libunarr.pc says "Version: 1.1.0" and unarr-version.cmake sets
-PACKAGE_VERSION to 1.1.0, so pkg-config --atleast-version=1.1.1 and
-find_package(unarr 1.1.1) both fail against a full 1.1.1 install.  The
-shared library's VERSION/SOVERSION come from the same variable.
+The 1.2.1 release did not bump project(VERSION), which still says 1.2.0 from
+the release before -- the same slip as 1.1.1, which shipped as 1.1.0.  Since
+1.2.0 the number reaches further.  Besides libunarr.pc ("Version: 1.2.0") and
+the CMake package version file, configure_file() now writes it into unarr.h as
+UNARR_VERSION and UNARR_VERSION_MAJOR/MINOR/PATCH, so the installed header,
+UNARR_API_VERSION_CHECK and the runtime version query all say 1.2.0, and
+pkg-config --atleast-version=1.2.1 and find_package(unarr 1.2.1) fail against
+a full 1.2.1 install.  The shared library's VERSION/SOVERSION come from the
+same variable.
 
-Upstream reworked versioning wholesale after this release (commit d8c9daa33,
-"Refactor versioning", unreleased) rather than fixing the number in place,
-so there is no commit to backport -- drop this on the next version bump and
-check that the new release got its own version right.
+Master is still at the release commit, so there is nothing to backport.  On
+the next version bump, check whether that release got its own number right
+before carrying this forward.
 
-Upstream: not submitted (fixed differently on master, after 1.1.1)
+Upstream: not submitted
 Applies-to: all environments
+
+Refreshed for 1.2.1.
 ---
+ CMakeLists.txt | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index bdb7885..60c9650 100644
+index cc262a8..62cacd4 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.16...4.0 FATAL_ERROR)
+@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.25...4.2 FATAL_ERROR)
  
  project(
    unarr
--  VERSION 1.1.0
-+  VERSION 1.1.1
+-  VERSION 1.2.0
++  VERSION 1.2.1
+   DESCRIPTION "A decompression library for rar, tar, 7z and zip files."
    LANGUAGES C)
- set(PROJECT_DESCRIPTION "A decompression library for rar, tar and zip files.")
  
