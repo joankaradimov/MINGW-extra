@@ -3,7 +3,7 @@
 _realname=libjuice
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
-pkgver=1.7.3
+pkgver=1.7.5
 pkgrel=1
 pkgdesc="UDP Interactive Connectivity Establishment (ICE) library (mingw-w64)"
 arch=('any')
@@ -23,7 +23,7 @@ makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
              "${MINGW_PACKAGE_PREFIX}-ninja")
 source=("${_realname}-${pkgver}.tar.gz::https://github.com/paullouisageneau/${_realname}/archive/refs/tags/v${pkgver}.tar.gz"
         "0001-do-not-pin-msvcrt-version.patch")
-sha256sums=('86e075ca4732882746b6d5733ff1b6090f942e5750df58630b191b5f00f30010'
+sha256sums=('a0cdc9069613d4dfdc54f829ad11ebd23fedf345bc43727fbcd2f5439f2425bd'
             '891a363917e328964019f10ea98ff951d1ed5d014f9a343ec562e7d91a366b49')
 
 prepare() {
