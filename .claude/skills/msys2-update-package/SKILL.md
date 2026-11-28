@@ -270,8 +270,11 @@ The same "done" as a new package, for every environment in `mingw_arch`, UCRT64 
 - `MINGW_ARCH=ucrt64 makepkg-mingw --cleanbuild --syncdeps --force`, with `check()` passing.
   When it fails, classify the failure with `msys2-patch-diagnose`; a new patch follows
   `msys2-patch-author`.
-- `lint.sh` with no `ERROR`, the checks in `msys2-verify-package`, the smoke test in
-  `msys2-test-isolated`.
+- `lint.sh` with no `ERROR`, the checks in `msys2-verify-package`, and the smoke test in
+  `msys2-test-isolated` in every environment, not just UCRT64. A local build resolves its
+  dependencies against what is installed here, which can include packages MSYS2 has since
+  dropped: libjuice 1.7.5 built and passed locally for mingw32 against a leftover i686 nettle,
+  then failed in CI, where no such package exists any more.
 - Compare with the published build: fetch only that file with `pacman -Swdd --noconfirm
   --cachedir <scratch>/old <pkgname>` and diff `bsdtar -tf` of old and new. Look for files that disappeared, `.pc` and
   CMake files, licenses, and above all **DLL names**. A renamed DLL breaks every package that
