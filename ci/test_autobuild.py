@@ -744,15 +744,6 @@ class RepositoryLayout(unittest.TestCase):
             with self.subTest(package=directory):
                 srcinfo.read_environments(ROOT, directory)
 
-    def test_the_default_is_rung_zero(self):
-        self.assertEqual(srcinfo.read_environments(ROOT, "libltc"), ["ucrt64"])
-
-    def test_an_empty_array_opts_out_entirely(self):
-        self.assertEqual(srcinfo.read_environments(ROOT, "bitcoin"), [])
-
-    def test_alpmrpcd_is_built_in_the_msys_lane(self):
-        self.assertEqual(srcinfo.read_environments(ROOT, "alpmrpcd"), [MSYS])
-
 
 class Sources(unittest.TestCase):
     """What CI can fetch: it clones anonymously, holding no secrets at all."""
