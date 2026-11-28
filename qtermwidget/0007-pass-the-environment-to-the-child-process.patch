@@ -36,6 +36,10 @@ Upstream: not submitted; belongs on PR #578, which is not being merged --
          see 0001's header
 Applies-to: all environments (the changed code is behind Q_OS_WIN)
 
+Refreshed for 2.5.0.
+
+diff --git a/lib/Session.cpp b/lib/Session.cpp
+index 0d3af77..9e86b4c 100644
 --- a/lib/Session.cpp
 +++ b/lib/Session.cpp
 @@ -30,7 +30,10 @@
@@ -47,9 +51,9 @@ Applies-to: all environments (the changed code is behind Q_OS_WIN)
  #include <QDir>
 +#include <QProcessEnvironment>
  #include <QFile>
- #include <QStringList>
- #include <QSysInfo>
-@@ -351,7 +354,25 @@
+ #include <QFileDialog>
+ #include <QMessageBox>
+@@ -361,7 +364,25 @@ void Session::run()
      const auto size = _emulation->imageSize();
      const int lines = size.height();
      const int cols = size.width();
@@ -76,9 +80,11 @@ Applies-to: all environments (the changed code is behind Q_OS_WIN)
  #endif
  
      if (result < 0) {
+diff --git a/lib/ptyqt/conptyprocess.cpp b/lib/ptyqt/conptyprocess.cpp
+index 1a93972..21da4b5 100644
 --- a/lib/ptyqt/conptyprocess.cpp
 +++ b/lib/ptyqt/conptyprocess.cpp
-@@ -155,7 +155,7 @@
+@@ -155,7 +155,7 @@ bool ConPtyProcess::startProcess(const QString &shellPath,
                         NULL, // Thread handle not inheritable
                         FALSE, // Inherit handles
                         EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT, // Creation flags

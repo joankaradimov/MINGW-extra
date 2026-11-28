@@ -1,0 +1,33 @@
+Return no pty name on Windows
+
+qtermwidget 2.5.0 added Session::getPtyName(), the backend of the new QTermWidget
+call that exposes the pty device path (#676). It asks the KPty for its
+ttyName(). With PR #578 (0001), Pty on Windows is a QObject around a ConPTY,
+which is a pair of pipes with no device node, so there is nothing to name and
+the call does not compile:
+
+    lib/Session.cpp:1219:47: error: 'class Konsole::Pty' has no member named 'pty'
+
+Return an empty string on Windows, the way getPtySlaveFd() already answers -1
+there.
+
+Upstream: not submitted; it applies only on top of PR #578
+Applies-to: all environments (Windows only, behind Q_OS_WIN)
+
+diff --git a/lib/Session.cpp b/lib/Session.cpp
+index 83cc51d..d111790 100644
+--- a/lib/Session.cpp
++++ b/lib/Session.cpp
+@@ -1216,7 +1216,12 @@ int Session::getPtySlaveFd() const
+ }
+ QString Session::getPtyName() const
+ {
++#ifdef Q_OS_WIN
++    // A ConPTY is a pair of pipes, with no device node to name.
++    return QString();
++#else
+     return QString::fromLatin1(_shellProcess->pty()->ttyName());
++#endif
+ }
+ 
+ SessionGroup::SessionGroup()

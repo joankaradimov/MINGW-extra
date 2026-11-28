@@ -68,11 +68,21 @@ what is still wrong after it:
   - No Windows CI exists upstream or in the fork (KangLin's runs ubuntu-20.04),
     and nothing here had been built with mingw-w64 before this package did it.
 
+2.5.0 MERGE
+
+Upstream 2.5.0 added a QProcess::errorOccurred hook and an uptime clock to
+Session, and rewrote Session::done(), where the PR had edited the old one.
+The merge keeps upstream's code with the PR's Pty handling: the errorOccurred
+hook is connected only off Windows, where Pty is no QProcess, and done() reads
+the exit status from its argument instead of asking the process for it.
+
 Upstream: submitted as PR #578 by its author; declined for maintenance reasons
 Applies-to: all environments (inert off Windows -- every hunk is behind WIN32)
 
+Refreshed for 2.5.0.
+
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 87d75947..72f33684 100644
+index 1bf15b7..c1001e1 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -59,9 +59,29 @@ set(QTERMWIDGET_LIBRARY_NAME qtermwidget6)
@@ -106,7 +116,7 @@ index 87d75947..72f33684 100644
      lib/ColorScheme.cpp
      lib/Emulation.cpp
      lib/Filter.cpp
-@@ -70,9 +90,6 @@ set(SRCS
+@@ -71,9 +91,6 @@ set(SRCS
      lib/KeyboardTranslator.cpp
      lib/konsole_wcwidth.cpp
      lib/kprocess.cpp
@@ -116,7 +126,7 @@ index 87d75947..72f33684 100644
      lib/Pty.cpp
      lib/qtermwidget.cpp
      lib/Screen.cpp
-@@ -84,6 +101,8 @@ set(SRCS
+@@ -85,6 +102,8 @@ set(SRCS
      lib/TerminalDisplay.cpp
      lib/tools.cpp
      lib/Vt102Emulation.cpp
@@ -125,7 +135,7 @@ index 87d75947..72f33684 100644
  )
  
  # Only the Headers that need to be moc'd go here
-@@ -92,8 +111,6 @@ set(HDRS
+@@ -93,8 +112,6 @@ set(HDRS
      lib/Filter.h
      lib/HistorySearch.h
      lib/kprocess.h
@@ -134,7 +144,7 @@ index 87d75947..72f33684 100644
      lib/Pty.h
      lib/qtermwidget.h
      lib/ScreenWindow.h
-@@ -101,6 +118,8 @@ set(HDRS
+@@ -102,6 +119,8 @@ set(HDRS
      lib/Session.h
      lib/TerminalDisplay.h
      lib/Vt102Emulation.h
@@ -144,7 +154,7 @@ index 87d75947..72f33684 100644
  
  set(UI
 diff --git a/README.md b/README.md
-index fa21f5ad..9d82fd5a 100644
+index da2081c..7803341 100644
 --- a/README.md
 +++ b/README.md
 @@ -35,6 +35,20 @@ Copyright: Author Adriaan de Groot <groot@kde.org>
@@ -169,7 +179,7 @@ index fa21f5ad..9d82fd5a 100644
  Copyright: 2009-2011, Kitware, Inc
             2009-2011, Philip Lowman <philip@yhbt.com>
 diff --git a/examples/cpp/main.cpp b/examples/cpp/main.cpp
-index ea085ccb..b2a8847e 100644
+index ea085cc..b2a8847 100644
 --- a/examples/cpp/main.cpp
 +++ b/examples/cpp/main.cpp
 @@ -50,6 +50,8 @@ int main(int argc, char *argv[])
@@ -182,7 +192,7 @@ index ea085ccb..b2a8847e 100644
      font.setFamily(QStringLiteral("Monospace"));
  #endif
 diff --git a/lib/Emulation.cpp b/lib/Emulation.cpp
-index 111994dc..567f12a2 100644
+index 111994d..567f12a 100644
 --- a/lib/Emulation.cpp
 +++ b/lib/Emulation.cpp
 @@ -25,7 +25,6 @@
@@ -194,7 +204,7 @@ index 111994dc..567f12a2 100644
  
  // Qt
 diff --git a/lib/History.cpp b/lib/History.cpp
-index a72caf1c..52d168c4 100644
+index cdc5e0a..38ceb8d 100644
 --- a/lib/History.cpp
 +++ b/lib/History.cpp
 @@ -27,10 +27,13 @@
@@ -453,7 +463,7 @@ index a72caf1c..52d168c4 100644
  {
      if ( m_lineLengths.contains(lineno) )
          return m_lineLengths[lineno];
-@@ -701,6 +737,7 @@ void CompactHistoryLine::getCharacters ( Character* array, int length, int start
+@@ -702,6 +738,7 @@ void CompactHistoryLine::getCharacters ( Character* array, int length, int start
    }
  }
  
@@ -461,7 +471,7 @@ index a72caf1c..52d168c4 100644
  CompactHistoryScroll::CompactHistoryScroll ( unsigned int maxLineCount )
      : HistoryScroll ( new CompactHistoryType ( maxLineCount ) )
      ,lines()
-@@ -782,6 +819,7 @@ bool CompactHistoryScroll::isWrappedLine ( int lineNumber ) const
+@@ -783,6 +820,7 @@ bool CompactHistoryScroll::isWrappedLine ( int lineNumber ) const
    return lines[lineNumber]->isWrapped();
  }
  
@@ -469,7 +479,7 @@ index a72caf1c..52d168c4 100644
  
  //////////////////////////////////////////////////////////////////////
  // History Types
-@@ -819,6 +857,8 @@ int HistoryTypeNone::maximumLineCount() const
+@@ -820,6 +858,8 @@ int HistoryTypeNone::maximumLineCount() const
  
  //////////////////////////////
  
@@ -478,7 +488,7 @@ index a72caf1c..52d168c4 100644
  HistoryTypeBlockArray::HistoryTypeBlockArray(size_t size)
    : m_size(size)
  {
-@@ -840,6 +880,7 @@ HistoryScroll* HistoryTypeBlockArray::scroll(HistoryScroll *old) const
+@@ -841,6 +881,7 @@ HistoryScroll* HistoryTypeBlockArray::scroll(HistoryScroll *old) const
    return new HistoryScrollBlockArray(m_size);
  }
  
@@ -486,7 +496,7 @@ index a72caf1c..52d168c4 100644
  
  //////////////////////////////
  
-@@ -956,6 +997,9 @@ int HistoryTypeFile::maximumLineCount() const
+@@ -957,6 +998,9 @@ int HistoryTypeFile::maximumLineCount() const
  
  //////////////////////////////
  
@@ -496,7 +506,7 @@ index a72caf1c..52d168c4 100644
  CompactHistoryType::CompactHistoryType ( unsigned int nbLines )
      : m_nbLines ( nbLines )
  {
-@@ -985,3 +1029,5 @@ HistoryScroll* CompactHistoryType::scroll ( HistoryScroll *old ) const
+@@ -986,3 +1030,5 @@ HistoryScroll* CompactHistoryType::scroll ( HistoryScroll *old ) const
    }
    return new CompactHistoryScroll ( m_nbLines );
  }
@@ -504,7 +514,7 @@ index a72caf1c..52d168c4 100644
 +#endif
 \ No newline at end of file
 diff --git a/lib/History.h b/lib/History.h
-index fcb9b044..9b81e689 100644
+index 155bb7f..2a50429 100644
 --- a/lib/History.h
 +++ b/lib/History.h
 @@ -31,11 +31,14 @@
@@ -523,7 +533,7 @@ index fcb9b044..9b81e689 100644
  
  namespace Konsole
  {
-@@ -51,9 +54,9 @@ class HistoryFile
+@@ -51,9 +54,9 @@ public:
    HistoryFile();
    virtual ~HistoryFile();
  
@@ -536,7 +546,7 @@ index fcb9b044..9b81e689 100644
  
    //mmaps the file in read-only mode
    void map();
-@@ -64,12 +67,11 @@ class HistoryFile
+@@ -64,12 +67,11 @@ public:
  
  
  private:
@@ -551,7 +561,7 @@ index fcb9b044..9b81e689 100644
  
    //incremented whenever 'add' is called and decremented whenever
    //'get' is called.
-@@ -236,6 +238,8 @@ class HistoryScrollNone : public HistoryScroll
+@@ -236,6 +238,8 @@ public:
    void addLine(bool previousWrapped=false) override;
  };
  
@@ -560,7 +570,7 @@ index fcb9b044..9b81e689 100644
  //////////////////////////////////////////////////////////////////////
  // BlockArray-based history
  //////////////////////////////////////////////////////////////////////
-@@ -258,6 +262,8 @@ class HistoryScrollBlockArray : public HistoryScroll
+@@ -258,6 +262,8 @@ protected:
    QHash<int,size_t> m_lineLengths;
  };
  
@@ -569,7 +579,7 @@ index fcb9b044..9b81e689 100644
  //////////////////////////////////////////////////////////////////////
  // History using compact storage
  // This implementation uses a list of fixed-sized blocks
-@@ -287,6 +293,8 @@ class CharacterFormat
+@@ -291,6 +297,8 @@ public:
    quint8 rendition;
  };
  
@@ -578,7 +588,7 @@ index fcb9b044..9b81e689 100644
  class CompactHistoryBlock
  {
  public:
-@@ -385,6 +393,8 @@ class CompactHistoryScroll : public HistoryScroll
+@@ -389,6 +397,8 @@ private:
    unsigned int _maxLineCount;
  };
  
@@ -587,7 +597,7 @@ index fcb9b044..9b81e689 100644
  //////////////////////////////////////////////////////////////////////
  // History type
  //////////////////////////////////////////////////////////////////////
-@@ -424,6 +434,8 @@ class HistoryTypeNone : public HistoryType
+@@ -428,6 +438,8 @@ public:
    HistoryScroll* scroll(HistoryScroll *) const override;
  };
  
@@ -596,7 +606,7 @@ index fcb9b044..9b81e689 100644
  class HistoryTypeBlockArray : public HistoryType
  {
  public:
-@@ -437,8 +449,8 @@ class HistoryTypeBlockArray : public HistoryType
+@@ -441,8 +453,8 @@ public:
  protected:
    size_t m_size;
  };
@@ -606,7 +616,7 @@ index fcb9b044..9b81e689 100644
  class HistoryTypeFile : public HistoryType
  {
  public:
-@@ -471,6 +483,8 @@ class HistoryTypeBuffer : public HistoryType
+@@ -475,6 +487,8 @@ protected:
    unsigned int m_nbLines;
  };
  
@@ -615,7 +625,7 @@ index fcb9b044..9b81e689 100644
  class CompactHistoryType : public HistoryType
  {
  public:
-@@ -485,7 +499,6 @@ class CompactHistoryType : public HistoryType
+@@ -489,7 +503,6 @@ protected:
    unsigned int m_nbLines;
  };
  
@@ -624,7 +634,7 @@ index fcb9b044..9b81e689 100644
  
  }
 diff --git a/lib/Pty.cpp b/lib/Pty.cpp
-index 47965b18..01aa3684 100644
+index 21dff2e..5653f65 100644
 --- a/lib/Pty.cpp
 +++ b/lib/Pty.cpp
 @@ -29,6 +29,12 @@
@@ -640,7 +650,7 @@ index 47965b18..01aa3684 100644
  // System
  #include <sys/types.h>
  #include <sys/stat.h>
-@@ -163,9 +169,9 @@ void Pty::addEnvironmentVariables(const QStringList& environment)
+@@ -188,9 +194,9 @@ void Pty::addEnvironmentVariables(const QStringList& environment)
  
  int Pty::start(const QString& program,
                 const QStringList& programArguments,
@@ -653,7 +663,7 @@ index 47965b18..01aa3684 100644
                 //const QString& dbusService,
                 //const QString& dbusSession
                 )
-@@ -180,7 +186,7 @@ int Pty::start(const QString& program,
+@@ -205,7 +211,7 @@ int Pty::start(const QString& program,
  
    addEnvironmentVariables(environment);
  
@@ -662,7 +672,7 @@ index 47965b18..01aa3684 100644
    setEnv(QLatin1String("COLORTERM"), QLatin1String("truecolor"));
  
    // unless the LANGUAGE environment variable has been set explicitly
-@@ -196,8 +202,6 @@ int Pty::start(const QString& program,
+@@ -221,8 +227,6 @@ int Pty::start(const QString& program,
    // BR:149300
    setEnv(QLatin1String("LANGUAGE"),QString(),false /* do not overwrite existing value if any */);
  
@@ -671,7 +681,7 @@ index 47965b18..01aa3684 100644
    struct ::termios ttmode;
    pty()->tcGetAttr(&ttmode);
    if (!_xonXoff)
-@@ -327,17 +331,6 @@ void Pty::dataReceived()
+@@ -352,17 +356,6 @@ void Pty::dataReceived()
      emit receivedData(data.constData(),data.size());
  }
  
@@ -689,7 +699,7 @@ index 47965b18..01aa3684 100644
  int Pty::foregroundProcessGroup() const
  {
      const int master_fd = pty()->masterFd();
-@@ -359,3 +352,152 @@ void Pty::closePty()
+@@ -384,3 +377,152 @@ void Pty::closePty()
      pty()->close();
  }
  
@@ -844,7 +854,7 @@ index 47965b18..01aa3684 100644
 +}
 \ No newline at end of file
 diff --git a/lib/Pty.h b/lib/Pty.h
-index 6da9e284..5cb20dcd 100644
+index 5e5c476..2c56906 100644
 --- a/lib/Pty.h
 +++ b/lib/Pty.h
 @@ -36,12 +36,25 @@
@@ -935,7 +945,7 @@ index 6da9e284..5cb20dcd 100644
  
      /**
       * set properties for "EmptyPTY"
-@@ -155,6 +178,45 @@ Q_OBJECT
+@@ -160,6 +183,45 @@ Q_OBJECT
       */
      void closePty();
  
@@ -981,7 +991,7 @@ index 6da9e284..5cb20dcd 100644
    public slots:
  
      /**
-@@ -192,7 +254,10 @@ Q_OBJECT
+@@ -197,7 +259,10 @@ Q_OBJECT
       * @param length Length of @p buffer
       */
      void receivedData(const char* buffer, int length);
@@ -993,7 +1003,7 @@ index 6da9e284..5cb20dcd 100644
    private slots:
      // called when data is received from the terminal process
      void dataReceived();
-@@ -209,6 +274,9 @@ Q_OBJECT
+@@ -214,6 +279,9 @@ Q_OBJECT
      char _eraseChar;
      bool _xonXoff;
      bool _utf8;
@@ -1004,7 +1014,7 @@ index 6da9e284..5cb20dcd 100644
  
  }
 diff --git a/lib/Screen.cpp b/lib/Screen.cpp
-index f4c8a258..9a5ff471 100644
+index b5e72c3..157464a 100644
 --- a/lib/Screen.cpp
 +++ b/lib/Screen.cpp
 @@ -26,7 +26,6 @@
@@ -1015,7 +1025,7 @@ index f4c8a258..9a5ff471 100644
  #include <cstring>
  #include <cctype>
  
-@@ -1350,6 +1349,8 @@ int Screen::copyLineToStream(int line ,
+@@ -1494,6 +1493,8 @@ int Screen::copyLineToStream(int line ,
          }
  
          // count cannot be any greater than length
@@ -1025,18 +1035,18 @@ index f4c8a258..9a5ff471 100644
  
          Q_ASSERT( screenLine < lineProperties.count() );
 diff --git a/lib/Session.cpp b/lib/Session.cpp
-index 6a5a0daa..d550fc59 100644
+index 734673e..0d3af77 100644
 --- a/lib/Session.cpp
 +++ b/lib/Session.cpp
-@@ -36,6 +36,7 @@
- #include <QFile>
+@@ -38,6 +38,7 @@
+ #include <QSysInfo>
  #include <QtDebug>
  #include <QRegularExpression>
 +#include <QThread>
  
  #include "Pty.h"
  //#include "kptyprocess.h"
-@@ -76,10 +77,6 @@ Session::Session(QObject* parent) :
+@@ -80,10 +81,6 @@ Session::Session(QObject* parent) :
      _sessionId = ++lastSessionId;
  //    QDBusConnection::sessionBus().registerObject(QLatin1String("/Sessions/")+QString::number(_sessionId), this);
  
@@ -1047,9 +1057,9 @@ index 6a5a0daa..d550fc59 100644
      //create emulation backend
      _emulation = new Vt102Emulation();
  
-@@ -101,17 +98,26 @@ Session::Session(QObject* parent) :
-     connect(_emulation, &Vt102Emulation::cursorChanged,
-             this, &Session::cursorChanged);
+@@ -108,18 +105,30 @@ Session::Session(QObject* parent) :
+     connect(_emulation, &Vt102Emulation::oscColorQuery, this, &Session::postColor);
+     connect(_emulation, &Vt102Emulation::oscColorChangeRequest, this, &Session::setColor);
  
 +    //create teletype for I/O with shell process
 +    _shellProcess = new Pty();
@@ -1075,15 +1085,19 @@ index 6a5a0daa..d550fc59 100644
 -
 -    connect( _shellProcess,SIGNAL(finished(int,QProcess::ExitStatus)), this, SLOT(done(int,QProcess::ExitStatus)) );
 +    connect(_shellProcess, &Konsole::Pty::finished, this, &Konsole::Session::done);
++#ifndef Q_OS_WIN
+     connect( _shellProcess, &QProcess::errorOccurred, [=,this](QProcess::ProcessError) { done(-1, QProcess::CrashExit); });
++#endif
 +    connect(_emulation, &Konsole::Emulation::useUtf8Request, _shellProcess, &Konsole::Pty::setUtf8Mode);
 +    connect( _emulation,&Konsole::Emulation::lockPtyRequest, _shellProcess, &Konsole::Pty::lockPty);
 +    connect(_emulation, &Konsole::Emulation::imageSizeChanged, this, &Konsole::Session::onViewSizeChange);
 +    connect(_emulation, &Konsole::Emulation::imageSizeInitialized, this, &Konsole::Session::run, Qt::QueuedConnection);
 +    connect(_emulation, &Konsole::Emulation::imageSizeInitialized, this, &Konsole::Session::refresh, Qt::QueuedConnection);
-     // not in kprocess anymore connect( _shellProcess,SIGNAL(done(int)), this, SLOT(done(int)) );
++    // not in kprocess anymore connect( _shellProcess,SIGNAL(done(int)), this, SLOT(done(int)) );
  
      //setup timer for monitoring session activity
-@@ -139,7 +145,11 @@ bool Session::hasDarkBackground() const
+     _monitorTimer = new QTimer(this);
+@@ -146,7 +155,11 @@ bool Session::hasDarkBackground() const
  }
  bool Session::isRunning() const
  {
@@ -1095,7 +1109,7 @@ index 6a5a0daa..d550fc59 100644
  }
  
  void Session::setProgram(const QString & program)
-@@ -237,6 +247,7 @@ void Session::removeView(TerminalDisplay * widget)
+@@ -270,6 +283,7 @@ void Session::removeView(TerminalDisplay * widget)
  
  void Session::run()
  {
@@ -1103,7 +1117,7 @@ index 6a5a0daa..d550fc59 100644
      // Upon a KPty error, there is no description on what that error was...
      // Check to see if the given program is executable.
  
-@@ -267,6 +278,12 @@ void Session::run()
+@@ -300,6 +314,12 @@ void Session::run()
              exec = defaultShell;
          }
      }
@@ -1116,7 +1130,7 @@ index 6a5a0daa..d550fc59 100644
  
      // _arguments sometimes contain ("") so isEmpty()
      // or count() does not work as expected...
-@@ -285,6 +302,9 @@ void Session::run()
+@@ -318,6 +338,9 @@ void Session::run()
  
      _shellProcess->setFlowControlEnabled(_flowControl);
      _shellProcess->setErase(_emulation->eraseChar());
@@ -1126,7 +1140,7 @@ index 6a5a0daa..d550fc59 100644
  
      // this is not strictly accurate use of the COLORFGBG variable.  This does not
      // tell the terminal exactly which colors are being used, but instead approximates
-@@ -292,15 +312,20 @@ void Session::run()
+@@ -325,16 +348,21 @@ void Session::run()
      // the background color is deemed dark or not
      QString backgroundColorHint = _hasDarkBackground ? QLatin1String("COLORFGBG=15;0") : QLatin1String("COLORFGBG=0;15");
  
@@ -1134,6 +1148,7 @@ index 6a5a0daa..d550fc59 100644
 -     * Dont know about the arguments though.. maybe youll need some more checking im not sure
 -     * However this works on Arch and FreeBSD now.
 -     */
+     _uptime.start();
 -    int result = _shellProcess->start(exec,
 -                                      arguments,
 -                                      _environment << backgroundColorHint,
@@ -1155,8 +1170,8 @@ index 6a5a0daa..d550fc59 100644
 +#endif
  
      if (result < 0) {
-         qDebug() << "CRASHED! result: " << result;
-@@ -527,60 +552,92 @@ void Session::refresh()
+ //        qDebug() << "CRASHED! result: " << result;
+@@ -568,60 +596,92 @@ void Session::refresh()
      // send an email with method or patches to konsole-devel@kde.org
  
      const QSize existingSize = _shellProcess->windowSize();
@@ -1285,24 +1300,25 @@ index 6a5a0daa..d550fc59 100644
  }
  
  void Session::sendText(const QString & text) const
-@@ -613,6 +670,7 @@ QString Session::profileKey() const
- 
- void Session::done(int exitCode, QProcess::ExitStatus exitStatus)
+@@ -656,7 +716,7 @@ void Session::done(int exitCode, QProcess::ExitStatus exitStatus)
  {
+     // because of the nested event loop of the modal dialogs below and if this is coming from a process error,
+     //  there'd be a subsequent signal that leads us into a coredump
+-    disconnect( _shellProcess,SIGNAL(finished(int,QProcess::ExitStatus)), this, SLOT(done(int,QProcess::ExitStatus)) );
 +    disconnect(_shellProcess, &Konsole::Pty::finished, this, &Konsole::Session::done);
+ 
      if (!_autoClose) {
          _userTitle = QString::fromLatin1("This session is done. Finished");
-         emit titleChanged();
-@@ -626,7 +684,7 @@ void Session::done(int exitCode, QProcess::ExitStatus exitStatus)
-     QString message;
-     if (!_wantedClose || exitCode != 0) {
- 
--        if (_shellProcess->exitStatus() == QProcess::NormalExit) {
-+        if (exitStatus == QProcess::NormalExit) {
-             message = tr("Session '%1' exited with code %2.").arg(_nameTitle).arg(exitCode);
-         } else {
-             message = tr("Session '%1' crashed.").arg(_nameTitle);
-@@ -956,6 +1014,9 @@ int Session::processId() const
+@@ -690,7 +750,7 @@ void Session::done(int exitCode, QProcess::ExitStatus exitStatus)
+     if (exitStatus != QProcess::NormalExit)
+         message = tr("Session '%1' exited unexpectedly.").arg(_nameTitle);
+     else if (exitCode != 0 && !isInteractiveShell()) // interactive shell likely just exited $? which the user has seen
+-        message = _shellProcess->exitStatus() == QProcess::NormalExit ?
++        message = exitStatus == QProcess::NormalExit ?
+                   tr("Session '%1' exited with code %2.").arg(_nameTitle).arg(exitCode) :
+                   tr("Session '%1' crashed.").arg(_nameTitle);
+     if (!message.isEmpty())
+@@ -1104,6 +1164,9 @@ int Session::processId() const
  }
  int Session::getPtySlaveFd() const
  {
@@ -1311,12 +1327,12 @@ index 6a5a0daa..d550fc59 100644
 +#endif
      return ptySlaveFd;
  }
- 
+ QString Session::getPtyName() const
 diff --git a/lib/Session.h b/lib/Session.h
-index 96fea0a8..eab3c152 100644
+index e09cf24..eaa4978 100644
 --- a/lib/Session.h
 +++ b/lib/Session.h
-@@ -396,6 +396,24 @@ public slots:
+@@ -410,6 +410,24 @@ public slots:
       */
      void close();
  
@@ -1342,7 +1358,7 @@ index 96fea0a8..eab3c152 100644
       * Changes the session title or other customizable aspects of the terminal
       * emulation display. For a list of what may be changed see the
 diff --git a/lib/Vt102Emulation.cpp b/lib/Vt102Emulation.cpp
-index 93063505..a8130e9c 100644
+index 9eae686..d778e24 100644
 --- a/lib/Vt102Emulation.cpp
 +++ b/lib/Vt102Emulation.cpp
 @@ -26,7 +26,6 @@
@@ -1354,7 +1370,7 @@ index 93063505..a8130e9c 100644
  // Qt
  #include <QEvent>
 diff --git a/lib/konsole_wcwidth.cpp b/lib/konsole_wcwidth.cpp
-index cfb6c07a..650f101c 100644
+index cfb6c07..650f101 100644
 --- a/lib/konsole_wcwidth.cpp
 +++ b/lib/konsole_wcwidth.cpp
 @@ -9,10 +9,12 @@
@@ -1383,7 +1399,7 @@ index cfb6c07a..650f101c 100644
  #endif
 diff --git a/lib/ptyqt/conptyprocess.cpp b/lib/ptyqt/conptyprocess.cpp
 new file mode 100644
-index 00000000..2801a577
+index 0000000..2801a57
 --- /dev/null
 +++ b/lib/ptyqt/conptyprocess.cpp
 @@ -0,0 +1,336 @@
@@ -1725,7 +1741,7 @@ index 00000000..2801a577
 +// #include "moc_conptyprocess.cpp"
 diff --git a/lib/ptyqt/conptyprocess.h b/lib/ptyqt/conptyprocess.h
 new file mode 100644
-index 00000000..0d310b19
+index 0000000..0d310b1
 --- /dev/null
 +++ b/lib/ptyqt/conptyprocess.h
 @@ -0,0 +1,182 @@
@@ -1913,7 +1929,7 @@ index 00000000..0d310b19
 +#endif // CONPTYPROCESS_H
 diff --git a/lib/ptyqt/iptyprocess.cpp b/lib/ptyqt/iptyprocess.cpp
 new file mode 100644
-index 00000000..f8a5cdef
+index 0000000..f8a5cde
 --- /dev/null
 +++ b/lib/ptyqt/iptyprocess.cpp
 @@ -0,0 +1,9 @@
@@ -1928,7 +1944,7 @@ index 00000000..f8a5cdef
 +// #include "moc_iptyprocess.cpp"
 diff --git a/lib/ptyqt/iptyprocess.h b/lib/ptyqt/iptyprocess.h
 new file mode 100644
-index 00000000..2bc1f92d
+index 0000000..2bc1f92
 --- /dev/null
 +++ b/lib/ptyqt/iptyprocess.h
 @@ -0,0 +1,80 @@
@@ -2013,10 +2029,10 @@ index 00000000..2bc1f92d
 +
 +#endif // IPTYPROCESS_H
 diff --git a/lib/qtermwidget.cpp b/lib/qtermwidget.cpp
-index 6f7e707e..ca192d16 100644
+index bd5ed5d..fc49a21 100644
 --- a/lib/qtermwidget.cpp
 +++ b/lib/qtermwidget.cpp
-@@ -84,7 +84,11 @@ Session *TermWidgetImpl::createSession(QWidget* parent)
+@@ -86,7 +86,11 @@ Session *TermWidgetImpl::createSession(QWidget* parent)
       */
      //session->setProgram("/bin/bash");
  
@@ -2028,7 +2044,7 @@ index 6f7e707e..ca192d16 100644
  
  
  
-@@ -211,6 +215,10 @@ int QTermWidget::getForegroundProcessId()
+@@ -234,6 +238,10 @@ int QTermWidget::getForegroundProcessId()
  
  void QTermWidget::changeDir(const QString & dir)
  {
@@ -2039,7 +2055,7 @@ index 6f7e707e..ca192d16 100644
      /*
         this is a very hackish way of trying to determine if the shell is in
         the foreground before attempting to change the directory.  It may not
-@@ -273,13 +281,18 @@ void QTermWidget::init(int startnow)
+@@ -296,13 +304,18 @@ void QTermWidget::init(int startnow)
      setLayout(m_layout);
  
      // translations
@@ -2060,7 +2076,7 @@ index 6f7e707e..ca192d16 100644
  
      m_translator = new QTranslator(this);
 diff --git a/lib/tools.cpp b/lib/tools.cpp
-index 7ca9236c..9a8d6c35 100644
+index 7ca9236..9a8d6c3 100644
 --- a/lib/tools.cpp
 +++ b/lib/tools.cpp
 @@ -27,13 +27,14 @@ QString get_kb_layout_dir()
@@ -2100,7 +2116,7 @@ index 7ca9236c..9a8d6c35 100644
      {
 diff --git a/lib/wcwidth.c b/lib/wcwidth.c
 new file mode 100644
-index 00000000..1c08ddab
+index 0000000..1c08dda
 --- /dev/null
 +++ b/lib/wcwidth.c
 @@ -0,0 +1,204 @@

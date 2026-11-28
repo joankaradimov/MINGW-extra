@@ -3,8 +3,8 @@
 _realname=qtermwidget
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
-pkgver=2.4.0
-pkgrel=2
+pkgver=2.5.0
+pkgrel=1
 pkgdesc="Terminal emulator widget for Qt, used by QTerminal (mingw-w64)"
 arch=('any')
 mingw_arch=('ucrt64' 'clang64')
@@ -18,9 +18,10 @@ msys2_references=(
 depends=("${MINGW_PACKAGE_PREFIX}-cc-libs"
          "${MINGW_PACKAGE_PREFIX}-libutf8proc"
          "${MINGW_PACKAGE_PREFIX}-qt6-base")
+# CMakeLists.txt refuses lxqt-build-tools older than the matching release.
 makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
              "${MINGW_PACKAGE_PREFIX}-cmake"
-             "${MINGW_PACKAGE_PREFIX}-lxqt-build-tools"
+             "${MINGW_PACKAGE_PREFIX}-lxqt-build-tools>=2.5.0"
              "${MINGW_PACKAGE_PREFIX}-ninja"
              "${MINGW_PACKAGE_PREFIX}-qt6-tools")
 source=("https://github.com/lxqt/${_realname}/releases/download/${pkgver}/${_realname}-${pkgver}.tar.xz"
@@ -35,19 +36,23 @@ source=("https://github.com/lxqt/${_realname}/releases/download/${pkgver}/${_rea
         "0009-end-the-conpty-read-loop-on-any-error.patch"
         "0010-stop-the-reader-before-closing-its-pipe.patch"
         "0011-name-the-shell-natively-and-quoted-on-the-command-line.patch"
+        "0012-return-no-pty-name-on-windows.patch"
+        "0013-recognise-shells-by-name-without-the-exe-suffix.patch"
         "test-conpty.cmake")
-sha256sums=('ceb7d1991ecc0e75b751b6b7786c4962598d367c6e9a0b55f78fc12a49f25304'
-            'e80f96bd2322e3b18d9923ac46752108155c681749e87862b12c61f201ff2a11'
+sha256sums=('4d29fec9c3d1974278bf64f2daf8e879b3696a29d2cc35f23894340be64c51ff'
+            'e73d90a7986e9aadffdda20dcd62340052a9c30fe8c94e6ebdf9dbd823bbf090'
             'b38b50e4ca7b7f8b6237dbcc86876f5323da3347f9ed614903e000df0ebe8bdb'
             '1e6f6f3eb0b36317d4146ec98486eb150e2a2537a3bc50638b2d719cfe0aa470'
             '040f7d082ee4fcab6c33922b59487f3e323d6f7499b73a7c33bd5bc62afe75cf'
             '44d69c55132ab6e76e3143f199fed80aea285f931e4331537bab2e970192e858'
             'c430493315fb0119dcfe64d3f2cbac8323663b724057b03b48fce30c13218121'
-            '5309f5d3500b0a6e87a39c647030d1cd01cce4fe94209ef42555892b125a4619'
-            '1e8e09cfd0dd0cd63bcd4de1e7738c948e6914d99288e881e8df42915f3cb639'
+            'ab6a1964fe0a360b7490fcd1592fd19c6afe8fd75dac506fca4a64a69b734b8b'
+            '22803fb5ef1d4837877e7943b29f6e8fc9685766d3eeae95268831db22457aec'
             'f8b347831e0ce952dd69d34891d5e9d37cf781155ef4ff321becb7aaff546527'
             '2adca0f6879ce937772aa9688251638dc88016cd7fa04f2d6f4d81aa390af997'
             '0558c164de5f40d5cebae2e8b5c2d4312f33d4555e9a191931adac1254cd36f5'
+            '92e0056f2afcfb3a448f8ad259b33b7c14a987afe4e82ec92435f95c122bec7d'
+            '8dbacbd9e4f79fdfd4295653737e34764d1d3c79258e1d29b6a89a2d8f5d4291'
             '7cd9f827e6955c41c60588a11492eedf3ad1cd1aba249e5baf909adaffd631e5')
 # Unpacked by hand in prepare(); see the comment there.
 noextract=("${_realname}-${pkgver}.tar.xz")
@@ -85,6 +90,8 @@ prepare() {
   patch -Np1 -i "${srcdir}/0009-end-the-conpty-read-loop-on-any-error.patch"
   patch -Np1 -i "${srcdir}/0010-stop-the-reader-before-closing-its-pipe.patch"
   patch -Np1 -i "${srcdir}/0011-name-the-shell-natively-and-quoted-on-the-command-line.patch"
+  patch -Np1 -i "${srcdir}/0012-return-no-pty-name-on-windows.patch"
+  patch -Np1 -i "${srcdir}/0013-recognise-shells-by-name-without-the-exe-suffix.patch"
 }
 
 build() {

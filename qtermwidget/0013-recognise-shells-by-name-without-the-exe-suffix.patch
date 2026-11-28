@@ -1,0 +1,42 @@
+Recognise shells by their name without the .exe suffix
+
+Session::done(), rewritten in 2.5.0 (#668, #678), shows a modal "Exited
+Unexpectedly" dialog offering to save the scrollback when the shell exits
+non-zero -- unless the program looks like an interactive shell, which has
+already shown the user its $?. The test is the name: a program that ran for
+more than 500 ms and whose name ends in "sh" counts as interactive.
+
+On Windows the name ends in ".exe", so an MSYS2 bash.exe whose last command
+failed before the user pressed Ctrl-D gets the dialog, where /usr/bin/bash on
+Linux does not. Checked with a QTermWidget running bash.exe and typing
+"false; exit": the dialog comes up on 2.5.0, and not with this patch.
+
+Drop a trailing .exe, in any case, before testing the name.
+
+Upstream: not submitted (Windows only; upstream has no Windows backend
+without PR #578)
+Applies-to: all environments (Windows only, behind Q_OS_WIN)
+
+diff --git a/lib/Session.cpp b/lib/Session.cpp
+index d111790..d27e5a5 100644
+--- a/lib/Session.cpp
++++ b/lib/Session.cpp
+@@ -781,10 +781,16 @@ void Session::done(int exitCode, QProcess::ExitStatus exitStatus)
+         if (_program == QString::fromLocal8Bit(qgetenv("SHELL")) && _arguments.isEmpty())
+             return true; // the default scenario
+         // heuristics
++        QString program = _program;
++#ifdef Q_OS_WIN
++        // bash.exe, pwsh.exe: go by the name without the executable suffix
++        if (program.endsWith(QLatin1String(".exe"), Qt::CaseInsensitive))
++            program.chop(4);
++#endif
+         if (_uptime.elapsed() > 500 && // **interactive** shell hopefully ran > 500ms
+-            _program.endsWith(QLatin1String("sh")) && // ash, bash, fish, pwsh, ssh, zsh …
++            program.endsWith(QLatin1String("sh")) && // ash, bash, fish, pwsh, ssh, zsh …
+                                                       // not all will be in /etc/shells and false positives rare
+-            ! _program.endsWith(QLatin1String(".sh"))) // but exclude scripts!
++            ! program.endsWith(QLatin1String(".sh"))) // but exclude scripts!
+             return true;
+         return false;
+     };
