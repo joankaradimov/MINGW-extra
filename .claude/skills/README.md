@@ -11,6 +11,7 @@ used here only as a reference of last resort, never as the source of conventions
 |---|---|
 | `msys2-packaging` | **Router.** House rules and dispatch to everything below. |
 | `msys2-new-package` | End-to-end workflow for adding a package: upstream check → prior art → deps → UCRT64 → ladder. |
+| `msys2-update-package` | Find what is out of date, choose the version (majors held), carry the patches across, rebuild. |
 | `msys2-dependencies` | Classify `depends`/`makedepends`; recursively package the missing ones. |
 | `msys2-pkgbuild` | PKGBUILD anatomy, MSYS2 variables, split-package wrappers, build-system skeletons. |
 | `msys2-environments` | The environment matrix, `mingw_arch` vs `MINGW_ARCH`, the expansion ladder. |

@@ -1,6 +1,6 @@
 ---
 name: msys2-packaging
-description: Router for MSYS2 / MinGW-w64 packaging in the MINGW-extra repo. Use when creating, building, patching, licensing, or verifying a PKGBUILD for MSYS2 (UCRT64, CLANG64, MINGW32, CLANGARM64), when a makepkg-mingw build fails, or when deciding which environments a package should support, when checking whether a package already exists in msys2/MINGW-packages, or when a dependency is missing and needs packaging first. Dispatches to the specialised msys2-* skills.
+description: Router for MSYS2 / MinGW-w64 packaging in the MINGW-extra repo. Use when creating, updating, building, patching, licensing, or verifying a PKGBUILD for MSYS2 (UCRT64, CLANG64, MINGW32, CLANGARM64), when a makepkg-mingw build fails, or when deciding which environments a package should support, when checking whether a package already exists in msys2/MINGW-packages, or when a dependency is missing and needs packaging first. Dispatches to the specialised msys2-* skills.
 ---
 
 # MSYS2 packaging — router
@@ -74,6 +74,7 @@ When a rung fails, you know which axis caused it. That is the entire point of th
 | Checking whether a package already exists upstream, or finding an Arch/AUR reference | `msys2-new-package` |
 | Resolving dependencies, or packaging a missing one before the package that needs it | `msys2-dependencies` |
 | Writing a PKGBUILD from scratch, or the end-to-end new-package workflow | `msys2-new-package` |
+| Finding what is out of date, or updating a committed package to a new upstream release | `msys2-update-package` |
 | PKGBUILD syntax, variables, split packages, build-system idioms | `msys2-pkgbuild` |
 | Choosing environments, `mingw_arch`, prefixes, climbing the ladder | `msys2-environments` |
 | Running the build, makepkg-mingw flags, the edit/rebuild loop | `msys2-makepkg` |
