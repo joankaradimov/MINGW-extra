@@ -1,6 +1,6 @@
 // Runs in analyzeHeadless. Opens a 7z archive and a disk image through
-// Ghidra's file system layer, so that 7-Zip-JBinding's native library and the
-// DMG server's HFSExplorer both run, and checks what they read.
+// Ghidra's file system layer, so that the 7z.exe on PATH and the DMG server's
+// HFSExplorer both run, and checks what they read.
 //   args: <archive.7z> <member> <member's text> <image.dmg> <app bundle name>
 
 import java.io.File;

@@ -17,9 +17,13 @@ loader written in Java remains.
 Upstream: not submitted
 Applies-to: all environments
 
+Refreshed for 12.2.
+
+diff --git a/GPL/nativeBuildProperties.gradle b/GPL/nativeBuildProperties.gradle
+index 5685ddc..51d5df1 100644
 --- a/GPL/nativeBuildProperties.gradle
 +++ b/GPL/nativeBuildProperties.gradle
-@@ -49,10 +49,25 @@
+@@ -53,10 +53,25 @@ model {
  			gcc(Gcc).target(current)
  			clang(Clang).target(current)
  		}
@@ -49,7 +53,7 @@ Applies-to: all environments
  			}
  		}
  	}
-@@ -63,14 +78,6 @@
+@@ -67,14 +82,6 @@ model {
   ******************************************************************************************/
  task CheckToolChain {
  	// Native C/Cpp plugins will trigger failure if no tool chain found
@@ -64,9 +68,11 @@ Applies-to: all environments
  }
  
  /*******************************************************************************************
+diff --git a/Ghidra/Features/Decompiler/buildNatives.gradle b/Ghidra/Features/Decompiler/buildNatives.gradle
+index 10556dc..e1f0d12 100644
 --- a/Ghidra/Features/Decompiler/buildNatives.gradle
 +++ b/Ghidra/Features/Decompiler/buildNatives.gradle
-@@ -229,6 +229,9 @@
+@@ -233,6 +233,9 @@ model {
  					b.cppCompiler.define "LINUX"
  					b.cppCompiler.define "_LINUX"
  				}
@@ -76,7 +82,7 @@ Applies-to: all environments
  			}
  		 	else if (b.toolChain in VisualCpp) {
  				b.cppCompiler.args "/EHsc"
-@@ -270,6 +273,9 @@
+@@ -274,6 +277,9 @@ model {
  				if (b.targetPlatform.operatingSystem.linux) {
  //					b.linker.args "-static"
  				}
@@ -86,9 +92,11 @@ Applies-to: all environments
  			}
  		}
  	}
+diff --git a/Ghidra/Features/PDB/buildNatives.gradle b/Ghidra/Features/PDB/buildNatives.gradle
+index 4637e6c..2217a8d 100644
 --- a/Ghidra/Features/PDB/buildNatives.gradle
 +++ b/Ghidra/Features/PDB/buildNatives.gradle
-@@ -22,7 +22,8 @@
+@@ -22,7 +22,8 @@ if (findProject(':Generic') == null) {
  	apply from: "../../../GPL/nativeBuildProperties.gradle"
  }
  

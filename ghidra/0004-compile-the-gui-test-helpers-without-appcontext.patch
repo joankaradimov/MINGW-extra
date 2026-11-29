@@ -8,9 +8,36 @@ JTextComponent keeps the focused component in a static field.
 Upstream: not submitted (Ghidra supports building with JDK 21 only)
 Applies-to: all environments
 
+Refreshed for 12.2.
+
+diff --git a/Ghidra/Framework/Docking/src/main/java/docking/test/AbstractDockingTest.java b/Ghidra/Framework/Docking/src/main/java/docking/test/AbstractDockingTest.java
+index 75c3714..90126e6 100644
+--- a/Ghidra/Framework/Docking/src/main/java/docking/test/AbstractDockingTest.java
++++ b/Ghidra/Framework/Docking/src/main/java/docking/test/AbstractDockingTest.java
+@@ -62,7 +62,6 @@ import ghidra.util.task.SwingUpdateManager;
+ import ghidra.util.worker.Worker;
+ import junit.framework.AssertionFailedError;
+ import resources.icons.UrlImageIcon;
+-import sun.awt.AppContext;
+ import util.CollectionUtils;
+ import utility.application.ApplicationLayout;
+ 
+@@ -1526,9 +1525,7 @@ public abstract class AbstractDockingTest extends AbstractGuiTest {
+ 		runSwing(() -> {
+ 
+ 			// Update Swing's notion of the focused component
+-			Object contextKey = getInstanceField("FOCUSED_COMPONENT", tc);
+-			AppContext context = AppContext.getAppContext();
+-			context.put(contextKey, tc);
++			setInstanceField("focusedComponent", tc, tc);
+ 
+ 			/*
+ 			 	The FlatLaf will select all text in a text field when it gains focus.  This will 
+diff --git a/Ghidra/Framework/Gui/src/main/java/generic/test/AbstractGuiTest.java b/Ghidra/Framework/Gui/src/main/java/generic/test/AbstractGuiTest.java
+index fcaf46b..e200963 100644
 --- a/Ghidra/Framework/Gui/src/main/java/generic/test/AbstractGuiTest.java
 +++ b/Ghidra/Framework/Gui/src/main/java/generic/test/AbstractGuiTest.java
-@@ -42,7 +42,6 @@
+@@ -42,7 +42,6 @@ import ghidra.util.exception.AssertException;
  import ghidra.util.task.AbstractSwingUpdateManager;
  import ghidra.util.task.SwingUpdateManager;
  import junit.framework.AssertionFailedError;
@@ -18,7 +45,7 @@ Applies-to: all environments
  import utility.function.ExceptionalCallback;
  
  /**
-@@ -69,12 +68,7 @@
+@@ -69,12 +68,7 @@ public class AbstractGuiTest extends AbstractGenericTest {
  	 */
  	public static Set<Window> getAllWindows() {
  		Set<Window> set = new HashSet<>();
@@ -32,24 +59,3 @@ Applies-to: all environments
  		for (Frame frame : Frame.getFrames()) {
  			set.addAll(getAllWindows(frame));
  		}
---- a/Ghidra/Framework/Docking/src/main/java/docking/test/AbstractDockingTest.java
-+++ b/Ghidra/Framework/Docking/src/main/java/docking/test/AbstractDockingTest.java
-@@ -61,7 +61,6 @@
- import ghidra.util.worker.Worker;
- import junit.framework.AssertionFailedError;
- import resources.icons.UrlImageIcon;
--import sun.awt.AppContext;
- import util.CollectionUtils;
- import utility.application.ApplicationLayout;
- 
-@@ -1518,9 +1517,7 @@
- 		runSwing(() -> {
- 
- 			// Update Swing's notion of the focused component
--			Object contextKey = getInstanceField("FOCUSED_COMPONENT", tc);
--			AppContext context = AppContext.getAppContext();
--			context.put(contextKey, tc);
-+			setInstanceField("focusedComponent", tc, tc);
- 
- 			/*
- 			 	The FlatLaf will select all text in a text field when it gains focus.  This will 

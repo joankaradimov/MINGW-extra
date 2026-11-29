@@ -8,9 +8,13 @@ lzfse.exe's assert messages.
 Upstream: not submitted
 Applies-to: all environments
 
+Refreshed for 12.2.
+
+diff --git a/GPL/nativeBuildProperties.gradle b/GPL/nativeBuildProperties.gradle
+index 51d5df1..c26884a 100644
 --- a/GPL/nativeBuildProperties.gradle
 +++ b/GPL/nativeBuildProperties.gradle
-@@ -61,10 +61,16 @@ model {
+@@ -65,10 +65,16 @@ model {
  				// MinGW-w64 GCC or Clang. A bare "gcc" can find an MSYS2 or
  				// Cygwin compiler that builds for neither.
  				removeAll { it in VisualCpp }

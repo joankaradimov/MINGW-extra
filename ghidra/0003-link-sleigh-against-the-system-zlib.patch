@@ -6,9 +6,13 @@ shared zlib instead.
 Upstream: not submitted (downstream packaging choice)
 Applies-to: all environments
 
+Refreshed for 12.2.
+
+diff --git a/Ghidra/Features/Decompiler/buildNatives.gradle b/Ghidra/Features/Decompiler/buildNatives.gradle
+index e1f0d12..6d72fe9 100644
 --- a/Ghidra/Features/Decompiler/buildNatives.gradle
 +++ b/Ghidra/Features/Decompiler/buildNatives.gradle
-@@ -197,19 +197,11 @@
+@@ -201,19 +201,11 @@ model {
  						srcDir "src/decompile/cpp"
  					}
  				} // end cpp

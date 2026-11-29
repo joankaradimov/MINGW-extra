@@ -3,16 +3,15 @@
 _realname=ghidra
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
-pkgver=12.1.4
-pkgrel=3
+pkgver=12.2
+pkgrel=1
 _javaver=27
 _yajsw=13.18
 # The JNA releases that Ghidra and YAJSW bundle
 _jna=5.14.0
 _yajsw_jna=5.12.1
-# The libraries whose natives are built here, as Ghidra bundles them, and
-# the jffi that Ghidra's Jython bundles
-_sevenzip=23.01-2.2
+# The library whose natives are built here, as Ghidra bundles it, and the
+# jffi that Ghidra's Jython bundles
 _flatlaf=3.5.4
 _jython=2.7.4
 _jffi=1.3.13
@@ -25,8 +24,8 @@ msys2_references=(
   'archlinux: ghidra'
 )
 # Ghidra, its GPL modules and the libraries it bundles, by what each one
-# states. 7-Zip-JBinding carries 7-Zip's unRAR restriction.
-license=('spdx:Apache-2.0 AND GPL-3.0-or-later AND LGPL-2.1-only AND BSD-2-Clause AND BSD-3-Clause AND MIT AND Zlib AND PSF-2.0 AND UnRAR AND GPL-2.0-only WITH Classpath-exception-2.0 AND (EPL-2.0 OR LGPL-2.1-or-later) AND (MPL-2.0 OR EPL-1.0) AND LicenseRef-JDOM AND LicenseRef-public-domain')
+# states.
+license=('spdx:Apache-2.0 AND GPL-3.0-or-later AND LGPL-2.1-only AND BSD-2-Clause AND BSD-3-Clause AND MIT AND Zlib AND PSF-2.0 AND EPL-2.0 AND GPL-2.0-only WITH Classpath-exception-2.0 AND (EPL-2.0 OR LGPL-2.1-or-later) AND (MPL-2.0 OR EPL-1.0) AND LicenseRef-JDOM AND LicenseRef-public-domain')
 # The launchers run Ghidra on the JDK that built it, by its directory name,
 # so the next major version needs a rebuild.
 depends=("${MINGW_PACKAGE_PREFIX}-cc-libs"
@@ -46,6 +45,11 @@ makedepends=("${MINGW_PACKAGE_PREFIX}-ant"
              'gradle'
              'make'
              'zip')
+checkdepends=("${MINGW_PACKAGE_PREFIX}-7zip")
+# Ghidra opens these with the first 7z.exe and zstd.exe on PATH; the 7z.exe
+# has to be 7-Zip 23 or newer.
+optdepends=("${MINGW_PACKAGE_PREFIX}-7zip: 7z and CAB archives in the file system browser"
+            "${MINGW_PACKAGE_PREFIX}-zstd: zstd-compressed files in the file system browser")
 # docs/ ships Ghidra's exercise binaries; stripping them would take away the
 # symbols the exercises use.
 options=('!strip')
@@ -66,7 +70,6 @@ source=("${_realname}-${pkgver}.tar.gz::https://github.com/NationalSecurityAgenc
         "${_fidbs[@]/#/${_data}/FunctionID/}"
         "jna-${_jna}.tar.gz::https://github.com/java-native-access/jna/archive/refs/tags/${_jna}.tar.gz"
         "jna-${_yajsw_jna}.tar.gz::https://github.com/java-native-access/jna/archive/refs/tags/${_yajsw_jna}.tar.gz"
-        "sevenzipjbinding-${_sevenzip}.tar.gz::https://github.com/borisbrodski/sevenzipjbinding/archive/refs/tags/Release-${_sevenzip}.tar.gz"
         "FlatLaf-${_flatlaf}.tar.gz::https://github.com/JFormDesigner/FlatLaf/archive/refs/tags/${_flatlaf}.tar.gz"
         "jffi-${_jffi}.tar.gz::https://github.com/jnr/jffi/archive/refs/tags/jffi-${_jffi}.tar.gz"
         "${_dmg}"
@@ -77,9 +80,7 @@ source=("${_realname}-${pkgver}.tar.gz::https://github.com/NationalSecurityAgenc
         '0005-let-a-gradle-property-choose-the-python.patch'
         '0006-leave-yajsws-sigar-out-of-the-distribution.patch'
         '0007-read-disk-images-through-hfsexplorers-java-stream.patch'
-        '0008-move-to-7-zip-jbinding-23.01-2.2.patch'
         '0009-give-the-mingw-toolchains-the-build-flags.patch'
-        'sevenzipjbinding-0001-name-the-native-library-without-cmp0026.patch'
         'jffi-0001-do-not-depend-on-system-libffi-link-flags.patch'
         'jffi-0002-include-shlwapi-for-PathIsRelative.patch'
         'jffi-0003-fix-windows-testThreadedClosureVrV.patch'
@@ -97,7 +98,7 @@ noextract=('java-sarif-2.1-modified.jar'
            'AXMLPrinter2.jar'
            "yajsw-stable-${_yajsw}.zip"
            "${_dmg##*/}")
-sha256sums=('2a858300c350f05ae2e729dff86b4f584d0b9a6b398879c55025574e67696cec'
+sha256sums=('ade4fd6e277a10c82db4e75ff5acaeedb3113ef0c7d126ea2c8b38c37128f3c3'
             '7f736566494756d271aa5e4b1af6c89dc50d074ab1c6374a47df822264226b01'
             '8cf5f3a2eb81160aa349056a5ca4c2c726b1b6e98bf3097cd4135147163343c7'
             '00ed038eb6abaf6ddec8d202a3ed7a81b521458f4cd459948115cfd02ff59d6d'
@@ -114,29 +115,26 @@ sha256sums=('2a858300c350f05ae2e729dff86b4f584d0b9a6b398879c55025574e67696cec'
             '98605c6b6b9214a945d844e41c85860d54649a45bca7873ef6991c0e93720787'
             'b8a51f4c97708171fc487304f98832ce954b6c02e85780de71d18888fddc69e3'
             '2046655137ecd7f03e57a14bbe05e14d8299440604f993cef171c449daa3789c'
-            '8e12ceb67530e6332f7778256b37ff1694cc7098ad3ccac208f8b7c688e58ce3'
             '23ea9e98fd05cd6937b44d820a883985156424decb7d02d952710bc8478e3ced'
             '299a1656b7ca35593623160f5bca988ea773c49480eb33d495256f46ccfc655d'
             '9f820a2e56bd2c27cdda4fb4556de3cbcfcbac052d9eeb2179d49e2dae277abc'
-            'dccfc7511b819e0f53a07f5f2f47acd9c55d5cf4dedf188c1a850f36ba1c30d4'
-            '670085b88cf8f90c66ac7a5f117e150c725223e1501c2b2d3f8e69ffe5ed1cda'
-            'c860bbcd61e990d6b8e86b5112f189677968988aaed7dbc3d287cadf8140ac21'
-            'b4a3a2ac064bb3a4ed304ee68137c0b6dc018f56d7b4edcd27819707367c3c5b'
+            '5740c2c21a8054b618c22a7d23d18bd0bfad6ad4a6bf0bf4f5ef16353d1ed66d'
+            '15bd004d0e2e8988fde3f430f386b035ff5d7d196bd7f77feaf0f8198fe761a9'
+            '7eb376c5ccf9267e0d34c015ff3cd35c193e75049074e5fefad28a42c562ea5c'
+            'a761e131b6d3b0e5b0a7ccfeeddc5e80789e607863856b324db30b7e47fcb4e2'
             '67a97102d7f331035efd800147e268c95dd40606eed2c3ecacf6bd743d88eff2'
             '4c6c445fbe6692da0de5067e33dffb6894d8bee96e59384e3965540d9898f8fc'
             '8a3e4330ad7eef34378749d036f40d7b8cd3fb7552566fd5af8b9c09854e7007'
-            'fc14cc87b5bba7cb01838dd0f6fbfd7200e6a37173c66fb924c8fbafa9009e82'
-            '6c619d085b2d8bc4638ca2da3fdf2a2b09b381a3e4b4cb51b4b30231162d7816'
-            'd88a40585063467bfefa32f187c64b2bad45c7205075f64bc560b6cee113ea03'
+            'ca26f9720dbf7bc0d153735539d31088d8df5dd91a5bf14660daaa923fb266f3'
             'e66138f8e156409151616cd1f095e89a58a18794b9309eb277c1b4f28f72184a'
             'fcb59ac839e4cfbe4710a53931fd563c3488e39b9c87af43584e5e82e08dfc0a'
             '859bda93f2d1bd013453a32687338c75d17950a05d832e8c46918fe8819a6263'
             '96a155c62f1bcf79fa3468b677d2842d899077a02c635114b79309dd8e629380'
-            '7068747b23bc09ad07d8eab85b7d92054175c3e96e7162683c28b595b715f441'
+            'c0ee9e9bb3a86afe7d5de2af49db75850bc97eb876ec78f72a65ec2a1f4b2ff5'
             '5186b5468ac6c0a4ad5a69b7a84ad73d4653ee181e88efb135f3390030cc3652'
             'e6be601ad0fb8494dc62b4cbd0eef043b26e3c2c65a4745a58b9e74df38f1e25'
             '17ddd40af4c7a09aec3b74067ea92f73d35525113fed1f2a4a906d89e6423fc3'
-            '325af9b42a32ae177566678cb1e89dd705c20e7104774d2055162f1453be8abb'
+            'f255fc7ba236cb8df4ba785862594905a580cd41a83f8ab28cd43d367c82a658'
             '3f568aad40a3f5e6318c164d99626584e29911958a3e20f1bd5ee2e147f6aa11'
             '68dd88cc5ed95abc5c0f9c7a348c856f7e80fe62a552c4e04bc301765d89b445'
             'c4ff30adaa1910203a30fbe876c73dacf500b6d0fb694276c74d4ef8e287ac75'
@@ -177,15 +175,10 @@ prepare() {
     || { error "Ghidra no longer bundles JNA ${_jna}"; return 1; }
   bsdtar -tf "${srcdir}/yajsw-stable-${_yajsw}.zip" | grep -q "/lib/core/jna/jna-${_yajsw_jna}.jar$" \
     || { error "YAJSW no longer bundles JNA ${_yajsw_jna}"; return 1; }
-  grep -q "sevenzipjbinding:${_sevenzip}'" Ghidra/Features/FileFormats/build.gradle \
-    || { error "Ghidra no longer bundles 7-Zip-JBinding ${_sevenzip}"; return 1; }
   grep -q "com.formdev:flatlaf:${_flatlaf}'" Ghidra/Framework/Gui/build.gradle \
     || { error "Ghidra no longer bundles FlatLaf ${_flatlaf}"; return 1; }
   grep -q "jython-standalone:${_jython}\"" Ghidra/Extensions/Jython/build.gradle \
     || { error "Ghidra no longer bundles Jython ${_jython}"; return 1; }
-
-  cd "${srcdir}/sevenzipjbinding-Release-${_sevenzip}"
-  patch -Np1 -i "${srcdir}/sevenzipjbinding-0001-name-the-native-library-without-cmp0026.patch"
 
   cd "${srcdir}/jffi-jffi-${_jffi}"
   for _p in "${srcdir}"/jffi-00*.patch; do
@@ -272,31 +265,6 @@ _ant_jffi() {
     ant -Duse.system.libffi=1 "$@")
 }
 
-# 7-Zip-JBinding's own CMake build. CMake 4 takes it only as a 3.5 project,
-# and above 3.19 its source list's extensionless C/Lzma2DecMt stops
-# resolving. Its Java compile runs only for the JNI headers, which javac -h
-# writes now that JDK 27 has no javah; its javah step does nothing. 7-Zip's
-# privilege code is meant to be off on MinGW, but nothing turns it off. GCC
-# would devirtualize calls to 7-Zip's inline AddRef and Release, whose
-# classes' vtables are in files 7-Zip-JBinding leaves out.
-_build_sevenzip() {
-  local _jdk="${MINGW_PREFIX}/lib/jvm/${_jvmdir}"
-  rm -rf "${srcdir}/build-sevenzip" && mkdir -p "${srcdir}/build-sevenzip/tmp"
-  cd "${srcdir}/build-sevenzip"
-  JAVA_HOME="${_jdk}" \
-  CXXFLAGS="${CXXFLAGS} -DZ7_JB_NO_SECURITY_CODE -fno-devirtualize-speculatively" \
-    "${MINGW_PREFIX}"/bin/cmake.exe -GNinja \
-      -DCMAKE_BUILD_TYPE=Release \
-      -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
-      -DMINGW64=ON \
-      -DSTATIC_BUILD=OFF \
-      -DJAVA_TMP="$(cygpath -m "${PWD}/tmp")" \
-      "-DJAVA_COMPILE=$(cygpath -m "${_jdk}/bin/javac.exe");-h;$(cygpath -m "${PWD}/jbinding-cpp/javah")" \
-      "-DJAVA_HEADER_COMPILE=$(cygpath -m "${MINGW_PREFIX}/bin/cmake.exe");-E;true" \
-      "../sevenzipjbinding-Release-${_sevenzip}"
-  "${MINGW_PREFIX}"/bin/cmake.exe --build .
-}
-
 build() {
   cd "${srcdir}/${_srcdir}"
 
@@ -321,7 +289,7 @@ build() {
     buildGhidra
 
   rm -rf "${srcdir}/stage" && mkdir "${srcdir}/stage"
-  bsdtar -xf build/dist/ghidra_${pkgver}_DEV_*_win_x86_64.zip -C "${srcdir}/stage"
+  bsdtar -xf build/dist/ghidra_${pkgver}_DEV_*.zip -C "${srcdir}/stage"
 
   # Ghidra's JNA and YAJSW's come with upstream's jnidispatch.dll, built
   # with Visual C++; both get one built here instead.
@@ -333,25 +301,9 @@ build() {
     "${_ghidra}/Ghidra/Features/GhidraServer/data/yajsw-stable-${_yajsw}/lib/core/jna/jna-${_yajsw_jna}.jar" \
     ${_yajsw_jna}
 
-  # 7-Zip-JBinding's library, upstream's built with a 2017 MinGW, and the
-  # properties that name it. Ghidra loads the jar's properties and the
-  # loose copy of the library.
-  _build_sevenzip
-  local _dir="${srcdir}/sevenzip-natives"
-  rm -rf "${_dir}" && mkdir -p "${_dir}/Windows-amd64"
-  cp "${srcdir}"/build-sevenzip/Windows-amd64/{lib7-Zip-JBinding.dll,sevenzipjbinding-lib.properties} \
-    "${_dir}/Windows-amd64/"
-  cp "${srcdir}/build-sevenzip/sevenzipjbinding-platforms.properties" "${_dir}/"
-  local _jar="${_ghidra}/Ghidra/Features/FileFormats/lib/sevenzipjbinding-all-platforms-${_sevenzip}.jar"
-  _swap_natives "${_jar}" "${_dir}" 'Linux-*' 'Mac*' 'Windows-*' sevenzipjbinding-platforms.properties
-  _check_natives "${_jar}" Windows-amd64/lib7-Zip-JBinding.dll
-  local _loose="${_ghidra}/Ghidra/Features/FileFormats/data/sevenzipnativelibs"
-  rm -r "${_loose}"
-  install -Dm644 "${_dir}/Windows-amd64/lib7-Zip-JBinding.dll" -t "${_loose}/Windows-amd64"
-
   # FlatLaf's library, upstream's built with Visual C++
   _build_flatlaf
-  _jar="${_ghidra}/Ghidra/Framework/Gui/lib/flatlaf-${_flatlaf}.jar"
+  local _jar="${_ghidra}/Ghidra/Framework/Gui/lib/flatlaf-${_flatlaf}.jar"
   _swap_natives "${_jar}" "${srcdir}/flatlaf-natives" 'com/formdev/flatlaf/natives/*'
   _check_natives "${_jar}" com/formdev/flatlaf/natives/flatlaf-windows-x86_64.dll
 
@@ -435,11 +387,6 @@ check() {
     -cp "$(cygpath -w "${_ghidra}/Ghidra/Framework/Gui/lib/flatlaf-${_flatlaf}.jar")" \
     "${srcdir}/test-flatlaf.java" 2>&1 | tee flatlaf.log
   grep -q 'test-flatlaf: passed' flatlaf.log
-
-  # 7-Zip-JBinding's own suite, but for the three bundles that go through
-  # every format and method for 8 minutes
-  (cd "${srcdir}/build-sevenzip" && "${MINGW_PREFIX}"/bin/ctest.exe --output-on-failure \
-    -E 'single-file|multiple-files|compression')
 
   # jffi's own suite, which reads the stub from archive/. Its last pass
   # leaves the stub in TMP and refuses a different one it finds there.
