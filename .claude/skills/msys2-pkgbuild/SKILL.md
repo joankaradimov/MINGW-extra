@@ -83,7 +83,7 @@ makedepends=("${MINGW_PACKAGE_PREFIX}-python-build" "${MINGW_PACKAGE_PREFIX}-pyt
 
 **Version floors.** When a package needs a fix or a feature from a newer release of a
 dependency, raise the floor to that release, say why in a comment, and bump `pkgrel` so the
-published package carries it (mpqcli: `stormlib>=9.40-4`). `makepkg --syncdeps` installs only
+published package carries it (`<dep>>=<version>-<rel>`). `makepkg --syncdeps` installs only
 what `pacman -T` reports missing, so without the floor an older installed release stays and
 `check()` runs against it.
 
@@ -109,7 +109,7 @@ out only when upstream has no browsable repository.
 - `cpe`, `anitya`, `gentoo`: when you know them. If MSYS2 also carries the package, its recipe
   is a good source.
 
-A package published nowhere else, such as alpmrpc, has no `msys2_references` at all.
+A package published nowhere else has no `msys2_references` at all.
 
 ```bash
 msys2_repository_url='https://github.com/someproject/somepackage'

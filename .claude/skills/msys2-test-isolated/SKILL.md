@@ -22,9 +22,9 @@ the package is exercised against **exactly** its declared closure and nothing el
 hand it the built packages, let it resolve the dependency closure from the real repos, then
 run the binary with `PATH` restricted to that root.
 
-The closure is small. For `mpqcli` it is 7 packages and **9.9 MB** — versus 9.8 GB for the
-full UCRT64 tree on this machine. This costs seconds, not minutes, so there is no reason to
-skip it.
+The closure is small: for a command-line tool, typically a handful of packages and a few
+megabytes, against gigabytes for a full UCRT64 tree. This costs seconds, not minutes, so
+there is no reason to skip it.
 
 ## Usage
 
@@ -44,16 +44,15 @@ Exit code is the command's. The root is deleted on exit unless `--keep`.
 ```bash
 # an application: exercise it for real, not just --version
 ./.claude/skills/msys2-test-isolated/isolated-test.sh \
-  stormlib/mingw-w64-ucrt-x86_64-stormlib-9.40-1-any.pkg.tar.zst \
-  mpqcli/mingw-w64-ucrt-x86_64-mpqcli-0.10.2-1-any.pkg.tar.zst \
-  -- 'T=$(mktemp -d); cd $T; mkdir p; echo hi > p/a.txt;
-      mpqcli.exe create ./p -o t.mpq >/dev/null && mkdir o &&
-      mpqcli.exe extract t.mpq -o o >/dev/null && cmp p/a.txt o/a.txt'
+  <lib>/mingw-w64-ucrt-x86_64-<lib>-<ver>-<rel>-any.pkg.tar.zst \
+  <app>/mingw-w64-ucrt-x86_64-<app>-<ver>-<rel>-any.pkg.tar.zst \
+  -- 'T=$(mktemp -d); cd $T; echo hi > a.txt;
+      <app>.exe <write> a.txt out && <app>.exe <read> out b.txt && cmp a.txt b.txt'
 
 # a library: compile on the host against the isolated root, then run isolated
 ./.claude/skills/msys2-test-isolated/isolated-test.sh \
-  stormlib/mingw-w64-ucrt-x86_64-stormlib-9.40-1-any.pkg.tar.zst \
-  --build '$ISOLATED_CC /tmp/t.c -I$ISOLATED_PREFIX/include -L$ISOLATED_PREFIX/lib -lStormLib -o /tmp/t.exe' \
+  <lib>/mingw-w64-ucrt-x86_64-<lib>-<ver>-<rel>-any.pkg.tar.zst \
+  --build '$ISOLATED_CC /tmp/t.c -I$ISOLATED_PREFIX/include -L$ISOLATED_PREFIX/lib -l<lib> -o /tmp/t.exe' \
   -- '/tmp/t.exe'
 ```
 
@@ -154,8 +153,8 @@ dependencies, simulating a `depends=()` entry that was forgotten:
 
 ```bash
 ./.claude/skills/msys2-test-isolated/isolated-test.sh --nodeps \
-  mpqcli/mingw-w64-ucrt-x86_64-mpqcli-0.10.2-1-any.pkg.tar.zst -- 'mpqcli.exe version'
-# error while loading shared libraries: libStormLib.dll: cannot open shared object file
+  <app>/mingw-w64-ucrt-x86_64-<app>-<ver>-<rel>-any.pkg.tar.zst -- '<app>.exe --version'
+# error while loading shared libraries: lib<dep>.dll: cannot open shared object file
 # ==> FAIL (exit 127)
 ```
 

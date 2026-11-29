@@ -95,7 +95,8 @@ pacman -Qlp <pkg>.pkg.tar.zst | grep share/licenses
 ```
 
 Must be `${MINGW_PREFIX}/share/licenses/<realname>/<file>`, where `<realname>` has no
-environment prefix — `/ucrt64/share/licenses/aubio/COPYING`, not `.../mingw-w64-ucrt-x86_64-aubio/`.
+environment prefix — `/ucrt64/share/licenses/<name>/COPYING`, not
+`.../mingw-w64-ucrt-x86_64-<name>/`.
 See `msys2-licensing`.
 
 ## 6 — Smoke test

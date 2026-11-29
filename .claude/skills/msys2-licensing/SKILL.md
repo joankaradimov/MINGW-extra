@@ -90,8 +90,8 @@ Required path:
 ${MINGW_PREFIX}/share/licenses/<real-package-name>/<file>
 ```
 
-`<real-package-name>` has **no environment prefix**. For `mingw-w64-ucrt-x86_64-aubio` the real
-name is `aubio`, giving `/ucrt64/share/licenses/aubio/COPYING`.
+`<real-package-name>` has **no environment prefix**. For `mingw-w64-ucrt-x86_64-<name>` the
+real name is `<name>`, giving `/ucrt64/share/licenses/<name>/COPYING`.
 
 ```bash
 package() {

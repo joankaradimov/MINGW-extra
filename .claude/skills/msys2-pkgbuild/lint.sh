@@ -26,7 +26,7 @@ _lint_one() {
   err()  { echo "ERROR $1: $2  [$3]"; _errors=$((_errors + 1)); }
   warn() { echo "WARN  $1: $2  [$3]"; }
 
-  # An MSYS-environment package (alpmrpcd) follows other rules.
+  # An MSYS-environment package (no MINGW_PACKAGE_PREFIX in it) follows other rules.
   local _msys=0
   if ! grep -q 'MINGW_PACKAGE_PREFIX' "$_file"; then
     echo "note: no \${MINGW_PACKAGE_PREFIX} -- treating it as an MSYS package; MinGW rules skipped"

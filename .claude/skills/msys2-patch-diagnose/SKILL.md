@@ -103,7 +103,7 @@ tests failing on path comparison; `\` vs `/`.
 - **Scripts run as commands.** A build step whose command is a `.sh` relies on its `#!` line
   and execute bit. Ninja runs it through `cmd.exe /C`, which runs nothing for an unassociated
   `.sh` and still succeeds, so the output just never appears. Name the interpreter
-  (`sh foo.sh`), as lxqt-build-tools' 0002 does.
+  (`sh foo.sh`).
 - **`/` vs `\`.** Prefer fixing comparisons to accept both rather than normalising everywhere.
 - **Case-insensitive filesystem.** A build generating both `Foo.h` and `foo.h` collides.
 

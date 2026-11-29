@@ -35,7 +35,7 @@ name differs (`mingw-w64-python-foo`, `mingw-w64-qt6-foo`, a `pkgbase` unrelated
 project name).
 
 ```bash
-_n=aubio                                   # bare upstream name
+_n=<name>                                  # bare upstream name
 
 # 1. built-and-published check — also finds near-miss names
 curl -s "https://packages.msys2.org/api/search?query=$_n"
@@ -125,8 +125,8 @@ Dependency name translation is manual and every entry must be confirmed with
 | `glibc` | drop entirely |
 | `gcc-libs` | `${MINGW_PACKAGE_PREFIX}-cc-libs` |
 | `gcc`, `clang` in `makedepends` | `${MINGW_PACKAGE_PREFIX}-cc` |
-| `jack` | `${MINGW_PACKAGE_PREFIX}-jack2` |
-| `fftw`, `libsndfile`, … | `${MINGW_PACKAGE_PREFIX}-fftw`, `-libsndfile`, … |
+| most libraries, `<name>` | `${MINGW_PACKAGE_PREFIX}-<name>` |
+| a name `pacman -Si` cannot find | often renamed; search with `pacman -Ss` (`msys2-dependencies`) |
 | `cmake`, `ninja`, `meson`, `pkgconf` | `${MINGW_PACKAGE_PREFIX}-` prefixed, in `makedepends` |
 
 Never copy an Arch PKGBUILD's *structure*. Start from the matching template in
@@ -177,7 +177,7 @@ something your build will hit, and say in its header where it came from.
 
 ```bash
 cd /path/to/MINGW-extra
-mkdir <upstream-name>          # bare upstream name, e.g. aubio — NOT mingw-w64-aubio
+mkdir <upstream-name>          # bare upstream name — NOT mingw-w64-<upstream-name>
 cd <upstream-name>
 ```
 

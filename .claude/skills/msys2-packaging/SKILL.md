@@ -6,7 +6,7 @@ description: Router for MSYS2 / MinGW-w64 packaging in the MINGW-extra repo. Use
 # MSYS2 packaging — router
 
 This repo (`MINGW-extra`) is a personal MSYS2 package repository. One directory per
-package, named after the **upstream project** (`casclib/`, `suil/`, `unarr/`), each holding a
+package, named after the **upstream project** (`<project>/`), each holding a
 `PKGBUILD` and any `*.patch` files. Note this differs from upstream `msys2/MINGW-packages`,
 which uses `mingw-w64-<name>/` — when copying a recipe from upstream, rename the directory.
 
@@ -43,7 +43,7 @@ build — runtime and build dependencies alike. Enumerate and classify them firs
 (`msys2-dependencies`); every one still missing re-enters the
 new-package workflow on its own, and is built, verified and committed before the package that
 needs it. Confirm a MISSING verdict with `pacman -Ss` first — MSYS2 often uses a
-different name than Arch (`jack` is `jack2` here).
+different name than Arch.
 
 **3. UCRT64 first.** Never start a package by targeting several environments. Get a clean
 UCRT64 build, install it, smoke-test it, commit it. Only then climb the ladder. Building for

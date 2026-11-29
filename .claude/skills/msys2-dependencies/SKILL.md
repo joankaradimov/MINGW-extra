@@ -31,7 +31,7 @@ Before there is a PKGBUILD to read, the list comes from, in descending order of 
    fetches these. Arch's JSON carries `depends` and `makedepends` directly.
 2. **An already-packaged version's metadata**, for a dependency-of-a-dependency:
    ```bash
-   pacman -Si ${MINGW_PACKAGE_PREFIX}-aubio | sed -n '/^Depends On/,/^Optional/p'
+   pacman -Si ${MINGW_PACKAGE_PREFIX}-<dep> | sed -n '/^Depends On/,/^Optional/p'
    ```
 3. **The build system itself** — the authoritative source, since it is what will actually
    fail:
@@ -55,11 +55,13 @@ empty and every check below silently tests the wrong name — confirm with `echo
 first.
 
 ```bash
+deps=(...)   # the bare names from the list above
+
 # what is not yet installed (exit 0 = all satisfied, 127 = some missing; prints the missing)
-pacman -T ${MINGW_PACKAGE_PREFIX}-fftw ${MINGW_PACKAGE_PREFIX}-libsndfile
+pacman -T "${deps[@]/#/${MINGW_PACKAGE_PREFIX}-}"
 
 # for each of those: does it exist in a repo at all?
-for d in fftw libsndfile jack; do
+for d in "${deps[@]}"; do
   if pacman -Si "${MINGW_PACKAGE_PREFIX}-$d" >/dev/null 2>&1; then
     echo "OK      $d"
   else
@@ -80,12 +82,12 @@ substring search before concluding anything:
 pacman -Ss "${MINGW_PACKAGE_PREFIX}-<partial>"
 ```
 
-Real example: `pacman -Si ${MINGW_PACKAGE_PREFIX}-jack` fails, because MSYS2 ships the
-implementation as `jack2`. An Arch PKGBUILD saying `depends=('jack')` translates to
-`${MINGW_PACKAGE_PREFIX}-jack2`, and a naive check would have sent you off building JACK from
-source for no reason at all.
+The typical case is an implementation MSYS2 ships under another name than Arch's: an Arch
+`depends=('<name>')` translates to `${MINGW_PACKAGE_PREFIX}-<other-name>`, and a naive check
+would send you off building from source something MSYS2 already has.
 
-Other recurring cases: Arch's soname-only deps (`libavcodec.so=63-64` really means `ffmpeg`),
+Other recurring cases: Arch's soname-only deps (`lib<name>.so=<N>` stands for whichever package
+ships that library),
 `lib` prefixes MSYS2 drops or adds, `python-*` vs `python3-*`, and dependencies MSYS2 merges
 into a larger package. Search before you build.
 
@@ -180,19 +182,19 @@ Everything still MISSING is its own packaging job, and it must be **finished** �
 installed, verified — before the parent's build is attempted again.
 
 ```
-zrythm                                     ← what was asked for
-├── libpanel     MISSING  depends          ← package this
-│   └── libadwaita   MISSING  depends      ← no: package THIS first
-├── libcyaml     MISSING  depends          ← then this
-└── gtk-doc      MISSING  makedepends      ← and this: build() dies without it
+<app>                                      ← what was asked for
+├── <lib-a>      MISSING  depends          ← package this
+│   └── <lib-b>      MISSING  depends      ← no: package THIS first
+├── <lib-c>      MISSING  depends          ← then this
+└── <tool>       MISSING  makedepends      ← and this: build() dies without it
 ```
 
 Build and runtime dependencies sit in the same tree and are resolved by the same recursion.
 The only difference is when they bite: a missing `makedepends` stops the build in `build()`,
 before a single object file is produced, so it is if anything the more urgent branch.
 
-Build order is the reverse of discovery: `libadwaita`, `libpanel`, `libcyaml`, `gtk-doc`, then
-`zrythm`. Leaves before roots, always.
+Build order is the reverse of discovery: `<lib-b>`, `<lib-a>`, `<lib-c>`, `<tool>`, then `<app>`.
+Leaves before roots, always.
 
 For each missing dependency, run the **full** `msys2-new-package` workflow — including the
 Phase 0a upstream check, which frequently ends the whole branch by finding the recipe already
@@ -265,10 +267,11 @@ not really ported to Windows yet. Say so rather than grinding through it.
 One commit per package, in build order, leaves first:
 
 ```
-libadwaita: Add a new package
-libpanel: Add a new package
-libcyaml: Add a new package
-zrythm: Add a new package
+<lib-b>: Add a new package
+<lib-a>: Add a new package
+<lib-c>: Add a new package
+<tool>: Add a new package
+<app>: Add a new package
 ```
 
 Never squash a dependency chain into a single commit. Each package is independently useful and
@@ -293,5 +296,5 @@ hand.
 
 <https://www.msys2.org/dev/package-guidelines/>, <https://www.msys2.org/dev/new-package/>,
 `pacman(8)` (`-T`, `-Si`, `-Ss`, `-Qi`, and the file-database options `-Fy`, `-F`, `-Fl`,
-`-Fx`). The pacman exit codes, the `jack` → `jack2` case, the three `pacman -F` traps and the
+`-Fx`). The pacman exit codes, the renamed-package case, the three `pacman -F` traps and the
 81% figure above were all confirmed against this machine's package databases.
