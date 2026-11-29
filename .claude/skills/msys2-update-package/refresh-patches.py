@@ -146,9 +146,12 @@ def start(a):
                        ("advice.detachedHead", "false")):
         git(work, "config", key, value)
     # No line-ending conversion anywhere: CRLF sources keep their CRs, and
-    # so do the hunks regenerated from them.
+    # so do the hunks regenerated from them. diff and merge are set too, over
+    # any .gitattributes in the tree: one that marks files "binary" would
+    # otherwise stop them merging and turn their hunks into "Binary files
+    # differ". info/attributes outranks every .gitattributes.
     with open(os.path.join(work, ".git", "info", "attributes"), "w") as f:
-        f.write("* -text\n")
+        f.write("* -text diff merge\n")
 
     copy_tree(a.old, work)
     commit_all(work, "old tree")
