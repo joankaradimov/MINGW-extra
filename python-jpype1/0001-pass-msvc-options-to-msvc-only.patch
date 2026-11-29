@@ -1,6 +1,6 @@
 Pass the MSVC compile options to MSVC only.
 
-On WIN32 the extension gets /O2 /EHsc /MD unconditionally. GCC and
+On WIN32 the extension gets /EHsc /MD unconditionally. GCC and
 Clang targeting MinGW-w64 read them as input file names and the build
 stops. MinGW-w64 compilers need none of them: they use C++ exceptions
 by default and link the C runtime the toolchain was built for.
@@ -8,16 +8,20 @@ by default and link the C runtime the toolchain was built for.
 Upstream: not submitted
 Applies-to: all environments
 
---- a/CMakeLists.txt
-+++ b/CMakeLists.txt
-@@ -201,7 +201,9 @@
- 
+Refreshed for 1.8.0.
+
+diff --git a/native/CMakeLists.txt b/native/CMakeLists.txt
+index 100fc09..9cf32bd 100644
+--- a/native/CMakeLists.txt
++++ b/native/CMakeLists.txt
+@@ -98,7 +98,9 @@ if(WIN32)
+     set_target_properties(_jpype PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
  
      # Ensure /MD and exception model are set
--    target_compile_options(_jpype PRIVATE /O2 /EHsc /MD)
+-    target_compile_options(_jpype PRIVATE /EHsc /MD)
 +    if(MSVC)
-+        target_compile_options(_jpype PRIVATE /O2 /EHsc /MD)
++        target_compile_options(_jpype PRIVATE /EHsc /MD)
 +    endif()
- else()
-     # Additional libraries for non-Windows
-     target_link_libraries(_jpype PRIVATE
+ 
+     # The Visual Studio generator (used by scikit-build-core on Windows)
+     # compiles the files of one target one after another unless cl gets /MP.

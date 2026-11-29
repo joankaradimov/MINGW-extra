@@ -9,16 +9,20 @@ JVM component as optional makes the headers enough.
 Upstream: not submitted
 Applies-to: all environments
 
+Refreshed for 1.8.0.
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index fb9f4d0..f041c95 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -12,7 +12,9 @@
+@@ -19,7 +19,9 @@ set(EDITABLE FALSE)
  find_package(Python3 COMPONENTS Interpreter Development.Module REQUIRED)
  find_package(Python3 COMPONENTS Development.Embed)
- find_package(Java REQUIRED COMPONENTS Development)
+ find_package(Java COMPONENTS Development) # Java is optional during the build process, if a cached JAR exists.
 -find_package(JNI)
 +# Only the headers are needed: _jpype loads the JVM at run time. Naming a
 +# component keeps FindJNI from requiring the AWT and JVM libraries.
 +find_package(JNI OPTIONAL_COMPONENTS JVM)
  
- if(JNI_FOUND)
-     message(STATUS "System JNI found successfully.")
+ message(DEBUG "Java_FOUND='${Java_FOUND}'")
+ message(DEBUG "Java_JAVA_EXECUTABLE='${Java_JAVA_EXECUTABLE}'")
