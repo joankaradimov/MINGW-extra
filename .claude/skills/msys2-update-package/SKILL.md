@@ -67,8 +67,8 @@ Its blind spots, which only a person reading upstream catches:
   current.
 - A post-release (`0.16-p2` after `0.16`) counts as older; a pre-release (`4.37.0-rc1`) as
   undetermined.
-- Update releases published elsewhere (OpenJDK's `jdkNNu` repositories) are invisible; the next
-  feature release's early-access tags show up instead.
+- Update releases published in a separate repository are invisible; the next feature release's
+  pre-release tags show up instead.
 - A version that is a single number (`v250`) makes every release a new major.
 - Commit pins go through GitHub's unauthenticated API: 60 requests an hour.
 
@@ -96,13 +96,13 @@ on it, decide, and give the reason when proposing the major.
 | a game | goes through | nothing is built on it |
 | a GUI program | goes through, unless it loads plugins built against it | plugins break with its API |
 
-A recipe that is several of these is held by its most breakable part: `bitcoin-qt` is a GUI, but
-the same recipe ships `bitcoin-cli`.
+A recipe that is several of these is held by its most breakable part: a GUI program that ships a
+console utility beside it is held like the utility.
 
 **A package pinned to another follows that one.** When the recipe's comments say its version
-comes from another package (a SAT solver pinned to what a compiler release uses, Python
-bindings built from an application's tag), the target is whatever the parent's new release
-names, not upstream's newest tag. Update parent and child together.
+comes from another package (a library pinned to the release another project uses, bindings
+built from an application's own tag), the target is whatever the parent's new release names, not
+upstream's newest tag. Update parent and child together.
 
 **`REVIEW` items:**
 
@@ -158,7 +158,7 @@ case propose dropping ours (`msys2-new-package`, Phase 0a).
   comment says it comes from: a `FetchContent` line, a submodule (`git -C <bare clone> ls-tree
   <new-tag> <path>`), a lockfile, a CI configuration.
 - A minimum version upstream raised for a dependency this repo packages: raise the floor in
-  `makedepends` or `depends` (`lxqt-build-tools>=2.5.0`), because `--syncdeps` leaves an older
+  `makedepends` or `depends` (`<dep>>=<version>`), because `--syncdeps` leaves an older
   installed release in place.
 - `updpkgsums`, then `.claude/skills/msys2-pkgbuild/lint.sh <pkg>`.
 
@@ -204,8 +204,8 @@ python -I $R start --work $T/queue --old $T/old/<pkg>/src/<dir> --new <pkg>/src/
 
 A recipe that unpacks its own sources in `prepare()` (`noextract`) gets no tree from
 `--noprepare`; unpack both tarballs the way its `prepare()` does, with the same options. The
-same goes for anything `prepare()` does to the sources before its patches (chkdraft converts its
-UTF-16 resource script with `iconv`): do it to both trees, or a patch made in the queue will not
+same goes for anything `prepare()` does to the sources before its patches, such as converting a
+file's encoding or generating one: do it to both trees, or a patch made in the queue will not
 match what `prepare()` patches.
 `<dir>` is where `prepare()` applies the patches; they are taken at `-p1` (`--strip 0` for
 `-p0`). If `start` says a patch does not apply to the old tree, the recipe applies it some
@@ -235,17 +235,16 @@ number. Then `updpkgsums` and the `-o --cleanbuild` run again: `prepare()` must 
 ### A clean rebase is not a working build
 
 git merges text, not meaning. Code new in this release can call what a patch took away, and
-nothing conflicts: qtermwidget 2.5.0 added a `getPtyName()` that asks for a POSIX-only member
-the ConPTY patch removes on Windows, and its rewritten `done()` still asked the process for an
-exit status the Windows class does not have. So build every environment before calling the
-patches done. While resolving a patch's conflict, carry its intent into the code around it (the
-`done()` call above); for new upstream code that breaks, write a new patch, unless an existing
-patch's stated purpose already covers it (chkdraft's "include the standard headers that are
-used" took 2.20's new missing includes). To change a patch in the middle of the queue, check out
-its commit, amend it, and replay the rest with `git rebase --onto HEAD <old commit> queue`. Read the changelog
-for new behaviour in the code the patches touch, and when `check()` does not reach it, test it
-on Windows directly: the same `done()` began popping a modal dialog whenever `bash.exe` exited
-non-zero, because its "is this an interactive shell" test looks for a name ending in `sh`.
+nothing conflicts: a new function that uses a member the patches remove on Windows, or a
+rewritten one that still calls an API the patched code no longer provides. So build every
+environment before calling the patches done. While resolving a patch's conflict, carry its intent
+into the code around it, including lines git merged without complaint; for new upstream code that
+breaks, write a new patch, unless an existing patch's stated purpose already covers it (a patch
+that adds missing standard includes takes the new ones too). To change a patch in the middle of
+the queue, check out its commit, amend it, and replay the rest with
+`git rebase --onto HEAD <old commit> queue`. Read the changelog for new behaviour in the code the
+patches touch, and when `check()` does not reach it, test it on Windows directly: logic that
+judges a program by its name, for one, may not expect the `.exe` suffix.
 
 A new patch starts in the queue: commit the fix on top with the new file name as its subject,
 write the file as a header plus `git -C $T/queue diff <commit>^ <commit>`, add it to `source=()`
@@ -279,8 +278,7 @@ The same "done" as a new package, for every environment in `mingw_arch`, UCRT64 
 - `lint.sh` with no `ERROR`, the checks in `msys2-verify-package`, and the smoke test in
   `msys2-test-isolated` in every environment, not just UCRT64. A local build resolves its
   dependencies against what is installed here, which can include packages MSYS2 has since
-  dropped: libjuice 1.7.5 built and passed locally for mingw32 against a leftover i686 nettle,
-  then failed in CI, where no such package exists any more.
+  dropped. Such a build passes here and fails in CI, which installs from the repositories alone.
 - Compare with the published build: fetch only that file with `pacman -Swdd --noconfirm
   --cachedir <scratch>/old <pkgname>` and diff `bsdtar -tf` of old and new. Look for files that disappeared, `.pc` and
   CMake files, licenses, and above all **DLL names**. A renamed DLL breaks every package that
@@ -289,8 +287,8 @@ The same "done" as a new package, for every environment in `mingw_arch`, UCRT64 
 - A C++ library can break its consumers without renaming anything. If the public headers turned
   a function `virtual`, added virtuals mid-class or changed data members, the vtable or the
   object layout moved, and every package here that subclasses those classes or calls through
-  them gets the same rebuild, with a floor on the new release in its `depends`: octopi's
-  `TermWidget` subclasses `QTermWidget`, whose vtable changed in qtermwidget 2.5.0.
+  them gets the same rebuild, with a floor on the new release in its `depends`. A subclass breaks
+  for certain: its vtable was laid out from the old headers.
 
 ## Phase 6 — hand over
 
@@ -301,10 +299,10 @@ verified in which environment.
 Draft one commit message per package, or one for a parent and the packages pinned to it:
 
 ```
-unarr: Update to 1.2.1
+<pkg>: Update to <version>
 
 - Refresh the pkg-config patch
-- Drop the ctest DLL path patch (merged upstream)
+- Drop the test-path patch (merged upstream)
 ```
 
 The subject is `<pkg>: Update to <version>`, or `<pkg>: Rebuild against <dep> <version>` for a
