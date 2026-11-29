@@ -3,10 +3,10 @@
 _realname=pyghidra
 pkgbase=mingw-w64-python-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-python-${_realname}")
-pkgver=3.1.0
+pkgver=3.2.0
 # PyGhidra comes from the tree of the Ghidra release it runs; Ghidra changes
-# it between releases without a new version, so PyPI's 3.1.0 is older.
-_ghidraver=12.1.4
+# it between releases without a new version.
+_ghidraver=12.2
 pkgrel=1
 pkgdesc="Native CPython for Ghidra (mingw-w64)"
 arch=('any')
@@ -20,7 +20,8 @@ license=('spdx:Apache-2.0')
 depends=("${MINGW_PACKAGE_PREFIX}-ghidra=${_ghidraver}"
          "${MINGW_PACKAGE_PREFIX}-python"
          "${MINGW_PACKAGE_PREFIX}-python-jpype1"
-         "${MINGW_PACKAGE_PREFIX}-python-packaging")
+         "${MINGW_PACKAGE_PREFIX}-python-packaging"
+         "${MINGW_PACKAGE_PREFIX}-python-typing_extensions")
 makedepends=("${MINGW_PACKAGE_PREFIX}-python-build"
              "${MINGW_PACKAGE_PREFIX}-python-installer"
              "${MINGW_PACKAGE_PREFIX}-python-setuptools"
@@ -30,17 +31,15 @@ checkdepends=("${MINGW_PACKAGE_PREFIX}-cc"
               "${MINGW_PACKAGE_PREFIX}-python-pytest-datadir")
 options=('!strip')
 source=("ghidra-${_ghidraver}.tar.gz::https://github.com/NationalSecurityAgency/ghidra/archive/refs/tags/Ghidra_${_ghidraver}_build.tar.gz"
-        '0001-depend-on-jpype-1.5.2-or-later.patch'
         '0002-run-the-java-that-shutil-which-finds.patch'
         '0003-default-to-the-ghidra-beside-this-python.patch'
         '0004-expect-the-bundle-finder-after-the-import-loader.patch'
         'test-pyghidra.c'
         'test-pyghidra.py')
 noextract=("ghidra-${_ghidraver}.tar.gz")
-sha256sums=('2a858300c350f05ae2e729dff86b4f584d0b9a6b398879c55025574e67696cec'
-            'c41fcf81c4fa2cead5db3100ef4e2afba7e1bb60791f81aedc729bcd749e6ece'
-            '9bb95af2c95c472506b36edffa0c8fe5b57cf5a07911e36fade4530cbdfb8e14'
-            '4f00985b2c71047a258ab7d3f5731a5cb7a813931beef935aebce3460654d58b'
+sha256sums=('ade4fd6e277a10c82db4e75ff5acaeedb3113ef0c7d126ea2c8b38c37128f3c3'
+            'faa59b23be74a5e432150ef74f8462926700bef4847502d99eab6db6def18561'
+            'b8207260c31df59e02e0f34ef7946168a160f30dfc601d7f5f40b46f32dce49a'
             'd1147c2e281258b7ba3724151cbc7a07585f22f41e17d766ed383fdf0c7593f5'
             'aad89adf7fbfa076ead006e30ca07823e35b118a2d490778f77751d600148f24'
             '96605d65244980f417bf6795823bc8da9a2726f5cdb923f3cf709f9f1bff8a8e')
@@ -53,7 +52,6 @@ prepare() {
   grep -qx "__version__ = \"${pkgver}\"" src/pyghidra/__init__.py \
     || { error "Ghidra ${_ghidraver} holds another PyGhidra version"; return 1; }
 
-  patch -Np1 -i "${srcdir}/0001-depend-on-jpype-1.5.2-or-later.patch"
   patch -Np1 -i "${srcdir}/0002-run-the-java-that-shutil-which-finds.patch"
   patch -Np1 -i "${srcdir}/0003-default-to-the-ghidra-beside-this-python.patch"
   patch -Np1 -i "${srcdir}/0004-expect-the-bundle-finder-after-the-import-loader.patch"

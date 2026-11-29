@@ -12,9 +12,13 @@ it found.
 Upstream: not submitted
 Applies-to: all environments
 
+Refreshed for 12.2.
+
+diff --git a/src/pyghidra/launcher.py b/src/pyghidra/launcher.py
+index 7903215..6348c1f 100644
 --- a/src/pyghidra/launcher.py
 +++ b/src/pyghidra/launcher.py
-@@ -320,8 +320,8 @@
+@@ -330,8 +330,8 @@ class PyGhidraLauncher:
              # Check to see if java is on the PATH. If not, use JAVA_HOME.
              # NOTE: shutils.which() is not enough...macOS puts a stub java on the PATH which
              # will prevent that from working as expected, so you have to actually run it.

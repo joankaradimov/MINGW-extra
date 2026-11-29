@@ -10,9 +10,13 @@ holds this Python, so take that one last.
 Upstream: not applicable (MSYS2 layout)
 Applies-to: all environments
 
+Refreshed for 12.2.
+
+diff --git a/src/pyghidra/launcher.py b/src/pyghidra/launcher.py
+index 6348c1f..7e77a1f 100644
 --- a/src/pyghidra/launcher.py
 +++ b/src/pyghidra/launcher.py
-@@ -176,6 +176,12 @@
+@@ -176,6 +176,12 @@ def _lastrun() -> Path:
          
      return None
  
@@ -22,10 +26,10 @@ Applies-to: all environments
 +    install_dir = Path(sys.base_prefix) / "lib" / "ghidra"
 +    return install_dir if install_dir.is_dir() else None
 +
- class PyGhidraLauncher:
-     """
-     Base pyghidra launcher
-@@ -196,7 +202,8 @@
+ def _pyghidra_excepthook(exc_type, exc_value, tb):
+     sys.__excepthook__(exc_type, exc_value, tb)
+     if isinstance(exc_type, JException):
+@@ -202,7 +208,8 @@ class PyGhidraLauncher:
          self._dev_mode = False
          self._extension_path = None
  
