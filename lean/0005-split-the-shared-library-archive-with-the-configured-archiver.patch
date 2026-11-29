@@ -14,9 +14,13 @@ already does. The stage0 snapshot carries the same rule.
 Upstream: not submitted
 Applies-to: all environments
 
+Refreshed for 4.36.0.
+
+diff --git a/src/stdlib.make.in b/src/stdlib.make.in
+index 055547f..e611cfe 100644
 --- a/src/stdlib.make.in
 +++ b/src/stdlib.make.in
-@@ -141,7 +141,8 @@
+@@ -141,7 +141,8 @@ ifeq "${CMAKE_SYSTEM_NAME}" "Windows"
  	cp ${LIB}/lean/libLean.a.export ${LIB}/lean/diff.a
  	sed -En 's/.*\s(\S*\.o\.export):.*/\1/p' ${LIB}/temp/libleanshared_1.map > ${LIB}/temp/diff.a.in
  # can't use bundled llvm-ar before LLVM 16, https://github.com/llvm/llvm-project/issues/55023
@@ -24,9 +28,9 @@ Applies-to: all environments
 +# GNU ar does not match the thin archive's members to the paths in the map
 +	"${CMAKE_AR}" dP ${LIB}/lean/diff.a @${LIB}/temp/diff.a.in
  	#"${CMAKE_AR}" tP ${LIB}/lean/diff.a
- # now again up to `Lean.Meta`
- 	$(LEANC_SH) -shared -o $(OUTLIB)/libleanshared_2$(SO) \
-@@ -149,7 +150,7 @@
+ # now again up to `Lean.Meta` and `Lean.Elab.Tactic.Conv`; the roots should be import-only modules
+ # as they are not deleted from `diff.a` below and so end up in `leanshared` as well
+@@ -150,7 +151,7 @@ ifeq "${CMAKE_SYSTEM_NAME}" "Windows"
  	echo -n "$(OUTLIB)/libleanshared_2$(SO) symbols: "
  	nm $(OUTLIB)/libleanshared_2$(SO) --extern-only | wc -l
  	sed -En 's/.*\s(\S*\.o\.export):.*/\1/p' ${LIB}/temp/libleanshared_2.map > ${LIB}/temp/diff.a.in
@@ -35,9 +39,11 @@ Applies-to: all environments
  	#"${CMAKE_AR}" tP ${LIB}/lean/diff.a
  # now include `Lean` and the diff library in `leanshared`
  	$(LEANC_SH) -shared -o $@ \
+diff --git a/stage0/src/stdlib.make.in b/stage0/src/stdlib.make.in
+index 055547f..e611cfe 100644
 --- a/stage0/src/stdlib.make.in
 +++ b/stage0/src/stdlib.make.in
-@@ -141,7 +141,8 @@
+@@ -141,7 +141,8 @@ ifeq "${CMAKE_SYSTEM_NAME}" "Windows"
  	cp ${LIB}/lean/libLean.a.export ${LIB}/lean/diff.a
  	sed -En 's/.*\s(\S*\.o\.export):.*/\1/p' ${LIB}/temp/libleanshared_1.map > ${LIB}/temp/diff.a.in
  # can't use bundled llvm-ar before LLVM 16, https://github.com/llvm/llvm-project/issues/55023
@@ -45,9 +51,9 @@ Applies-to: all environments
 +# GNU ar does not match the thin archive's members to the paths in the map
 +	"${CMAKE_AR}" dP ${LIB}/lean/diff.a @${LIB}/temp/diff.a.in
  	#"${CMAKE_AR}" tP ${LIB}/lean/diff.a
- # now again up to `Lean.Meta`
- 	$(LEANC_SH) -shared -o $(OUTLIB)/libleanshared_2$(SO) \
-@@ -149,7 +150,7 @@
+ # now again up to `Lean.Meta` and `Lean.Elab.Tactic.Conv`; the roots should be import-only modules
+ # as they are not deleted from `diff.a` below and so end up in `leanshared` as well
+@@ -150,7 +151,7 @@ ifeq "${CMAKE_SYSTEM_NAME}" "Windows"
  	echo -n "$(OUTLIB)/libleanshared_2$(SO) symbols: "
  	nm $(OUTLIB)/libleanshared_2$(SO) --extern-only | wc -l
  	sed -En 's/.*\s(\S*\.o\.export):.*/\1/p' ${LIB}/temp/libleanshared_2.map > ${LIB}/temp/diff.a.in

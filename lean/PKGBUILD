@@ -3,7 +3,7 @@
 _realname=lean
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
-pkgver=4.35.0
+pkgver=4.36.0
 pkgrel=1
 pkgdesc="Lean 4 programming language and theorem prover (mingw-w64)"
 arch=('any')
@@ -56,13 +56,13 @@ source=("lean4-${pkgver}.tar.gz::https://github.com/leanprover/lean4/archive/ref
         '0004-define-the-free-sized-fallback-normally-on-windows.patch'
         '0005-split-the-shared-library-archive-with-the-configured-archiver.patch'
         '0006-build-against-icu-headers-and-libraries-on-windows.patch')
-sha256sums=('6747b099d03d3675f2716e7cf5924a16bfbf75822b13a3d36f51f933ffcc307b'
+sha256sums=('9057b59c21958c68b2052fb0411e575f8ed5479b7f931a219b86be7833602eaf'
             '19a43af0645c57d348e729d5b31e23e912582911bb1047f795790834d3416221'
-            'db3b074c0d586065647a42ae3cc517cc94b2bdec2fe8b85d8fac233ba72bfcf1'
+            '8b5d629a3cb350636b960ed1546230d4165482721870c3004639d7d2eecf636f'
             'dae7552316e51a3598793208bf0a5bbd0a64c321261971fa7fd531ae2e433ade'
             '08591cdcbccb1ea70e472289c2856ab2388a40ab3b7a91e17f59e3fc54f3cef5'
             '4520f6d70ce2f0b10d84a439e432005ad18839f259f72a98cd54d153983f1cea'
-            '638374861abe1476b5b012b8d9c6cdda4515ac7b5a5c16bda2e42fe7687cd7bf'
+            '4df6b7c773eb412aeef12fcb4093807b12ba42faa88916f12cbf71eaccd5c0ea'
             'dd7b81356b3b084ace79f43f616f40119c8c215c09a9a2114a74de0076d58f6f')
 noextract=("lean4-${pkgver}.tar.gz")
 
@@ -120,6 +120,8 @@ build() {
   # llvm-ar everywhere: GNU ar on Windows stores a thin archive's members
   # relative to the working directory instead of the archive, and Lake makes
   # thin archives. stage0 gets llvm-ar and lld too.
+  # CADICAL, CADICAL_LIB and CADICAL_INCLUDE_DIR: all three or none, or the
+  # build fetches cadical's source and compiles its own copy.
   cmake \
     -G "Unix Makefiles" \
     -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}" \
@@ -133,6 +135,8 @@ build() {
     -DCCACHE=OFF \
     -DFETCHCONTENT_SOURCE_DIR_MIMALLOC="${srcdir}/build-${MSYSTEM}/mimalloc/src/mimalloc" \
     -DCADICAL="${MINGW_PREFIX}/bin/cadical.exe" \
+    -DCADICAL_LIB="${MINGW_PREFIX}/lib/libcadical.a" \
+    -DCADICAL_INCLUDE_DIR="${MINGW_PREFIX}/include/cadical" \
     -DINSTALL_CADICAL=OFF \
     -DLEANTAR="${MINGW_PREFIX}/bin/leantar.exe" \
     -DINSTALL_LEANTAR=OFF \

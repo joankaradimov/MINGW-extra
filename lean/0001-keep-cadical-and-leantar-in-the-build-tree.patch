@@ -11,12 +11,23 @@ INSTALL_CADICAL and INSTALL_LEANTAR already guard. With both options on,
 the result is unchanged, except that each tool is installed once instead
 of twice.
 
+Since 4.36 the build also copies libcadical.a into lib/lean, to link
+cadical into the Lean libraries, and the lib/ directory install would ship
+that copy as well. It stays in the build tree the same way: excluded from
+the lib/ install, and installed into lib/lean only with INSTALL_CADICAL on.
+An installed Lean links user code with -lcadical, which then finds the
+library that cadical itself installs in the prefix.
+
 Upstream: not submitted
 Applies-to: all environments
 
+Refreshed for 4.36.0.
+
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 8a06193..3a7d564 100644
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
-@@ -877,7 +877,7 @@
+@@ -876,7 +876,7 @@ else()
    set_target_properties(leancpp PROPERTIES OUTPUT_NAME leancpp)
  endif()
  
@@ -25,8 +36,8 @@ Applies-to: all environments
    add_custom_target(
      copy-cadical
      COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CADICAL}" "${CMAKE_BINARY_DIR}/bin/cadical${CMAKE_EXECUTABLE_SUFFIX}"
-@@ -885,7 +885,7 @@
-   add_dependencies(leancpp copy-cadical)
+@@ -895,7 +895,7 @@ if(CADICAL_LIB)
+   add_dependencies(leanrt_initial-exec copy-cadical-lib)
  endif()
  
 -if(LEANTAR AND INSTALL_LEANTAR)
@@ -34,7 +45,7 @@ Applies-to: all environments
    add_custom_target(
      copy-leantar
      COMMAND ${CMAKE_COMMAND} -E copy_if_different "${LEANTAR}" "${CMAKE_BINARY_DIR}/bin/leantar${CMAKE_EXECUTABLE_SUFFIX}"
-@@ -1154,7 +1154,15 @@
+@@ -1189,7 +1189,15 @@ endif()
  
  file(COPY ${LEAN_SOURCE_DIR}/bin/leanmake DESTINATION ${CMAKE_BINARY_DIR}/bin)
  
@@ -51,3 +62,25 @@ Applies-to: all environments
  
  if(STAGE GREATER 0 AND CADICAL AND INSTALL_CADICAL)
    install(PROGRAMS "${CADICAL}" DESTINATION bin)
+@@ -1213,6 +1221,7 @@ if(USE_LAKE_CACHE)
+   )
+ endif()
+ 
++# The same goes for the copy of libcadical.a in lib/lean: INSTALL_CADICAL decides.
+ install(
+   DIRECTORY "${CMAKE_BINARY_DIR}/lib/"
+   DESTINATION lib
+@@ -1222,8 +1231,13 @@ install(
+   PATTERN "*.trace" EXCLUDE
+   PATTERN "*.rsp" EXCLUDE
+   PATTERN "*.filelist" EXCLUDE
++  PATTERN "libcadical.a" EXCLUDE
+ )
+ 
++if(CADICAL_LIB AND INSTALL_CADICAL)
++  install(FILES "${CADICAL_LIB_DEP}" DESTINATION lib/lean)
++endif()
++
+ # symlink source into expected installation location for go-to-definition, if file system allows it
+ file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/src)
+ # get rid of all files in `src/lean` that may have been loaded from the cache
