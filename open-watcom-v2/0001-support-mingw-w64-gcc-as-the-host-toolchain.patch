@@ -65,8 +65,10 @@ Source fixes GCC insists on:
 Upstream: not submitted
 Applies-to: all environments
 
+Refreshed for 2026-11-01.
+
 diff --git a/bld/builder/preboot b/bld/builder/preboot
-index 2bed2e9c..aaf5a5f1 100644
+index 72471fe..114c0dd 100644
 --- a/bld/builder/preboot
 +++ b/bld/builder/preboot
 @@ -23,7 +23,13 @@ cc_opts_nt    = -bcl=nt
@@ -84,7 +86,7 @@ index 2bed2e9c..aaf5a5f1 100644
  CL = cc -g -O2 -o$(name_exe)
  !endif
 diff --git a/bld/cc/h/cconst.h b/bld/cc/h/cconst.h
-index 83b0b7d9..95be1531 100644
+index c31c64f..f7273e5 100644
 --- a/bld/cc/h/cconst.h
 +++ b/bld/cc/h/cconst.h
 @@ -34,6 +34,13 @@
@@ -102,7 +104,7 @@ index 83b0b7d9..95be1531 100644
      /*
       * enable Structured Exception Handling for all 32-bit targets
 diff --git a/bld/dig/c/nt/trpld.c b/bld/dig/c/nt/trpld.c
-index 47a09c87..bb6a989c 100644
+index 47a09c8..bb6a989 100644
 --- a/bld/dig/c/nt/trpld.c
 +++ b/bld/dig/c/nt/trpld.c
 @@ -39,7 +39,7 @@
@@ -115,7 +117,7 @@ index 47a09c87..bb6a989c 100644
  #undef pick
  
 diff --git a/bld/dig/c/os2/trpld.c b/bld/dig/c/os2/trpld.c
-index 11a520c5..981a99b1 100644
+index 11a520c..981a99b 100644
 --- a/bld/dig/c/os2/trpld.c
 +++ b/bld/dig/c/os2/trpld.c
 @@ -50,7 +50,7 @@
@@ -128,7 +130,7 @@ index 11a520c5..981a99b1 100644
  #undef pick
  
 diff --git a/bld/dig/c/win/trpld.c b/bld/dig/c/win/trpld.c
-index aee744a5..1a753700 100644
+index aee744a..1a75370 100644
 --- a/bld/dig/c/win/trpld.c
 +++ b/bld/dig/c/win/trpld.c
 @@ -39,7 +39,7 @@
@@ -141,7 +143,7 @@ index aee744a5..1a753700 100644
  #undef pick
  
 diff --git a/bld/dig/h/trpsys.h b/bld/dig/h/trpsys.h
-index 384a77aa..83f61472 100644
+index 384a77a..83f6147 100644
 --- a/bld/dig/h/trpsys.h
 +++ b/bld/dig/h/trpsys.h
 @@ -56,10 +56,10 @@ extern bool     TrapHardModeRequired;
@@ -158,7 +160,7 @@ index 384a77aa..83f61472 100644
  #include "_trpextf.h"
  #undef pick
 diff --git a/bld/f77/wfc/c/cptraps.c b/bld/f77/wfc/c/cptraps.c
-index c02daac5..8d610de8 100644
+index c02daac..8d610de 100644
 --- a/bld/f77/wfc/c/cptraps.c
 +++ b/bld/f77/wfc/c/cptraps.c
 @@ -38,6 +38,13 @@
@@ -176,7 +178,7 @@ index c02daac5..8d610de8 100644
  #if !defined( __UNIX__ )
  
 diff --git a/bld/ide/ide/cpp/vcompon.cpp b/bld/ide/ide/cpp/vcompon.cpp
-index c303545a..84f6c3de 100644
+index e8124e1..060a1b6 100644
 --- a/bld/ide/ide/cpp/vcompon.cpp
 +++ b/bld/ide/ide/cpp/vcompon.cpp
 @@ -270,7 +270,7 @@ void VComponent::createControls()
@@ -189,7 +191,7 @@ index c303545a..84f6c3de 100644
              off += BH+BH/2;
              bAction->onClick( this, (cbw)&VComponent::bActionComponent );
 diff --git a/bld/ide/ide/cpp/vsetup.cpp b/bld/ide/ide/cpp/vsetup.cpp
-index 07b263ad..78e1fe58 100644
+index 07b263a..78e1fe5 100644
 --- a/bld/ide/ide/cpp/vsetup.cpp
 +++ b/bld/ide/ide/cpp/vsetup.cpp
 @@ -356,7 +356,7 @@ void VSetup::initialize()
@@ -211,7 +213,7 @@ index 07b263ad..78e1fe58 100644
                              tt->show();
  #endif
 diff --git a/bld/ide/ide/master.mif b/bld/ide/ide/master.mif
-index 348b2148..939f2640 100644
+index b9ce266..3dd8b15 100644
 --- a/bld/ide/ide/master.mif
 +++ b/bld/ide/ide/master.mif
 @@ -1,6 +1,7 @@
@@ -223,7 +225,7 @@ index 348b2148..939f2640 100644
  !ifndef ide_autodepends
  ide_autodepends = .AUTODEPEND
 diff --git a/bld/mstools/asaxp/c/asaxp.c b/bld/mstools/asaxp/c/asaxp.c
-index 05c202a1..34ea81c4 100644
+index 05c202a..34ea81c 100644
 --- a/bld/mstools/asaxp/c/asaxp.c
 +++ b/bld/mstools/asaxp/c/asaxp.c
 @@ -31,6 +31,7 @@
@@ -235,7 +237,7 @@ index 05c202a1..34ea81c4 100644
  #include <stdlib.h>
  #include <string.h>
 diff --git a/bld/mstools/lib/c/lib.c b/bld/mstools/lib/c/lib.c
-index 0a01d14e..44f6667f 100644
+index 0a01d14..44f6667 100644
 --- a/bld/mstools/lib/c/lib.c
 +++ b/bld/mstools/lib/c/lib.c
 @@ -31,6 +31,7 @@
@@ -247,7 +249,7 @@ index 0a01d14e..44f6667f 100644
  #include <stdlib.h>
  #include <string.h>
 diff --git a/bld/mstools/link/c/link.c b/bld/mstools/link/c/link.c
-index 4e446f8d..8e8563f7 100644
+index 4e446f8..8e8563f 100644
 --- a/bld/mstools/link/c/link.c
 +++ b/bld/mstools/link/c/link.c
 @@ -31,6 +31,7 @@
@@ -259,7 +261,7 @@ index 4e446f8d..8e8563f7 100644
  #include <stdlib.h>
  #include <string.h>
 diff --git a/bld/mstools/nmake/c/nmake.c b/bld/mstools/nmake/c/nmake.c
-index cf805e14..f4075553 100644
+index cf805e1..f407555 100644
 --- a/bld/mstools/nmake/c/nmake.c
 +++ b/bld/mstools/nmake/c/nmake.c
 @@ -31,6 +31,7 @@
@@ -271,7 +273,7 @@ index cf805e14..f4075553 100644
  #include <stdlib.h>
  #include <string.h>
 diff --git a/bld/mstools/rc/c/rc.c b/bld/mstools/rc/c/rc.c
-index 3fa02b2c..e2737e57 100644
+index 3fa02b2..e2737e5 100644
 --- a/bld/mstools/rc/c/rc.c
 +++ b/bld/mstools/rc/c/rc.c
 @@ -31,6 +31,7 @@
@@ -283,7 +285,7 @@ index 3fa02b2c..e2737e57 100644
  #include <stdlib.h>
  #include <string.h>
 diff --git a/bld/posix/makeall.mif b/bld/posix/makeall.mif
-index 1508ebdb..02ad8019 100644
+index 1508ebd..02ad801 100644
 --- a/bld/posix/makeall.mif
 +++ b/bld/posix/makeall.mif
 @@ -26,15 +26,20 @@ model_switch_386=
@@ -308,7 +310,7 @@ index 1508ebdb..02ad8019 100644
  !include defrule.mif
  !endif
 diff --git a/bld/posix/src/compress/compress.h b/bld/posix/src/compress/compress.h
-index 3b22a450..d1583cd2 100644
+index 3b22a45..d1583cd 100644
 --- a/bld/posix/src/compress/compress.h
 +++ b/bld/posix/src/compress/compress.h
 @@ -343,7 +343,7 @@ extern char *strcat(), *strcpy(), *strncat(), *strncpy();
@@ -321,7 +323,7 @@ index 3b22a450..d1583cd2 100644
  #include <io.h>
  #include <sys/utime.h>
 diff --git a/bld/posix/src/env/env.c b/bld/posix/src/env/env.c
-index ad45c41a..d53bc5cd 100644
+index ad45c41..d53bc5c 100644
 --- a/bld/posix/src/env/env.c
 +++ b/bld/posix/src/env/env.c
 @@ -35,6 +35,7 @@
@@ -333,7 +335,7 @@ index ad45c41a..d53bc5cd 100644
  #include <errno.h>
  #include "bool.h"
 diff --git a/bld/rcsdll/master.mif b/bld/rcsdll/master.mif
-index 665420f6..f19d29a0 100644
+index 665420f..f19d29a 100644
 --- a/bld/rcsdll/master.mif
 +++ b/bld/rcsdll/master.mif
 @@ -1,4 +1,5 @@
@@ -343,7 +345,7 @@ index 665420f6..f19d29a0 100644
  !ifndef rcsdll_autodepends
  rcsdll_autodepends = .AUTODEPEND
 diff --git a/bld/sdk/fmedit/dev/actions.def b/bld/sdk/fmedit/dev/actions.def
-index d9e36e3f..c5fdf127 100644
+index d9e36e3..c5fdf12 100644
 --- a/bld/sdk/fmedit/dev/actions.def
 +++ b/bld/sdk/fmedit/dev/actions.def
 @@ -1,43 +1,43 @@
@@ -425,7 +427,7 @@ index d9e36e3f..c5fdf127 100644
  typedef enum {
  #define pick(e,n,c)     e,
 diff --git a/bld/sdk/fmedit/src/curritem.c b/bld/sdk/fmedit/src/curritem.c
-index c29d4252..2037a34f 100644
+index c29d425..2037a34 100644
 --- a/bld/sdk/fmedit/src/curritem.c
 +++ b/bld/sdk/fmedit/src/curritem.c
 @@ -50,7 +50,7 @@
@@ -438,7 +440,7 @@ index c29d4252..2037a34f 100644
  #undef pick
  
 diff --git a/bld/sdk/fmedit/src/currobj.c b/bld/sdk/fmedit/src/currobj.c
-index 1f7d911e..bdd08d05 100644
+index 1f7d911..bdd08d0 100644
 --- a/bld/sdk/fmedit/src/currobj.c
 +++ b/bld/sdk/fmedit/src/currobj.c
 @@ -48,7 +48,7 @@
@@ -451,7 +453,7 @@ index 1f7d911e..bdd08d05 100644
  #undef pick
  
 diff --git a/bld/sdk/fmedit/src/eatom.c b/bld/sdk/fmedit/src/eatom.c
-index 530609b7..ab1508b3 100644
+index 530609b..ab1508b 100644
 --- a/bld/sdk/fmedit/src/eatom.c
 +++ b/bld/sdk/fmedit/src/eatom.c
 @@ -69,7 +69,7 @@
@@ -464,7 +466,7 @@ index 530609b7..ab1508b3 100644
  #undef pick
  
 diff --git a/bld/sdk/fmedit/src/oitem.c b/bld/sdk/fmedit/src/oitem.c
-index f02ca383..16296edb 100644
+index f02ca38..16296ed 100644
 --- a/bld/sdk/fmedit/src/oitem.c
 +++ b/bld/sdk/fmedit/src/oitem.c
 @@ -55,7 +55,7 @@
@@ -477,7 +479,7 @@ index f02ca383..16296edb 100644
  #undef pick
  
 diff --git a/bld/sdk/imgedit/c/iedraw.c b/bld/sdk/imgedit/c/iedraw.c
-index 1635748e..cd2813f0 100644
+index 1635748..cd2813f 100644
 --- a/bld/sdk/imgedit/c/iedraw.c
 +++ b/bld/sdk/imgedit/c/iedraw.c
 @@ -40,7 +40,7 @@
@@ -499,7 +501,7 @@ index 1635748e..cd2813f0 100644
      lparam = lparam;
      if( _wpi_getowner( hwnd ) ) {
 diff --git a/bld/sdk/imgedit/c/ieutil.c b/bld/sdk/imgedit/c/ieutil.c
-index e9dbb00d..1534f861 100644
+index e9dbb00..1534f86 100644
 --- a/bld/sdk/imgedit/c/ieutil.c
 +++ b/bld/sdk/imgedit/c/ieutil.c
 @@ -39,7 +39,7 @@
@@ -521,7 +523,7 @@ index e9dbb00d..1534f861 100644
      WPI_RECT    windowrect;
      WPI_POINT   topleft;        // this ends up being bottom left for PM
 diff --git a/bld/sdk/imgedit/c/ieviewin.c b/bld/sdk/imgedit/c/ieviewin.c
-index 04e30939..c84dc0f1 100644
+index 04e3093..c84dc0f 100644
 --- a/bld/sdk/imgedit/c/ieviewin.c
 +++ b/bld/sdk/imgedit/c/ieviewin.c
 @@ -36,8 +36,8 @@
@@ -554,7 +556,7 @@ index 04e30939..c84dc0f1 100644
      img_node    *node;
  
 diff --git a/bld/sdk/wde/c/wdefani.c b/bld/sdk/wde/c/wdefani.c
-index 2ec015ea..90770b05 100644
+index 74c2230..75fd17b 100644
 --- a/bld/sdk/wde/c/wdefani.c
 +++ b/bld/sdk/wde/c/wdefani.c
 @@ -87,7 +87,7 @@ static void     WdeAniCSetDefineInfo( WdeDefineObjectInfo *, HWND );
@@ -567,7 +569,7 @@ index 2ec015ea..90770b05 100644
  #undef pick
  
 diff --git a/bld/sdk/wde/c/wdefbase.c b/bld/sdk/wde/c/wdefbase.c
-index dfe6d453..415d1483 100644
+index 7716b33..11e1595 100644
 --- a/bld/sdk/wde/c/wdefbase.c
 +++ b/bld/sdk/wde/c/wdefbase.c
 @@ -120,7 +120,7 @@ WINEXPORT bool   CALLBACK WdeBaseDispatcher( ACTION_ID, OBJPTR, void *, void * )
@@ -580,7 +582,7 @@ index dfe6d453..415d1483 100644
  #undef pick
  
 diff --git a/bld/sdk/wde/c/wdefbutt.c b/bld/sdk/wde/c/wdefbutt.c
-index 19e8246c..77981b2a 100644
+index 1ba743b..8e9e480 100644
 --- a/bld/sdk/wde/c/wdefbutt.c
 +++ b/bld/sdk/wde/c/wdefbutt.c
 @@ -89,7 +89,7 @@ static OBJPTR   WdeButtonCreate( OBJPTR, RECT *, OBJPTR, OBJ_ID, WdeDialogBoxCon
@@ -593,7 +595,7 @@ index 19e8246c..77981b2a 100644
  #undef pick
  
 diff --git a/bld/sdk/wde/c/wdefcbox.c b/bld/sdk/wde/c/wdefcbox.c
-index 58e2d8c2..6488fa4d 100644
+index 30c880c..06b9db5 100644
 --- a/bld/sdk/wde/c/wdefcbox.c
 +++ b/bld/sdk/wde/c/wdefcbox.c
 @@ -88,7 +88,7 @@ static void     WdeCBoxSetDefineInfo( WdeDefineObjectInfo *, HWND );
@@ -606,7 +608,7 @@ index 58e2d8c2..6488fa4d 100644
  #undef pick
  
 diff --git a/bld/sdk/wde/c/wdefcntl.c b/bld/sdk/wde/c/wdefcntl.c
-index ff90810c..aa926777 100644
+index 9814c54..dfdde4c 100644
 --- a/bld/sdk/wde/c/wdefcntl.c
 +++ b/bld/sdk/wde/c/wdefcntl.c
 @@ -151,8 +151,8 @@ static void WdeWriteControlToInfo( WdeControlObject * );
@@ -621,10 +623,10 @@ index ff90810c..aa926777 100644
  #undef pick1
  #undef pick
 diff --git a/bld/sdk/wde/c/wdefdiag.c b/bld/sdk/wde/c/wdefdiag.c
-index c369a07d..2d93548d 100644
+index 070a6c8..d546821 100644
 --- a/bld/sdk/wde/c/wdefdiag.c
 +++ b/bld/sdk/wde/c/wdefdiag.c
-@@ -190,7 +190,7 @@ static void     WdeDialogSetDialogPntInfo( HWND, int );
+@@ -189,7 +189,7 @@ static void     WdeDialogSetDialogPntInfo( HWND, int );
  static void     WdeFreeDialogObject( WdeDialogObject * );
  static void     WdeWriteDialogToInfo( WdeDialogObject * );
  
@@ -634,7 +636,7 @@ index c369a07d..2d93548d 100644
  #undef pick
  
 diff --git a/bld/sdk/wde/c/wdefedit.c b/bld/sdk/wde/c/wdefedit.c
-index f98f11d1..d87bb170 100644
+index e158bdf..ef7e9ca 100644
 --- a/bld/sdk/wde/c/wdefedit.c
 +++ b/bld/sdk/wde/c/wdefedit.c
 @@ -86,7 +86,7 @@ static void     WdeEditSetDefineInfo( WdeDefineObjectInfo *, HWND );
@@ -647,7 +649,7 @@ index f98f11d1..d87bb170 100644
  #undef pick
  
 diff --git a/bld/sdk/wde/c/wdefhdr.c b/bld/sdk/wde/c/wdefhdr.c
-index 82676a3d..037900c7 100644
+index 331c523..2c6db45 100644
 --- a/bld/sdk/wde/c/wdefhdr.c
 +++ b/bld/sdk/wde/c/wdefhdr.c
 @@ -87,7 +87,7 @@ static void     WdeHdrSetDefineInfo( WdeDefineObjectInfo *, HWND );
@@ -660,7 +662,7 @@ index 82676a3d..037900c7 100644
  #undef pick
  
 diff --git a/bld/sdk/wde/c/wdefhtky.c b/bld/sdk/wde/c/wdefhtky.c
-index 35ba8bb9..aa76f750 100644
+index 2c2d335..ae08446 100644
 --- a/bld/sdk/wde/c/wdefhtky.c
 +++ b/bld/sdk/wde/c/wdefhtky.c
 @@ -87,7 +87,7 @@ static void     WdeHtKySetDefineInfo( WdeDefineObjectInfo *, HWND );
@@ -673,7 +675,7 @@ index 35ba8bb9..aa76f750 100644
  #undef pick
  
 diff --git a/bld/sdk/wde/c/wdeflbox.c b/bld/sdk/wde/c/wdeflbox.c
-index 7216915d..1f2f1b08 100644
+index 70d6df1..9ab0951 100644
 --- a/bld/sdk/wde/c/wdeflbox.c
 +++ b/bld/sdk/wde/c/wdeflbox.c
 @@ -86,7 +86,7 @@ static void     WdeLBoxSetDefineInfo( WdeDefineObjectInfo *, HWND );
@@ -686,7 +688,7 @@ index 7216915d..1f2f1b08 100644
  #undef pick
  
 diff --git a/bld/sdk/wde/c/wdeflvw.c b/bld/sdk/wde/c/wdeflvw.c
-index 3706a1c2..7ebbf2da 100644
+index f28767a..3d06d20 100644
 --- a/bld/sdk/wde/c/wdeflvw.c
 +++ b/bld/sdk/wde/c/wdeflvw.c
 @@ -87,7 +87,7 @@ static void     WdeLViewSetDefineInfo( WdeDefineObjectInfo *, HWND );
@@ -699,7 +701,7 @@ index 3706a1c2..7ebbf2da 100644
  #undef pick
  
 diff --git a/bld/sdk/wde/c/wdefprog.c b/bld/sdk/wde/c/wdefprog.c
-index 503f9b16..b749502e 100644
+index 71f87e6..1a61a24 100644
 --- a/bld/sdk/wde/c/wdefprog.c
 +++ b/bld/sdk/wde/c/wdefprog.c
 @@ -87,7 +87,7 @@ static void     WdeProgSetDefineInfo( WdeDefineObjectInfo *, HWND );
@@ -712,7 +714,7 @@ index 503f9b16..b749502e 100644
  #undef pick
  
 diff --git a/bld/sdk/wde/c/wdefsbar.c b/bld/sdk/wde/c/wdefsbar.c
-index e58a9c28..9fc1d502 100644
+index 894e26f..115c6c9 100644
 --- a/bld/sdk/wde/c/wdefsbar.c
 +++ b/bld/sdk/wde/c/wdefsbar.c
 @@ -89,7 +89,7 @@ static void     WdeSBarSetDefineInfo( WdeDefineObjectInfo *, HWND );
@@ -725,7 +727,7 @@ index e58a9c28..9fc1d502 100644
  #undef pick
  
 diff --git a/bld/sdk/wde/c/wdefscrl.c b/bld/sdk/wde/c/wdefscrl.c
-index badb4c66..49da4e42 100644
+index c9d7f7f..39079a4 100644
 --- a/bld/sdk/wde/c/wdefscrl.c
 +++ b/bld/sdk/wde/c/wdefscrl.c
 @@ -88,7 +88,7 @@ static void     WdeScrollSetDefineInfo( WdeDefineObjectInfo *, HWND );
@@ -738,7 +740,7 @@ index badb4c66..49da4e42 100644
  #undef pick
  
 diff --git a/bld/sdk/wde/c/wdefstat.c b/bld/sdk/wde/c/wdefstat.c
-index 8af55ed1..5a573c9b 100644
+index 066e2a3..ef25263 100644
 --- a/bld/sdk/wde/c/wdefstat.c
 +++ b/bld/sdk/wde/c/wdefstat.c
 @@ -85,7 +85,7 @@ static OBJPTR   WdeStatCreate( OBJPTR, RECT *, OBJPTR, OBJ_ID, WdeDialogBoxContr
@@ -751,7 +753,7 @@ index 8af55ed1..5a573c9b 100644
  #undef pick
  
 diff --git a/bld/sdk/wde/c/wdeftabc.c b/bld/sdk/wde/c/wdeftabc.c
-index 0effcd7c..b80bff69 100644
+index 5b8f6f7..4f4956a 100644
 --- a/bld/sdk/wde/c/wdeftabc.c
 +++ b/bld/sdk/wde/c/wdeftabc.c
 @@ -87,7 +87,7 @@ static void     WdeTabCSetDefineInfo( WdeDefineObjectInfo *, HWND );
@@ -764,7 +766,7 @@ index 0effcd7c..b80bff69 100644
  #undef pick
  
 diff --git a/bld/sdk/wde/c/wdeftrak.c b/bld/sdk/wde/c/wdeftrak.c
-index cd446a9d..3af9b6bc 100644
+index bf217c6..f5372a2 100644
 --- a/bld/sdk/wde/c/wdeftrak.c
 +++ b/bld/sdk/wde/c/wdeftrak.c
 @@ -87,7 +87,7 @@ static void     WdeTrakSetDefineInfo( WdeDefineObjectInfo *, HWND );
@@ -777,7 +779,7 @@ index cd446a9d..3af9b6bc 100644
  #undef pick
  
 diff --git a/bld/sdk/wde/c/wdeftvw.c b/bld/sdk/wde/c/wdeftvw.c
-index 50a010d6..1979399b 100644
+index 45f40d1..0038455 100644
 --- a/bld/sdk/wde/c/wdeftvw.c
 +++ b/bld/sdk/wde/c/wdeftvw.c
 @@ -87,7 +87,7 @@ static void     WdeTViewSetDefineInfo( WdeDefineObjectInfo *, HWND );
@@ -790,7 +792,7 @@ index 50a010d6..1979399b 100644
  #undef pick
  
 diff --git a/bld/sdk/wde/c/wdefupdn.c b/bld/sdk/wde/c/wdefupdn.c
-index 60996ddf..c27ef803 100644
+index 98a6257..c1f3f57 100644
 --- a/bld/sdk/wde/c/wdefupdn.c
 +++ b/bld/sdk/wde/c/wdefupdn.c
 @@ -87,7 +87,7 @@ static void     WdeUpDnSetDefineInfo( WdeDefineObjectInfo *, HWND );
@@ -803,7 +805,7 @@ index 60996ddf..c27ef803 100644
  #undef pick
  
 diff --git a/bld/sdk/wde/c/wdesvdlg.c b/bld/sdk/wde/c/wdesvdlg.c
-index 307c79db..d840efdf 100644
+index 131d303..fccd94a 100644
 --- a/bld/sdk/wde/c/wdesvdlg.c
 +++ b/bld/sdk/wde/c/wdesvdlg.c
 @@ -49,11 +49,11 @@
@@ -824,7 +826,7 @@ index 307c79db..d840efdf 100644
  
  /****************************************************************************/
 diff --git a/bld/sdk/wde/h/wdeactn.h b/bld/sdk/wde/h/wdeactn.h
-index bc37040b..e93a0539 100644
+index 4201801..6dec1b5 100644
 --- a/bld/sdk/wde/h/wdeactn.h
 +++ b/bld/sdk/wde/h/wdeactn.h
 @@ -33,41 +33,41 @@
@@ -832,12 +834,12 @@ index bc37040b..e93a0539 100644
  #define WDEACTN_INCLUDED
  
 -#define pick_ACTION_GET_WINDOW_HANDLE(o,x)      x##( GET_WINDOW_HANDLE,    GetWindowHandle,    (o *, HWND *, void *) )
--#define pick_ACTION_GET_WINDOW_CLASS(o,x)       x##( GET_WINDOW_CLASS,     GetWindowClass,     (o *, char **, void *) )
+-#define pick_ACTION_GET_WINDOW_CLASS(o,x)       x##( GET_WINDOW_CLASS,     GetWindowClass,     (o *, const char **, void *) )
 -#define pick_ACTION_GET_SUBOBJ_LIST(o,x)        x##( GET_SUBOBJ_LIST,      GetSubObjectList,   (o *, LIST **, void *) )
 -#define pick_ACTION_GET_OBJECT_INFO(o,x)        x##( GET_OBJECT_INFO,      GetObjectInfo,      (o *, void **, void **) )
 -#define pick_ACTION_SET_OBJECT_INFO(o,x)        x##( SET_OBJECT_INFO,      SetObjectInfo,      (o *, void *, void *) )
--#define pick_ACTION_GET_OBJECT_HELPINFO(o,x)    x##( GET_OBJECT_HELPINFO,  GetObjectHelpInfo,  (o *, void **, char **) )
--#define pick_ACTION_SET_OBJECT_HELPINFO(o,x)    x##( SET_OBJECT_HELPINFO,  SetObjectHelpInfo,  (o *, void *, char *) )
+-#define pick_ACTION_GET_OBJECT_HELPINFO(o,x)    x##( GET_OBJECT_HELPINFO,  GetObjectHelpInfo,  (o *, void **, const char **) )
+-#define pick_ACTION_SET_OBJECT_HELPINFO(o,x)    x##( SET_OBJECT_HELPINFO,  SetObjectHelpInfo,  (o *, void *, const char *) )
 -#define pick_ACTION_CREATE_WINDOW(o,x)          x##( CREATE_WINDOW,        CreateWindow,       (o *, bool *, void *) )
 -#define pick_ACTION_DESTROY_WINDOW(o,x)         x##( DESTROY_WINDOW,       DestroyWindow,      (o *, bool *, bool *) )
 -#define pick_ACTION_SHOW_WIN(o,x)               x##( SHOW_WIN,             ShowWindow,         (o *, bool *, void *) )
@@ -867,12 +869,12 @@ index bc37040b..e93a0539 100644
 -#define pick_ACTION_GET_WND_PROC(o,x)           x##( GET_WND_PROC,         GetWndProc,         (o *, WNDPROC *, void *) )
 -#define pick_ACTION_PICK(o,x)                   x##( PICK,                 Pick,               (o *, void *, void *) )
 +#define pick_ACTION_GET_WINDOW_HANDLE(o,x)      x( GET_WINDOW_HANDLE,    GetWindowHandle,    (o *, HWND *, void *) )
-+#define pick_ACTION_GET_WINDOW_CLASS(o,x)       x( GET_WINDOW_CLASS,     GetWindowClass,     (o *, char **, void *) )
++#define pick_ACTION_GET_WINDOW_CLASS(o,x)       x( GET_WINDOW_CLASS,     GetWindowClass,     (o *, const char **, void *) )
 +#define pick_ACTION_GET_SUBOBJ_LIST(o,x)        x( GET_SUBOBJ_LIST,      GetSubObjectList,   (o *, LIST **, void *) )
 +#define pick_ACTION_GET_OBJECT_INFO(o,x)        x( GET_OBJECT_INFO,      GetObjectInfo,      (o *, void **, void **) )
 +#define pick_ACTION_SET_OBJECT_INFO(o,x)        x( SET_OBJECT_INFO,      SetObjectInfo,      (o *, void *, void *) )
-+#define pick_ACTION_GET_OBJECT_HELPINFO(o,x)    x( GET_OBJECT_HELPINFO,  GetObjectHelpInfo,  (o *, void **, char **) )
-+#define pick_ACTION_SET_OBJECT_HELPINFO(o,x)    x( SET_OBJECT_HELPINFO,  SetObjectHelpInfo,  (o *, void *, char *) )
++#define pick_ACTION_GET_OBJECT_HELPINFO(o,x)    x( GET_OBJECT_HELPINFO,  GetObjectHelpInfo,  (o *, void **, const char **) )
++#define pick_ACTION_SET_OBJECT_HELPINFO(o,x)    x( SET_OBJECT_HELPINFO,  SetObjectHelpInfo,  (o *, void *, const char *) )
 +#define pick_ACTION_CREATE_WINDOW(o,x)          x( CREATE_WINDOW,        CreateWindow,       (o *, bool *, void *) )
 +#define pick_ACTION_DESTROY_WINDOW(o,x)         x( DESTROY_WINDOW,       DestroyWindow,      (o *, bool *, bool *) )
 +#define pick_ACTION_SHOW_WIN(o,x)               x( SHOW_WIN,             ShowWindow,         (o *, bool *, void *) )
@@ -905,10 +907,10 @@ index bc37040b..e93a0539 100644
  /****************************************************************************/
  /* type definitions                                                         */
 diff --git a/bld/sdk/wde/nt/c/wdefcust.c b/bld/sdk/wde/nt/c/wdefcust.c
-index 21594fc6..97bee0eb 100644
+index 4ddfaef..0fa0d43 100644
 --- a/bld/sdk/wde/nt/c/wdefcust.c
 +++ b/bld/sdk/wde/nt/c/wdefcust.c
-@@ -107,7 +107,7 @@ static bool     WdeCustomRegisterClass( char *, HINSTANCE, char **, int *, WNDPR
+@@ -107,7 +107,7 @@ static bool     WdeCustomRegisterClass( const char *, HINSTANCE, char **, int *,
  static void     WdeFreeClassList( void );
  static void     WdeFreeClassNode( WdeCustClassNode * );
  
@@ -918,10 +920,10 @@ index 21594fc6..97bee0eb 100644
  #undef pick
  
 diff --git a/bld/sdk/wde/win/c/wdefcust.c b/bld/sdk/wde/win/c/wdefcust.c
-index d792c4fb..f763b8b8 100644
+index 53a3d33..43f6bf8 100644
 --- a/bld/sdk/wde/win/c/wdefcust.c
 +++ b/bld/sdk/wde/win/c/wdefcust.c
-@@ -108,7 +108,7 @@ static bool     WdeCustomRegisterClass( char *, HINSTANCE, char **, int *, WNDPR
+@@ -108,7 +108,7 @@ static bool     WdeCustomRegisterClass( const char *, HINSTANCE, char **, int *,
  static void     WdeFreeClassList( void );
  static void     WdeFreeClassNode( WdeCustClassNode * );
  
@@ -932,7 +934,7 @@ index d792c4fb..f763b8b8 100644
  
 diff --git a/bld/trap/ntx64.def b/bld/trap/ntx64.def
 new file mode 100644
-index 00000000..dd4e2b6e
+index 0000000..dd4e2b6
 --- /dev/null
 +++ b/bld/trap/ntx64.def
 @@ -0,0 +1,4 @@
@@ -941,7 +943,7 @@ index 00000000..dd4e2b6e
 +    TrapFini    @2
 +    TrapRequest @3
 diff --git a/bld/trap/ser/ntx64.trp/makefile b/bld/trap/ser/ntx64.trp/makefile
-index 27118d6b..a3faae5e 100644
+index 27118d6..a3faae5 100644
 --- a/bld/trap/ser/ntx64.trp/makefile
 +++ b/bld/trap/ser/ntx64.trp/makefile
 @@ -15,7 +15,13 @@ remote_link = 1
@@ -959,7 +961,7 @@ index 27118d6b..a3faae5e 100644
  
  !include $(trap_dir)/master.mif
 diff --git a/bld/trap/tcp/ntx64.trp/makefile b/bld/trap/tcp/ntx64.trp/makefile
-index 0c3455ed..099f2b73 100644
+index 0c3455e..099f2b7 100644
 --- a/bld/trap/tcp/ntx64.trp/makefile
 +++ b/bld/trap/tcp/ntx64.trp/makefile
 @@ -13,7 +13,13 @@ srv = tcp
@@ -977,7 +979,7 @@ index 0c3455ed..099f2b73 100644
  
  !include $(trap_dir)/master.mif
 diff --git a/bld/watcom/c/clibext.c b/bld/watcom/c/clibext.c
-index 14127f0e..543144a1 100644
+index 88f7c91..a055569 100644
 --- a/bld/watcom/c/clibext.c
 +++ b/bld/watcom/c/clibext.c
 @@ -67,8 +67,9 @@
@@ -991,7 +993,7 @@ index 14127f0e..543144a1 100644
      #include "_dtaxxx.h"
      #include "ntext.h"
    #endif
-@@ -733,7 +734,7 @@ char *_cmdname( char *name )
+@@ -646,7 +647,7 @@ char *_cmdname( char *name )
      return( name );
  }
  
@@ -1000,7 +1002,7 @@ index 14127f0e..543144a1 100644
  
  char *_cmdname( char *name )
  {
-@@ -764,6 +765,28 @@ char *_cmdname( char *name )
+@@ -677,6 +678,28 @@ char *_cmdname( char *name )
  
  #endif
  
@@ -1029,7 +1031,7 @@ index 14127f0e..543144a1 100644
  /****************************************************************************
  *
  * Description:  Implementation of _bgetcmd().
-@@ -772,7 +795,7 @@ char *_cmdname( char *name )
+@@ -685,7 +708,7 @@ char *_cmdname( char *name )
  
  #ifdef __WATCOMC__
  
@@ -1038,7 +1040,7 @@ index 14127f0e..543144a1 100644
  
  int _bgetcmd( char *buffer, int len )
  {
-@@ -1044,7 +1067,7 @@ void _searchenv( const char *name, const char *env_var, char *buffer )
+@@ -957,7 +980,7 @@ void _searchenv( const char *name, const char *env_var, char *buffer )
  
  #ifdef __WATCOMC__
  
@@ -1047,7 +1049,7 @@ index 14127f0e..543144a1 100644
  
  static const struct my_wctypes {
      const char  *name;
-@@ -1295,7 +1318,7 @@ int   fnmatch( const char *patt, const char *s, int flags )
+@@ -1208,7 +1231,7 @@ int   fnmatch( const char *patt, const char *s, int flags )
  
  #ifdef __WATCOMC__
  
@@ -1056,7 +1058,7 @@ index 14127f0e..543144a1 100644
  
  int setenv( const char *name, const char *newvalue, int overwrite )
  /*****************************************************************/
-@@ -1337,7 +1360,7 @@ void unsetenv( const char *name )
+@@ -1250,7 +1273,7 @@ void unsetenv( const char *name )
  }
    #endif
  
@@ -1065,7 +1067,7 @@ index 14127f0e..543144a1 100644
  
  int unsetenv( const char *name )
  /******************************/
-@@ -1361,7 +1384,7 @@ int unsetenv( const char *name )
+@@ -1274,7 +1297,7 @@ int unsetenv( const char *name )
  *
  ****************************************************************************/
  
@@ -1074,7 +1076,7 @@ index 14127f0e..543144a1 100644
    || defined( __WATCOMC__ ) \
    && ( __WATCOMC__ == 1290 ) \
    && defined( __NT__ )      /* OW 1.9 fix */
-@@ -1381,7 +1404,7 @@ int unsetenv( const char *name )
+@@ -1294,7 +1317,7 @@ int unsetenv( const char *name )
      #define OPENMODE_DENY_READ      0x0030
      #define OPENMODE_DENY_NONE      0x0040
  
@@ -1083,7 +1085,7 @@ index 14127f0e..543144a1 100644
      #define MAKEDOSDTXX     __MakeDOSDT
      #define FROMDOSDTXX     __FromDOSDT
      #define GETNTDIRINFOXX  __GetNTDirInfo
-@@ -1667,7 +1690,7 @@ int CLOSEDIRXX( DIRXX *dirp )
+@@ -1580,7 +1603,7 @@ int CLOSEDIRXX( DIRXX *dirp )
  
  #ifdef __WATCOMC__
  
@@ -1092,7 +1094,7 @@ index 14127f0e..543144a1 100644
  
  char        *optarg;            /* pointer to option argument */
  int         optind = 1;         /* current argv[] index */
-@@ -1778,7 +1801,7 @@ int getopt( int argc, char * const argv[], const char *optstring )
+@@ -1691,7 +1714,7 @@ int getopt( int argc, char * const argv[], const char *optstring )
  
  #ifdef __WATCOMC__
  
@@ -1101,7 +1103,7 @@ index 14127f0e..543144a1 100644
  
  static int is_valid_template( char *template_str, char **xs )
  {
-@@ -1846,7 +1869,7 @@ int mkstemp( char *template_str )
+@@ -1759,7 +1782,7 @@ int mkstemp( char *template_str )
  
  #ifdef __WATCOMC__
  
@@ -1111,10 +1113,10 @@ index 14127f0e..543144a1 100644
  unsigned sleep( unsigned time )
  {
 diff --git a/bld/watcom/h/clibext.h b/bld/watcom/h/clibext.h
-index 3ac593d6..03f2b7aa 100644
+index cbe95f3..eba5627 100644
 --- a/bld/watcom/h/clibext.h
 +++ b/bld/watcom/h/clibext.h
-@@ -137,24 +137,42 @@
+@@ -164,24 +164,42 @@
    #else
      #define _mkgmtime   timegm
    #endif
@@ -1158,7 +1160,7 @@ index 3ac593d6..03f2b7aa 100644
   #if 0
    #ifndef getch
      #define getch getchar
-@@ -177,7 +195,7 @@
+@@ -204,7 +222,7 @@
  
   #if defined( __UNIX__ )
  
@@ -1167,7 +1169,7 @@ index 3ac593d6..03f2b7aa 100644
  
      typedef struct find_t {
          char            reserved[21];       /* reserved for use by DOS    */
-@@ -200,12 +218,14 @@
+@@ -227,12 +245,14 @@
      } dirent;
      typedef struct dirent   DIR;
  
@@ -1182,7 +1184,7 @@ index 3ac593d6..03f2b7aa 100644
  
   #endif
  
-@@ -222,7 +242,7 @@
+@@ -246,7 +266,7 @@
      extern int      spawnlp( int mode, const char *path, const char *cmd, ... );
      extern int      spawnvp( int mode, const char *cmd, const char * const *args );
  
@@ -1192,7 +1194,7 @@ index 3ac593d6..03f2b7aa 100644
      extern int      setenv( const char *name, const char *newvalue, int overwrite );
      extern int      unsetenv( const char *name );
 diff --git a/bld/watcom/h/watcom.h b/bld/watcom/h/watcom.h
-index 91cc6b0c..c46a7fa6 100644
+index 91cc6b0..c46a7fa 100644
 --- a/bld/watcom/h/watcom.h
 +++ b/bld/watcom/h/watcom.h
 @@ -485,9 +485,14 @@ typedef long long           int_64;
@@ -1211,10 +1213,10 @@ index 91cc6b0c..c46a7fa6 100644
  typedef unsigned long       pointer_uint;
  #endif
 diff --git a/bld/wclass/hpp/wfile.hpp b/bld/wclass/hpp/wfile.hpp
-index 0540c530..c195e325 100644
+index 44cd066..0e692c3 100644
 --- a/bld/wclass/hpp/wfile.hpp
 +++ b/bld/wclass/hpp/wfile.hpp
-@@ -33,6 +33,7 @@
+@@ -34,6 +34,7 @@
  #ifndef wfile_class
  #define wfile_class
  
@@ -1223,7 +1225,7 @@ index 0540c530..c195e325 100644
  #include <sys/types.h>
  #include "wio.h"
 diff --git a/bld/wipfc/master.mif b/bld/wipfc/master.mif
-index 73d6b0ae..1fd29c4e 100644
+index 73d6b0a..1fd29c4 100644
 --- a/bld/wipfc/master.mif
 +++ b/bld/wipfc/master.mif
 @@ -11,6 +11,14 @@ additional_clean = *.grc
@@ -1242,7 +1244,7 @@ index 73d6b0ae..1fd29c4e 100644
  # cflags
  #
 diff --git a/bld/wmake/c/mexec.c b/bld/wmake/c/mexec.c
-index 385bab17..34375cbc 100644
+index 385bab1..34375cb 100644
 --- a/bld/wmake/c/mexec.c
 +++ b/bld/wmake/c/mexec.c
 @@ -2212,7 +2212,6 @@ STATIC RET_T shellSpawn( char *cmd, shell_flags flags )
@@ -1254,27 +1256,27 @@ index 385bab17..34375cbc 100644
                  break;
              }
 diff --git a/bld/wmake/posmake b/bld/wmake/posmake
-index d9c27560..d732b83b 100644
+index c47940f..a3e25d0 100644
 --- a/bld/wmake/posmake
 +++ b/bld/wmake/posmake
 @@ -4,10 +4,12 @@
  # tabs, too!
  
- INCS = -I. -I../h -I../../watcom/h -I../../lib_misc/h $(DEFS)
+ INCS = -I. -I../h -I../../watcom/h -I../../trmem -I../../lib_misc/h $(DEFS)
 -DEFS = $(TARGETDEF) -D__UNIX__ -DBOOTSTRAP -DPREBOOT -DINCL_MSGTEXT -D_XOPEN_SOURCE=600 -D_BLDVER=$(OWBLDVERTOOL) -D_CYEAR=xxxx $(EXTRADEF)
 +OSDEFS = -D__UNIX__
 +EXEEXT =
 +DEFS = $(TARGETDEF) $(OSDEFS) -DBOOTSTRAP -DPREBOOT -DINCL_MSGTEXT -D_XOPEN_SOURCE=600 -D_BLDVER=$(OWBLDVERTOOL) -D_CYEAR=xxxx $(EXTRADEF)
- CFLAGS = -g -O2 $(INCS)
+ CFLAGS = -g -O2 $(INCS) #-DTRMEM
  
 -all: ../../../build/$(OWOBJDIR)/wmake
 +all: ../../../build/$(OWOBJDIR)/wmake$(EXEEXT)
  
  # Unfortunately there appears to be no portable way of specifying source
  # directories. So we use brute force - it's just this one makefile, once we
-@@ -71,6 +73,10 @@ OBJS = macros.o main.o mautodep.o mautoomf.o \
+@@ -73,6 +75,10 @@ OBJS = macros.o main.o mautodep.o mautoomf.o \
   mparse.o mpreproc.o mrcmsg.o msg.o mstream.o msuffix.o msysdep.o \
-  mtarget.o mupdate.o mvecstr.o depinfo.o clibext.o
+  mtarget.o mupdate.o mvecstr.o depinfo.o clibext.o #trmem.o
  
 +# generated headers, must exist before the sources including them compile
 +mglob.o: isarray.gh
@@ -1283,7 +1285,7 @@ index d9c27560..d732b83b 100644
  wsplice.exe: wsplice.o clibext.o
  	$(CC) -g wsplice.o clibext.o -o $@
  
-@@ -83,7 +89,7 @@ cretype.exe : ../c/cretype.c
+@@ -85,7 +91,7 @@ cretype.exe : ../c/cretype.c
  isarray.gh : cretype.exe
  	./cretype.exe $@
  
@@ -1293,7 +1295,7 @@ index d9c27560..d732b83b 100644
  
  wmake.exe: usage.gh isarray.gh $(OBJS)
 diff --git a/bld/wv/utils/trap2txt/master.mif b/bld/wv/utils/trap2txt/master.mif
-index a4733609..899ed217 100644
+index a473360..899ed21 100644
 --- a/bld/wv/utils/trap2txt/master.mif
 +++ b/bld/wv/utils/trap2txt/master.mif
 @@ -1,6 +1,7 @@
@@ -1305,7 +1307,7 @@ index a4733609..899ed217 100644
  trap2txt_autodepends = .AUTODEPEND
  
 diff --git a/build.sh b/build.sh
-index cd039cde..131b64fa 100755
+index cd039cd..131b64f 100644
 --- a/build.sh
 +++ b/build.sh
 @@ -22,7 +22,7 @@ rm -f "$OWBUILDER_BOOTX_OUTPUT"
@@ -1338,7 +1340,7 @@ index cd039cde..131b64fa 100755
      output_redirect ../../../build/$OWOBJDIR/wmake -f ../preboot
      cd "$OWROOT"
 diff --git a/build/mif/cproj.mif b/build/mif/cproj.mif
-index 8fd30471..bb18cfe5 100644
+index 8fd3047..bb18cfe 100644
 --- a/build/mif/cproj.mif
 +++ b/build/mif/cproj.mif
 @@ -841,6 +841,9 @@ rc_inc_dirs_all = -I"$(watcom_dir)/h"
@@ -1361,7 +1363,7 @@ index 8fd30471..bb18cfe5 100644
  !endif
  !endif
 diff --git a/build/mif/cpuoscfg.mif b/build/mif/cpuoscfg.mif
-index bb52cae3..522a7c92 100644
+index bb52cae..522a7c9 100644
 --- a/build/mif/cpuoscfg.mif
 +++ b/build/mif/cpuoscfg.mif
 @@ -18,6 +18,7 @@ bld_cpu_x64  = 1
@@ -1381,7 +1383,7 @@ index bb52cae3..522a7c92 100644
  bld_os_bsd   = 1
  bld_os_osx   = 1
 diff --git a/build/mif/dlltarg.mif b/build/mif/dlltarg.mif
-index b10cce84..41623582 100644
+index b10cce8..4162358 100644
 --- a/build/mif/dlltarg.mif
 +++ b/build/mif/dlltarg.mif
 @@ -19,11 +19,20 @@ dlltarg_name = $(proj_name)
@@ -1406,7 +1408,7 @@ index b10cce84..41623582 100644
      $(noecho)%write $^&.lnd $(lflags_dll) $+$(dlltarg_opts)$-
      @for %f in ($+$(dlltarg_objs)$-) do @%append $^&.lnd file %f
 diff --git a/build/mif/exetarg.mif b/build/mif/exetarg.mif
-index a6c7f935..e59ec781 100644
+index a6c7f93..e59ec78 100644
 --- a/build/mif/exetarg.mif
 +++ b/build/mif/exetarg.mif
 @@ -47,16 +47,28 @@ $(exetarg_name)$(exetarg_ext) : $+$(exetarg_prebuild_objs) $(exetarg_qnx_res_obj
@@ -1439,7 +1441,7 @@ index a6c7f935..e59ec781 100644
  ! endif
  !else
 diff --git a/build/mif/libtarg.mif b/build/mif/libtarg.mif
-index cdd38940..5bb293fd 100644
+index cdd3894..5bb293f 100644
 --- a/build/mif/libtarg.mif
 +++ b/build/mif/libtarg.mif
 @@ -17,7 +17,23 @@ libtarg_name = $(proj_name)
@@ -1467,7 +1469,7 @@ index cdd38940..5bb293fd 100644
      $(noecho)%create $(libtarg_name).lbc
      @for %o in ($+$(libtarg_opts) $(libtarg_objs) $(libtarg_libs)$-) do @%append $(libtarg_name).lbc %o
 diff --git a/build/mif/local.mif b/build/mif/local.mif
-index f1c36b27..d785d295 100644
+index 1db2785..6de9bfa 100644
 --- a/build/mif/local.mif
 +++ b/build/mif/local.mif
 @@ -354,7 +354,13 @@ bld_lib = $(noecho)ar crs $@
@@ -1507,7 +1509,7 @@ index f1c36b27..d785d295 100644
  common_cppflags_linux386   = -D__LINUX_386__
  common_cppflags_linuxx64   = -D__LINUX_X64__
  common_cppflags_linuxppc   =
-@@ -430,9 +445,15 @@ common_flags_dbg = -g -gdwarf
+@@ -434,9 +449,15 @@ common_flags_dbg = -g -gdwarf
  
  # common debug info compression options
  ! ifdef __CLANG_TOOLS__
@@ -1523,7 +1525,7 @@ index f1c36b27..d785d295 100644
  !  else
  common_flags_compr = -gz
  !  endif
-@@ -523,7 +544,13 @@ common_clflags_exe = -static
+@@ -527,7 +548,13 @@ common_clflags_exe = -static
  
  # Options for building DLLs
  common_cflags_lib_shared  = -fPIC
@@ -1537,7 +1539,7 @@ index f1c36b27..d785d295 100644
  
  # Target specific options
  target_cflags_386   =
-@@ -538,7 +565,11 @@ target_cflags_arm   =
+@@ -542,7 +569,11 @@ target_cflags_arm   =
  target_cflags_a64   =
  
  # DLL/shared library file extension
@@ -1549,7 +1551,7 @@ index f1c36b27..d785d295 100644
  
  # extra objects for linking via cl
  cl_extra_objs_gen =
-@@ -583,6 +614,15 @@ bld_cl_extra_objs_dll =
+@@ -587,6 +618,15 @@ bld_cl_extra_objs_dll =
  ! ifdef bootstrap
  bld_cl_extra_libs_gen = $(watcom_dir)/$(bin_subdir)/clibext.lib
  bld_cl_extra_libs_dll = $(watcom_dir)/$(bin_subdir)/clibexts.lib
@@ -1565,7 +1567,7 @@ index f1c36b27..d785d295 100644
  ! else
  bld_cl_extra_libs_gen = $(watcom_dir)/$(bld)/clibext.lib
  bld_cl_extra_libs_dll = $(watcom_dir)/$(bld)/clibexts.lib
-@@ -646,6 +686,7 @@ cl = $(cl_$(proj_type))
+@@ -650,6 +690,7 @@ cl = $(cl_$(proj_type))
  
  ppflags_sys = $(common_ppflags)
  
@@ -1573,7 +1575,7 @@ index f1c36b27..d785d295 100644
  cppflags_linux  = $(common_cppflags_linux)
  cppflags_bsd    = $(common_cppflags_bsd)
  cppflags_haiku  = $(common_cppflags_haiku)
-@@ -673,9 +714,15 @@ ldflags1 = $(common_ldflags) -Wl,-map,$^&.map
+@@ -677,9 +718,15 @@ ldflags1 = $(common_ldflags) -Wl,-map,$^&.map
  ldflags1 = $(common_ldflags) -Wl,-Map,$^&.map
  !  endif
  

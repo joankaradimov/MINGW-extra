@@ -3,9 +3,9 @@
 _realname=open-watcom-v2
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
-_build=2026-09-01
+_build=2026-11-01
 pkgver=2.0.${_build//-/}
-pkgrel=2
+pkgrel=1
 pkgdesc="Open Watcom V2 C/C++/Fortran compilers, tools and target libraries for DOS, Windows, OS/2 and Linux (mingw-w64)"
 arch=('any')
 mingw_arch=('ucrt64' 'clang64' 'mingw32')
@@ -27,8 +27,8 @@ source=("${_realname}-${_build}-Build.tar.gz::https://github.com/open-watcom/ope
         'owsetenv.sh'
         'OpenWatcomDOS.cmake'
         'test-toolchain.sh')
-sha256sums=('a628d95a4559f8a2f955b8720dcb43dfbf55e16bc3733e7e51af5f781d070a85'
-            '2ede7d425448dde16a2b7bbee3ef4467e0e8c121ea94bd68416f506e742bd942'
+sha256sums=('0ebeb7b5383300fcd2f8f73d3b271ca4d311d18eae1da7a387adf676aa840c45'
+            '75106270853b3c90a1e766c5b66cb6fc73079898bbd42a505ad44de40fdef2bd'
             '6600954760c18fe777b2e7f216281f0b8d9a54978949b382c9a186edf320bf05'
             '20ff88e4d92a5c55b3842d91152a2eed49308d78ff43b16ba0f3545ceb2ed997'
             'beb06d0f55f21a2a3f761811b07add8ada36ae45d7d57f4fcb582b11e9fa7c94')
