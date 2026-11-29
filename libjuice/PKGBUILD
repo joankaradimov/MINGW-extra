@@ -3,8 +3,8 @@
 _realname=libjuice
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
-pkgver=1.7.5
-pkgrel=2
+pkgver=1.7.6
+pkgrel=1
 pkgdesc="UDP Interactive Connectivity Establishment (ICE) library (mingw-w64)"
 arch=('any')
 # No mingw32: MSYS2 no longer ships nettle for i686.
@@ -21,7 +21,7 @@ makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
              "${MINGW_PACKAGE_PREFIX}-ninja")
 source=("${_realname}-${pkgver}.tar.gz::https://github.com/paullouisageneau/${_realname}/archive/refs/tags/v${pkgver}.tar.gz"
         "0001-do-not-pin-msvcrt-version.patch")
-sha256sums=('a0cdc9069613d4dfdc54f829ad11ebd23fedf345bc43727fbcd2f5439f2425bd'
+sha256sums=('eeff67ebd5c163e219d93dc1957ec0c60bf9d9e3df5fcf4e7560fdd71d4db062'
             '891a363917e328964019f10ea98ff951d1ed5d014f9a343ec562e7d91a366b49')
 
 prepare() {
