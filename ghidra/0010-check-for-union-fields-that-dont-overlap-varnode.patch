@@ -1,0 +1,52 @@
+From c4fa6bc181e5f47b16da7e846415e53a6a92325f Mon Sep 17 00:00:00 2001
+From: caheckman <48068198+caheckman@users.noreply.github.com>
+Date: Tue, 3 Nov 2026 23:07:37 +0000
+Subject: [PATCH] GP-7476 Check for union fields that don't overlap Varnode
+
+12.2 scores a truncated union field with getExactPiece(), which returns
+null when no field piece fits the Varnode, and stores that null as the
+resolved data-type. 12.2's Funcdata::getUnionField then reads its size,
+so decompile.exe dies with SIGSEGV in type propagation.
+
+Upstream: backport of c4fa6bc181e5f47b16da7e846415e53a6a92325f, merged after
+12.2 for 12.2.1 (closes #10065)
+Applies-to: all environments
+
+---
+ .../Decompiler/src/decompile/cpp/unionresolve.cc         | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/Ghidra/Features/Decompiler/src/decompile/cpp/unionresolve.cc b/Ghidra/Features/Decompiler/src/decompile/cpp/unionresolve.cc
+index 09719c9..ee0a817 100644
+--- a/Ghidra/Features/Decompiler/src/decompile/cpp/unionresolve.cc
++++ b/Ghidra/Features/Decompiler/src/decompile/cpp/unionresolve.cc
+@@ -932,7 +932,10 @@ Datatype *ScoreUnionFields::scoreTruncation(Datatype *ct,Varnode *vn,int4 offset
+ 
+ {
+   int4 score;
+-  if (ct->getMetatype() == TYPE_UNION) {
++  if (vn->getSize() + offset > ct->getSize()) {
++    score = -10;		// Data-type does not cover the Varnode
++  }
++  else if (ct->getMetatype() == TYPE_UNION) {
+     TypeUnion *unionDt = (TypeUnion *)ct;
+     ct = (Datatype *)0;			// Don't recurse a data-type from truncation of a union
+     score = -10;			// Negative score if the union has no field matching the size
+@@ -1181,6 +1184,8 @@ ScoreUnionFields::ScoreUnionFields(Funcdata &fd,TypeUnion *unionType,int4 offset
+     run();
+   computeBestIndex();
+   result.resolve = typegrp.getExactPiece(result.resolve, offset, vn->getSize());
++  if (result.resolve == (Datatype *)0)
++    result.resolve = typegrp.getBase(vn->getSize(),TYPE_UNKNOWN);
+ }
+ 
+ /// \brief Score a union data-type against data-flow, where there is an implied truncation
+@@ -1220,6 +1225,8 @@ ScoreUnionFields::ScoreUnionFields(Funcdata &fd,TypeUnion *unionType,int4 offset
+     run();
+   computeBestIndex();
+   result.resolve = typegrp.getExactPiece(result.resolve, offset, vn->getSize());
++  if (result.resolve == (Datatype *)0)
++    result.resolve = typegrp.getBase(vn->getSize(),TYPE_UNKNOWN);
+ }
+ 
+ /// If a resolution for the data-type exists along the given edge, it is cached.  Otherwise there is no change.
