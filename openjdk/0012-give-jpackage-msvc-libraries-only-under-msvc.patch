@@ -12,7 +12,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/make/modules/jdk.jpackage/Lib.gmk b/make/modules/jdk.jpackage/Lib.gmk
-index ab22b636f..dfb72da97 100644
+index c4821d7bcee..5d22c229765 100644
 --- a/make/modules/jdk.jpackage/Lib.gmk
 +++ b/make/modules/jdk.jpackage/Lib.gmk
 @@ -74,7 +74,7 @@ $(eval $(call SetupJdkExecutable, BUILD_JPACKAGEAPPLAUNCHER, \

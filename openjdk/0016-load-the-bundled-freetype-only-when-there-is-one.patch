@@ -13,7 +13,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 6 insertions(+), 1 deletion(-)
 
 diff --git a/src/java.desktop/share/classes/sun/font/FontManagerNativeLibrary.java b/src/java.desktop/share/classes/sun/font/FontManagerNativeLibrary.java
-index df67a40fd..7f05aced2 100644
+index df67a40fd14..7f05aced23c 100644
 --- a/src/java.desktop/share/classes/sun/font/FontManagerNativeLibrary.java
 +++ b/src/java.desktop/share/classes/sun/font/FontManagerNativeLibrary.java
 @@ -50,7 +50,12 @@ top of freetype library (that is used in binary form).

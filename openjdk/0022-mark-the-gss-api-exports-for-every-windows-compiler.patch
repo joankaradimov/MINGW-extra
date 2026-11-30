@@ -14,7 +14,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/src/java.security.jgss/share/native/libj2gss/gssapi.h b/src/java.security.jgss/share/native/libj2gss/gssapi.h
-index 44ea62dd0..b2cee611b 100644
+index 44ea62dd085..b2cee611b30 100644
 --- a/src/java.security.jgss/share/native/libj2gss/gssapi.h
 +++ b/src/java.security.jgss/share/native/libj2gss/gssapi.h
 @@ -295,7 +295,7 @@ typedef int             gss_cred_usage_t;

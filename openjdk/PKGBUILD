@@ -3,10 +3,11 @@
 _realname=openjdk
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
-_majorver=27
-_updatever=35
-pkgver=${_majorver}.u${_updatever}
-pkgrel=3
+_version=27.0.1.1
+_build=4
+_majorver=${_version%%.*}
+pkgver=${_version}.u${_build}
+pkgrel=1
 # OpenJDK builds with a JDK of its own or the previous major version. MSYS2
 # has none, so the build runs on Adoptium's Temurin binaries; nothing of
 # them is installed.
@@ -16,7 +17,7 @@ pkgdesc="OpenJDK Java ${_majorver} development kit (mingw-w64)"
 arch=('any')
 mingw_arch=('ucrt64' 'clang64')
 url='https://openjdk.org/'
-msys2_repository_url='https://github.com/openjdk/jdk'
+msys2_repository_url="https://github.com/openjdk/jdk${_majorver}u"
 msys2_references=(
   'archlinux: java-openjdk'
 )
@@ -40,11 +41,11 @@ makedepends=("${MINGW_PACKAGE_PREFIX}-asmc"
 # The build has no -g, so stripping would only drop the symbol tables that
 # name the VM's functions in hs_err crash reports.
 options=('!strip')
-_tag=jdk-${_majorver}+${_updatever}
+_tag=jdk-${_version}+${_build}
 # The patches port the build to gcc and clang, starting from the Windows/gcc
 # port in https://github.com/TheShermanTanker/jdk; each says where it comes
 # from.
-source=("${_realname}-${pkgver}.tar.gz::https://github.com/openjdk/jdk/archive/refs/tags/${_tag}.tar.gz"
+source=("${_realname}-${pkgver}.tar.gz::https://github.com/openjdk/jdk${_majorver}u/archive/refs/tags/${_tag}.tar.gz"
         "https://github.com/adoptium/temurin${_bootjdk%%[.+]*}-binaries/releases/download/jdk-${_bootjdk/+/%2B}/OpenJDK${_bootjdk%%[.+]*}U-jdk_x64_windows_hotspot_${_bootjdk/+/_}.zip"
         "googletest-${_gtestver}.tar.gz::https://github.com/google/googletest/archive/refs/tags/v${_gtestver}.tar.gz"
         '0001-initial-support-for-gcc-on-windows.patch'
@@ -78,42 +79,42 @@ source=("${_realname}-${pkgver}.tar.gz::https://github.com/openjdk/jdk/archive/r
         'openjdk.sh'
         'test-openjdk.java'
         'test-jsvml.java')
-sha256sums=('73e6536bbcc31a5397bdb91ef976109bb648d794c3628e43908463647c54bd76'
+sha256sums=('93eb9316f5c932929cb91dd6781d5537e972661ac4b9f8037de35bef4e1181bc'
             '2031c9c5c624737ed29a0624caaf5bcc25e74235834c28b4bfa88f7ba7a40e4a'
             '8ad598c73ad796e0d8280b082cebd82a630d73e73cd3c70057938a6501bba5d7'
-            '86bd33b31c52b82f0708a56b16bb19e3a2a8bbb7f57af580aec72065da33f0df'
-            '28a1be8714ddb5dcda8f89ebe4762dcb379d9ef6148e7a64df00ae329efd59b1'
-            '2ba676524192825367d1523104e4d7704e4ecf2d7ca78d167794ad65acde1c27'
-            '00eb5abeedeeacee3481deee32d3c11d6511144aed9bfe70afb410bf7d38384c'
-            '7d2c10077e4c2f1ac9b8ad85d8d2e34c8686ed52da801aa590273dba527424f0'
-            '89e7c44896c14c87b2f0de469bd5360f21161cf88d13eb2d4fdb7b4dec4dc2e2'
-            'e08dceddfe6106034d3b7280eaad36edcccc69e3dff6027de4cfa436d6ed10d4'
-            '8a7e6537bc3316b04ae9908fe0d5d9cba479f26eadf33c2bf1d93666cfb8398f'
-            'a4bbf995f50b6296ae301757f785e1b904498b2bb9132378b78d4286253fa5b0'
-            '02f4b2bf9dca46139abc3744ff22e96a05b33444323f03739a442654cf669f6a'
-            'a8a0ca036bc88ec4db57a58066d4acc32a98a444d1fc2029069d691b660853c0'
-            'b7a332dd7dde4a76f6597d8c46414344f16f513769bf0b4d1e5624e6008baf0f'
-            '08150c70fb9b4d3a63ab0c670471485c4d905f0bfebdf97f68730b59956bca91'
-            '10f9d8f4efd17e2b97a4893d652e2b32302c08732c7fc2a452c5565ea6cadd29'
-            'c17372180832f6345177399c704abd59bfae31de9207117e5c4e8dd7b77b2f20'
-            '222cfb02ce232306eae2cbe6b608f7ac384f992329d0792727e37c74e09c9fb1'
-            'cfeac13706318e48ae7f8cb99d4ee29d57faa37907aa9523ddf2b9fc8bc3f86d'
-            '1efe0cf8fd4031c5166d570385f4bfc79aa41a802feeead31abbc5292a9ac400'
-            '2baf4219411a5964a00bf617091cc7de656626cdffd953dd089997da7f0415b1'
-            '2d98c9637b024ed6fad464e4dddc0ed0d5c559ec4c5ee2f33fdf89b564cfcf75'
-            'c5ad2024a9cee23720d18acef4e02d7ea15810748d43aae17e83897fd9d8c775'
-            '61bd080eac3e0f6c8b98e1220992a73ee2ce7a7b1fe96520b2273f2262616aaa'
-            '6ace9e51993abaebcd8c16ac6fd7d145c8bfb724ac9b33a8f8f6820010931e6c'
-            '74dee134dba6ac204ee0c82cab4dcde2bb87e24ab5218ae634d64af35d41d891'
-            'a3de4acec27f9e9a6e9d9641976bd932aea1d2cd534aad8fb821061db4a7cef5'
-            'a7c96439da179ca6ddb47bd890c9c409b2a6315a08e68f6ade75773ca1dc9ac9'
+            '47f69146174d00d63b616a87503c1d985fb766d61624c4e37a4f120ed06bd7f7'
+            '004752e5278ad9bf46f55ca9ba52369bc85810212732099ff73eb70473c7c92e'
+            '17a57742fc8fc385bc1bae407d64b1719c89712034118221bb24d582c827359a'
+            'e2190e3db6a2de59e89e637510fbe942c4c110c2d77ef354f0eec8ca8533fe1b'
+            '7c3a1fd6dd556119b1d046b346d2e84f2d39e1619dedeb71e1a1d57c47e1e988'
+            'a7d9133e673784ca7cebd765f32790b0092285e6ca25d6b6754fe82972c4e682'
+            '7738799ec074d99db4aabdb97e5ddcf9f4a3869b1ca6c85cf23733a3ffcff769'
+            '118fe4bb3b9b02f78f739e203fe0a5a4fdb823b94aa9ecc2e83347e3cd6742d3'
+            '45404d79da2bb58a4378ccb438d4d5b05151d5bfdf2e7741a5d9c68051ec97ec'
+            '50f18e836a7ed05a28d64640e5f255779b972a20ce0e9d1195a29e0aaf9e544b'
+            '799666391a9cba7c4ad450145ab3d59d82e4bb2e00c855abac88f026fe07d4b8'
+            'd12201e9125ea30638f37c7d9681396f413cfce2ed28f60faf54f74bcb5f1d25'
+            'af6ddf0e52f49f05b79b4af67b009b604afc8dd21a12b70cdd053a50ee7cfe5b'
+            'd85f25dd8f0b8470b08ecda3c2914515a96c0d294e69a1e8e556ad4d4fe93a4f'
+            '1555fb84f57ae7e76e697e063294a00eccc528e0946ad66d6d2a9f1511b4d4cf'
+            'ae6e92f9ee07b7a7e3189012b36777f860d7c151b32d4da57f886be8592439ac'
+            'fcab6b2d505b2f647f7fae85cb9add10ee88ccb0ceb8494b1b7130a1c332674f'
+            'a0e43f8c28143dfcc9bb07b5fa115013d8aa7d9aedf19ac8210834b2d9f84aa7'
+            'd695de6d901cfa39f3973fb7a9b59f54682776d596e103b9b05d82bb00d1dd4a'
+            'fb1b875bb61d3711358ff28ecbdce0bade06593a331b4333b47c8ef793976398'
+            '7b53dbb835fc1b8305a80940e0ce7fd903ee2771094d406f0ce67a11104fff43'
+            '24aab721523e98ece7dafe730864f78ed6a3e062d16632e74d61ef33582eb1db'
+            '225cc320c95643c9ce31dc7802f79d89783896fe6f7052445ce918d2a6daed16'
+            '3b1b1e4d3dd1852a417c7e01117b0159e3a0af9de8a90aab01d6cd193c50d015'
+            '7e2483bd757a8254f78675b36f45f5ec6e7030777e98d9a8d4288b8b97cffe84'
+            '32e652fab6bf00534d1e2c5f85a4dce5fcc75c82d92e3743fa8375a3c0fc9e19'
             '757af1ee3caf476521f86311dfea5c5b0bdd939fc2cbc9e194bbd29a774d3631'
             '415db5eee471793deb67b3b4c9de65c2a7f7a13ccdb9c2871abb8f8a42ca7992'
             'cfad1d1e80bb014c04c5bb4e73c9347cc57f41778fdb946d1732b6990c3aa58b'
             'c7610db5c95434647e5c19f249ac70b3a99cc467256f23d23fd9d68be53606ca'
             'c9f0e5959ecb923ac713fc8d735cd8faebbcb4763560b509050ece7ce7a753eb')
 
-_srcdir="jdk-${_tag/+/-}"
+_srcdir="jdk${_majorver}u-${_tag/+/-}"
 _jvmdir="${MINGW_PREFIX}/lib/jvm/java-${_majorver}-openjdk"
 
 prepare() {
@@ -152,7 +153,7 @@ build() {
     --with-gtest="${srcdir}/googletest-${_gtestver}" \
     --with-version-pre= \
     --with-version-opt= \
-    --with-version-build=${_updatever} \
+    --with-version-build=${_build} \
     --with-vendor-name=MINGW-extra \
     --with-vendor-url=https://github.com/joankaradimov/MINGW-extra \
     --with-vendor-bug-url=https://github.com/joankaradimov/MINGW-extra/issues \

@@ -12,7 +12,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 4 insertions(+)
 
 diff --git a/src/java.base/windows/native/libnio/ch/Net.c b/src/java.base/windows/native/libnio/ch/Net.c
-index 6c07ca8fc..04a26d6fd 100644
+index 6c07ca8fce4..04a26d6fd04 100644
 --- a/src/java.base/windows/native/libnio/ch/Net.c
 +++ b/src/java.base/windows/native/libnio/ch/Net.c
 @@ -41,6 +41,10 @@

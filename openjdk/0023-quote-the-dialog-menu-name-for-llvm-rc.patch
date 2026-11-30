@@ -13,7 +13,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/src/jdk.accessibility/windows/native/jaccessinspector/jaccessinspectorWindow.rc b/src/jdk.accessibility/windows/native/jaccessinspector/jaccessinspectorWindow.rc
-index fcddea564..9e5c939d8 100644
+index fcddea56446..9e5c939d89f 100644
 --- a/src/jdk.accessibility/windows/native/jaccessinspector/jaccessinspectorWindow.rc
 +++ b/src/jdk.accessibility/windows/native/jaccessinspector/jaccessinspectorWindow.rc
 @@ -44,7 +44,7 @@

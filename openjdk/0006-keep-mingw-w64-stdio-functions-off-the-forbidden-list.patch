@@ -14,7 +14,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 4 insertions(+)
 
 diff --git a/src/hotspot/share/utilities/forbiddenFunctions.hpp b/src/hotspot/share/utilities/forbiddenFunctions.hpp
-index 9b3c65b06..676faf410 100644
+index 9b3c65b0656..676faf41074 100644
 --- a/src/hotspot/share/utilities/forbiddenFunctions.hpp
 +++ b/src/hotspot/share/utilities/forbiddenFunctions.hpp
 @@ -46,6 +46,9 @@

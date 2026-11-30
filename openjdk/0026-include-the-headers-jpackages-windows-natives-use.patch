@@ -19,7 +19,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  4 files changed, 4 insertions(+)
 
 diff --git a/src/jdk.jpackage/share/native/common/SysInfo.h b/src/jdk.jpackage/share/native/common/SysInfo.h
-index 28609d084..f0513cf54 100644
+index 28609d084aa..f0513cf5427 100644
 --- a/src/jdk.jpackage/share/native/common/SysInfo.h
 +++ b/src/jdk.jpackage/share/native/common/SysInfo.h
 @@ -27,6 +27,7 @@
@@ -31,7 +31,7 @@ index 28609d084..f0513cf54 100644
  
  
 diff --git a/src/jdk.jpackage/windows/native/common/Resources.h b/src/jdk.jpackage/windows/native/common/Resources.h
-index 4d68e6780..c87fcf7cc 100644
+index 4d68e678006..c87fcf7cc15 100644
 --- a/src/jdk.jpackage/windows/native/common/Resources.h
 +++ b/src/jdk.jpackage/windows/native/common/Resources.h
 @@ -26,6 +26,7 @@
@@ -43,7 +43,7 @@ index 4d68e6780..c87fcf7cc 100644
  
  
 diff --git a/src/jdk.jpackage/windows/native/common/WinFileUtils.h b/src/jdk.jpackage/windows/native/common/WinFileUtils.h
-index ba07efec7..9685b5ed4 100644
+index ba07efec78e..9685b5ed402 100644
 --- a/src/jdk.jpackage/windows/native/common/WinFileUtils.h
 +++ b/src/jdk.jpackage/windows/native/common/WinFileUtils.h
 @@ -27,6 +27,7 @@
@@ -55,7 +55,7 @@ index ba07efec7..9685b5ed4 100644
  #include "SysInfo.h"
  
 diff --git a/src/jdk.jpackage/windows/native/libjpackage/ResourceEditor.h b/src/jdk.jpackage/windows/native/libjpackage/ResourceEditor.h
-index a41de54d9..c612b4db7 100644
+index a41de54d960..c612b4db72b 100644
 --- a/src/jdk.jpackage/windows/native/libjpackage/ResourceEditor.h
 +++ b/src/jdk.jpackage/windows/native/libjpackage/ResourceEditor.h
 @@ -27,6 +27,7 @@

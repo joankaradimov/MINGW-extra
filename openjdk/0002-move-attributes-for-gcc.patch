@@ -52,7 +52,7 @@ Upstream: JEP draft 8288293 (https://openjdk.org/jeps/8288293), not merged
  41 files changed, 232 insertions(+), 178 deletions(-)
 
 diff --git a/src/hotspot/cpu/aarch64/assembler_aarch64.hpp b/src/hotspot/cpu/aarch64/assembler_aarch64.hpp
-index c8d5ee2ea..2c6bc775f 100644
+index c8d5ee2eaeb..2c6bc775f3b 100644
 --- a/src/hotspot/cpu/aarch64/assembler_aarch64.hpp
 +++ b/src/hotspot/cpu/aarch64/assembler_aarch64.hpp
 @@ -214,7 +214,8 @@ class Instruction_aarch64 {
@@ -66,7 +66,7 @@ index c8d5ee2ea..2c6bc775f 100644
      guarantee(val < (1ULL << nbits), "Field too big for insn");
      assert_cond(msb >= lsb);
 diff --git a/src/hotspot/cpu/aarch64/immediate_aarch64.cpp b/src/hotspot/cpu/aarch64/immediate_aarch64.cpp
-index eb4cb2310..51dc7e123 100644
+index eb4cb23100c..51dc7e123ef 100644
 --- a/src/hotspot/cpu/aarch64/immediate_aarch64.cpp
 +++ b/src/hotspot/cpu/aarch64/immediate_aarch64.cpp
 @@ -334,7 +334,7 @@ static int expandLogicalImmediate(uint32_t immN, uint32_t immr,
@@ -79,7 +79,7 @@ index eb4cb2310..51dc7e123 100644
  static struct initLITables_t { initLITables_t(void) { initLITables(); } } _initLITables;
  static void initLITables()
 diff --git a/src/hotspot/cpu/aarch64/macroAssembler_aarch64.cpp b/src/hotspot/cpu/aarch64/macroAssembler_aarch64.cpp
-index 2afbfa471..9421ae182 100644
+index 2afbfa471f5..9421ae18246 100644
 --- a/src/hotspot/cpu/aarch64/macroAssembler_aarch64.cpp
 +++ b/src/hotspot/cpu/aarch64/macroAssembler_aarch64.cpp
 @@ -159,7 +159,7 @@ class RelocActions : public AllStatic {
@@ -92,7 +92,7 @@ index 2afbfa471..9421ae182 100644
      uint32_t insn = insn_at(insn_addr, 0);
  
 diff --git a/src/hotspot/cpu/x86/macroAssembler_x86.hpp b/src/hotspot/cpu/x86/macroAssembler_x86.hpp
-index de5ec02fe..a9a842300 100644
+index de5ec02fe43..a9a842300e3 100644
 --- a/src/hotspot/cpu/x86/macroAssembler_x86.hpp
 +++ b/src/hotspot/cpu/x86/macroAssembler_x86.hpp
 @@ -918,72 +918,72 @@ class MacroAssembler: public Assembler {
@@ -233,7 +233,7 @@ index de5ec02fe..a9a842300 100644
    // Floating
  
 diff --git a/src/hotspot/cpu/x86/sharedRuntime_x86_64.cpp b/src/hotspot/cpu/x86/sharedRuntime_x86_64.cpp
-index 8bb9982a8..30ac72741 100644
+index 7fc105046ff..1cdc3027f87 100644
 --- a/src/hotspot/cpu/x86/sharedRuntime_x86_64.cpp
 +++ b/src/hotspot/cpu/x86/sharedRuntime_x86_64.cpp
 @@ -3262,7 +3262,7 @@ do {                                                    \
@@ -255,7 +255,7 @@ index 8bb9982a8..30ac72741 100644
                    julong m[], julong inv, int len) {
    julong t0 = 0, t1 = 0, t2 = 0; // Triple-precision accumulator
 diff --git a/src/hotspot/cpu/zero/bytes_zero.hpp b/src/hotspot/cpu/zero/bytes_zero.hpp
-index 15d0fc326..1e055f344 100644
+index 15d0fc32650..1e055f34414 100644
 --- a/src/hotspot/cpu/zero/bytes_zero.hpp
 +++ b/src/hotspot/cpu/zero/bytes_zero.hpp
 @@ -28,11 +28,11 @@
@@ -273,7 +273,7 @@ index 15d0fc326..1e055f344 100644
  class Bytes: AllStatic {
   public:
 diff --git a/src/hotspot/os/linux/os_linux.cpp b/src/hotspot/os/linux/os_linux.cpp
-index ba48f2b4e..14a518ec2 100644
+index ad1f384fa32..ebe07620373 100644
 --- a/src/hotspot/os/linux/os_linux.cpp
 +++ b/src/hotspot/os/linux/os_linux.cpp
 @@ -824,7 +824,7 @@ void os::Linux::libpthread_init() {
@@ -286,7 +286,7 @@ index ba48f2b4e..14a518ec2 100644
    size_t size;
    volatile char *p;
 diff --git a/src/hotspot/os/linux/os_perf_linux.cpp b/src/hotspot/os/linux/os_perf_linux.cpp
-index c0e863ed2..657916d6b 100644
+index c0e863ed2a2..657916d6bc8 100644
 --- a/src/hotspot/os/linux/os_perf_linux.cpp
 +++ b/src/hotspot/os/linux/os_perf_linux.cpp
 @@ -229,7 +229,8 @@ static double get_cpu_load(int which_logical_cpu, CPUPerfCounters* counters, dou
@@ -320,7 +320,7 @@ index c0e863ed2..657916d6b 100644
    va_list args;
  
 diff --git a/src/hotspot/os/posix/safefetch_static_posix.cpp b/src/hotspot/os/posix/safefetch_static_posix.cpp
-index 0e8f47fb2..349c34e6e 100644
+index 0e8f47fb266..349c34e6edc 100644
 --- a/src/hotspot/os/posix/safefetch_static_posix.cpp
 +++ b/src/hotspot/os/posix/safefetch_static_posix.cpp
 @@ -36,12 +36,12 @@
@@ -341,7 +341,7 @@ index 0e8f47fb2..349c34e6e 100644
  
  bool handle_safefetch(int sig, address pc, void* context) {
 diff --git a/src/hotspot/os_cpu/linux_riscv/atomicAccess_linux_riscv.hpp b/src/hotspot/os_cpu/linux_riscv/atomicAccess_linux_riscv.hpp
-index bdbc0b8ac..b5715836f 100644
+index bdbc0b8ac7f..b5715836f53 100644
 --- a/src/hotspot/os_cpu/linux_riscv/atomicAccess_linux_riscv.hpp
 +++ b/src/hotspot/os_cpu/linux_riscv/atomicAccess_linux_riscv.hpp
 @@ -71,7 +71,7 @@ struct AtomicAccess::PlatformAdd {
@@ -376,7 +376,7 @@ index bdbc0b8ac..b5715836f 100644
                                                                T exchange_value,
                                                                atomic_memory_order order) const {
 diff --git a/src/hotspot/share/c1/c1_CFGPrinter.hpp b/src/hotspot/share/c1/c1_CFGPrinter.hpp
-index 6dab5fc9f..9e6b9b0e5 100644
+index 6dab5fc9fe4..9e6b9b0e520 100644
 --- a/src/hotspot/share/c1/c1_CFGPrinter.hpp
 +++ b/src/hotspot/share/c1/c1_CFGPrinter.hpp
 @@ -62,7 +62,8 @@ class CFGPrinterOutput : public CHeapObj<mtCompiler> {
@@ -390,7 +390,7 @@ index 6dab5fc9f..9e6b9b0e5 100644
    void print_end(const char* tag);
  
 diff --git a/src/hotspot/share/cds/aotMetaspace.hpp b/src/hotspot/share/cds/aotMetaspace.hpp
-index 975b6be76..cff444b8b 100644
+index 975b6be76d7..cff444b8b70 100644
 --- a/src/hotspot/share/cds/aotMetaspace.hpp
 +++ b/src/hotspot/share/cds/aotMetaspace.hpp
 @@ -121,7 +121,7 @@ class AOTMetaspace : AllStatic {
@@ -403,7 +403,7 @@ index 975b6be76..cff444b8b 100644
    static void writing_error(const char* message = nullptr);
  
 diff --git a/src/hotspot/share/cds/classListParser.hpp b/src/hotspot/share/cds/classListParser.hpp
-index 1bac56e2a..45d135782 100644
+index 1bac56e2a23..45d13578233 100644
 --- a/src/hotspot/share/cds/classListParser.hpp
 +++ b/src/hotspot/share/cds/classListParser.hpp
 @@ -133,10 +133,10 @@ class ClassListParser : public StackObj {
@@ -422,7 +422,7 @@ index 1bac56e2a..45d135782 100644
    void check_supertype_obstruction(int specified_supertype_id, const InstanceKlass* specified_supertype, TRAPS);
  
 diff --git a/src/hotspot/share/classfile/verifier.hpp b/src/hotspot/share/classfile/verifier.hpp
-index 89e994fd0..877b1b335 100644
+index 89e994fd0cf..877b1b33519 100644
 --- a/src/hotspot/share/classfile/verifier.hpp
 +++ b/src/hotspot/share/classfile/verifier.hpp
 @@ -420,8 +420,8 @@ class ClassVerifier : public StackObj {
@@ -437,7 +437,7 @@ index 89e994fd0..877b1b335 100644
    Klass* load_class(Symbol* name, TRAPS);
  
 diff --git a/src/hotspot/share/compiler/compileLog.hpp b/src/hotspot/share/compiler/compileLog.hpp
-index a92d03862..3343ca0d3 100644
+index a92d03862f6..3343ca0d3ea 100644
 --- a/src/hotspot/share/compiler/compileLog.hpp
 +++ b/src/hotspot/share/compiler/compileLog.hpp
 @@ -55,7 +55,8 @@ class CompileLog : public xmlStream {
@@ -462,7 +462,7 @@ index a92d03862..3343ca0d3 100644
    void          name(ciSymbol* s);               // name='s'
    void          name(Symbol* s)                  { xmlStream::name(s); }
 diff --git a/src/hotspot/share/gc/shared/gcLogPrecious.hpp b/src/hotspot/share/gc/shared/gcLogPrecious.hpp
-index 127a30f6b..12e872a2d 100644
+index 127a30f6b34..12e872a2d75 100644
 --- a/src/hotspot/share/gc/shared/gcLogPrecious.hpp
 +++ b/src/hotspot/share/gc/shared/gcLogPrecious.hpp
 @@ -60,22 +60,25 @@ class GCLogPrecious : public AllStatic {
@@ -514,7 +514,7 @@ index 127a30f6b..12e872a2d 100644
      va_start(args, format);
      GCLogPrecious::vwrite_and_debug(_log, format, args DEBUG_ONLY(COMMA _file COMMA _line));
 diff --git a/src/hotspot/share/gc/shenandoah/heuristics/shenandoahHeuristics.hpp b/src/hotspot/share/gc/shenandoah/heuristics/shenandoahHeuristics.hpp
-index 3f3b3898f..f0d8d8b1b 100644
+index 3f3b3898f54..f0d8d8b1b12 100644
 --- a/src/hotspot/share/gc/shenandoah/heuristics/shenandoahHeuristics.hpp
 +++ b/src/hotspot/share/gc/shenandoah/heuristics/shenandoahHeuristics.hpp
 @@ -282,7 +282,7 @@ class ShenandoahHeuristics : public CHeapObj<mtGC> {
@@ -527,7 +527,7 @@ index 3f3b3898f..f0d8d8b1b 100644
    DEBUG_ONLY(static void assert_humongous_mark_consistency(ShenandoahHeapRegion* region));
  };
 diff --git a/src/hotspot/share/gc/z/zInitialize.hpp b/src/hotspot/share/gc/z/zInitialize.hpp
-index 6d2976553..d34bbd910 100644
+index 6d297655352..d34bbd91001 100644
 --- a/src/hotspot/share/gc/z/zInitialize.hpp
 +++ b/src/hotspot/share/gc/z/zInitialize.hpp
 @@ -50,8 +50,8 @@ class ZInitialize : public AllStatic {
@@ -542,7 +542,7 @@ index 6d2976553..d34bbd910 100644
    static bool had_error();
    static const char* error_message();
 diff --git a/src/hotspot/share/gc/z/zPage.hpp b/src/hotspot/share/gc/z/zPage.hpp
-index 0fc134e17..e41dbad3b 100644
+index 0fc134e170a..e41dbad3b10 100644
 --- a/src/hotspot/share/gc/z/zPage.hpp
 +++ b/src/hotspot/share/gc/z/zPage.hpp
 @@ -183,7 +183,8 @@ class ZPage : public CHeapObj<mtGC> {
@@ -556,7 +556,7 @@ index 0fc134e17..e41dbad3b 100644
    void print_on_msg(outputStream* st, const char* msg) const;
    void print_on(outputStream* st) const;
 diff --git a/src/hotspot/share/gc/z/zStat.cpp b/src/hotspot/share/gc/z/zStat.cpp
-index 5a429f028..52a7b0aeb 100644
+index 5a429f02806..52a7b0aeb0d 100644
 --- a/src/hotspot/share/gc/z/zStat.cpp
 +++ b/src/hotspot/share/gc/z/zStat.cpp
 @@ -1135,7 +1135,8 @@ class ZStatTablePrinter {
@@ -590,7 +590,7 @@ index 5a429f028..52a7b0aeb 100644
  
        va_start(va, fmt);
 diff --git a/src/hotspot/share/logging/log.hpp b/src/hotspot/share/logging/log.hpp
-index e2541f346..af5f85a69 100644
+index e2541f34662..af5f85a6956 100644
 --- a/src/hotspot/share/logging/log.hpp
 +++ b/src/hotspot/share/logging/log.hpp
 @@ -148,12 +148,14 @@ class LogImpl {
@@ -621,7 +621,7 @@ index e2541f346..af5f85a69 100644
      va_start(args, fmt);
      LogTagSetMapping<T0, T1, T2, T3, T4, GuardTag>::tagset().vwrite(level, fmt, args);
 diff --git a/src/hotspot/share/logging/logHandle.hpp b/src/hotspot/share/logging/logHandle.hpp
-index 41d0ecd40..4213f30b2 100644
+index 41d0ecd407e..4213f30b257 100644
 --- a/src/hotspot/share/logging/logHandle.hpp
 +++ b/src/hotspot/share/logging/logHandle.hpp
 @@ -47,12 +47,14 @@ class LogHandle {
@@ -652,7 +652,7 @@ index 41d0ecd40..4213f30b2 100644
      va_start(args, fmt);
      if (is_enabled()) {
 diff --git a/src/hotspot/share/logging/logMessageBuffer.hpp b/src/hotspot/share/logging/logMessageBuffer.hpp
-index b1b8fe8cd..48f381190 100644
+index b1b8fe8cd2e..48f38119017 100644
 --- a/src/hotspot/share/logging/logMessageBuffer.hpp
 +++ b/src/hotspot/share/logging/logMessageBuffer.hpp
 @@ -121,8 +121,8 @@ class LogMessageBuffer : public StackObj {
@@ -667,7 +667,7 @@ index b1b8fe8cd..48f381190 100644
  #undef LOG_LEVEL
  };
 diff --git a/src/hotspot/share/logging/logStream.hpp b/src/hotspot/share/logging/logStream.hpp
-index d02961cd8..6560dc4d7 100644
+index d02961cd8c8..6560dc4d7b9 100644
 --- a/src/hotspot/share/logging/logStream.hpp
 +++ b/src/hotspot/share/logging/logStream.hpp
 @@ -148,7 +148,8 @@ class LogMessageHandle {
@@ -681,7 +681,7 @@ index d02961cd8..6560dc4d7 100644
      va_start(args, fmt);
      if (is_enabled()) {
 diff --git a/src/hotspot/share/oops/generateOopMap.hpp b/src/hotspot/share/oops/generateOopMap.hpp
-index f0fdfeda5..71bfae04b 100644
+index f0fdfeda57f..71bfae04b93 100644
 --- a/src/hotspot/share/oops/generateOopMap.hpp
 +++ b/src/hotspot/share/oops/generateOopMap.hpp
 @@ -406,9 +406,12 @@ class GenerateOopMap {
@@ -701,7 +701,7 @@ index f0fdfeda5..71bfae04b 100644
  
    // Create result set
 diff --git a/src/hotspot/share/prims/forte.cpp b/src/hotspot/share/prims/forte.cpp
-index 10e8b45dc..fb28ad28e 100644
+index 10e8b45dc75..fb28ad28e09 100644
 --- a/src/hotspot/share/prims/forte.cpp
 +++ b/src/hotspot/share/prims/forte.cpp
 @@ -679,7 +679,7 @@ void AsyncGetCallTrace(ASGCT_CallTrace *trace, jint depth, void* ucontext) {
@@ -714,7 +714,7 @@ index 10e8b45dc..fb28ad28e 100644
  #define collector_func_load(x0,x1,x2,x3,x4,x5,x6) ((void) 0)
  #define collector_func_load_enabled() false
 diff --git a/src/hotspot/share/runtime/arguments.hpp b/src/hotspot/share/runtime/arguments.hpp
-index 4367806a7..b7816eb89 100644
+index 4367806a7a2..b7816eb89ec 100644
 --- a/src/hotspot/share/runtime/arguments.hpp
 +++ b/src/hotspot/share/runtime/arguments.hpp
 @@ -42,7 +42,7 @@ class JVMFlag;
@@ -727,7 +727,7 @@ index 4367806a7..b7816eb89 100644
  
  // Obsolete or deprecated -XX flag.
 diff --git a/src/hotspot/share/runtime/flags/jvmFlag.hpp b/src/hotspot/share/runtime/flags/jvmFlag.hpp
-index 324504099..81658533f 100644
+index 324504099e8..81658533f67 100644
 --- a/src/hotspot/share/runtime/flags/jvmFlag.hpp
 +++ b/src/hotspot/share/runtime/flags/jvmFlag.hpp
 @@ -311,7 +311,9 @@ class JVMFlag {
@@ -742,7 +742,7 @@ index 324504099..81658533f 100644
    static void verify() PRODUCT_RETURN;
  };
 diff --git a/src/hotspot/share/runtime/nonJavaThread.hpp b/src/hotspot/share/runtime/nonJavaThread.hpp
-index aaf0dcdfa..28aa160ca 100644
+index aaf0dcdfa2d..28aa160ca4f 100644
 --- a/src/hotspot/share/runtime/nonJavaThread.hpp
 +++ b/src/hotspot/share/runtime/nonJavaThread.hpp
 @@ -93,7 +93,8 @@ class NamedThread: public NonJavaThread {
@@ -756,7 +756,7 @@ index aaf0dcdfa..28aa160ca 100644
    virtual const char* name() const { return _name == nullptr ? "Unknown Thread" : _name; }
    virtual const char* type_name() const { return "NamedThread"; }
 diff --git a/src/hotspot/share/sanitizers/address.hpp b/src/hotspot/share/sanitizers/address.hpp
-index 109aa59da..83cd61cd8 100644
+index 109aa59dac0..83cd61cd8fb 100644
 --- a/src/hotspot/share/sanitizers/address.hpp
 +++ b/src/hotspot/share/sanitizers/address.hpp
 @@ -39,7 +39,7 @@
@@ -769,7 +769,7 @@ index 109aa59da..83cd61cd8 100644
  // Microsoft Visual C++
  #define ATTRIBUTE_NO_ASAN __declspec(no_sanitize_address)
 diff --git a/src/hotspot/share/sanitizers/ub.hpp b/src/hotspot/share/sanitizers/ub.hpp
-index 8a6bfa50f..9c425f25b 100644
+index 8a6bfa50f51..9c425f25b32 100644
 --- a/src/hotspot/share/sanitizers/ub.hpp
 +++ b/src/hotspot/share/sanitizers/ub.hpp
 @@ -33,8 +33,10 @@
@@ -786,7 +786,7 @@ index 8a6bfa50f..9c425f25b 100644
  #endif
  
 diff --git a/src/hotspot/share/utilities/compilerWarnings_gcc.hpp b/src/hotspot/share/utilities/compilerWarnings_gcc.hpp
-index 754d007f5..f7b08316b 100644
+index 754d007f573..f7b08316b5e 100644
 --- a/src/hotspot/share/utilities/compilerWarnings_gcc.hpp
 +++ b/src/hotspot/share/utilities/compilerWarnings_gcc.hpp
 @@ -28,10 +28,10 @@
@@ -803,7 +803,7 @@ index 754d007f5..f7b08316b 100644
  
  #define PRAGMA_DISABLE_GCC_WARNING(optstring) _Pragma(STR(GCC diagnostic ignored optstring))
 diff --git a/src/hotspot/share/utilities/events.hpp b/src/hotspot/share/utilities/events.hpp
-index 0d1c08548..d94561849 100644
+index 0d1c08548ff..d94561849c3 100644
 --- a/src/hotspot/share/utilities/events.hpp
 +++ b/src/hotspot/share/utilities/events.hpp
 @@ -169,7 +169,8 @@ class FormatStringEventLog : public EventLogBase< FormatStringLogMessage<bufsz>
@@ -888,7 +888,7 @@ index 0d1c08548..d94561849 100644
        va_list ap;
        va_start(ap, format);
 diff --git a/src/hotspot/share/utilities/exceptions.hpp b/src/hotspot/share/utilities/exceptions.hpp
-index b9e544b28..9d4f595f6 100644
+index b9e544b28d7..9d4f595f6c2 100644
 --- a/src/hotspot/share/utilities/exceptions.hpp
 +++ b/src/hotspot/share/utilities/exceptions.hpp
 @@ -152,8 +152,9 @@ class Exceptions {
@@ -903,7 +903,7 @@ index b9e544b28..9d4f595f6 100644
    // Create and initialize a new exception
    static Handle new_exception(JavaThread* thread, Symbol* name,
 diff --git a/src/hotspot/share/utilities/formatBuffer.hpp b/src/hotspot/share/utilities/formatBuffer.hpp
-index d5f97ae72..31010f844 100644
+index d5f97ae7238..31010f844b5 100644
 --- a/src/hotspot/share/utilities/formatBuffer.hpp
 +++ b/src/hotspot/share/utilities/formatBuffer.hpp
 @@ -43,7 +43,7 @@ class FormatBufferBase {
@@ -934,7 +934,7 @@ index d5f97ae72..31010f844 100644
    char* buffer() { return _buf; }
    int size() { return bufsz; }
 diff --git a/src/hotspot/share/utilities/globalDefinitions_gcc.hpp b/src/hotspot/share/utilities/globalDefinitions_gcc.hpp
-index 1caffb75e..5e1bcc198 100644
+index 1caffb75ecc..5e1bcc19895 100644
 --- a/src/hotspot/share/utilities/globalDefinitions_gcc.hpp
 +++ b/src/hotspot/share/utilities/globalDefinitions_gcc.hpp
 @@ -86,9 +86,9 @@ inline int g_isfinite(jdouble f)                 { return isfinite(f); }
@@ -951,7 +951,7 @@ index 1caffb75e..5e1bcc198 100644
  #ifdef _WIN32
  #define M_PI 3.14159265358979323846
 diff --git a/src/hotspot/share/utilities/json.hpp b/src/hotspot/share/utilities/json.hpp
-index 7dc8f4c92..109e0af35 100644
+index 7dc8f4c9214..109e0af35a2 100644
 --- a/src/hotspot/share/utilities/json.hpp
 +++ b/src/hotspot/share/utilities/json.hpp
 @@ -68,7 +68,8 @@ class JSON : public ResourceObj {
@@ -965,7 +965,7 @@ index 7dc8f4c92..109e0af35 100644
  
   private:
 diff --git a/src/hotspot/share/utilities/ostream.hpp b/src/hotspot/share/utilities/ostream.hpp
-index c3a4026f4..6794417e1 100644
+index c3a4026f4d9..6794417e1ae 100644
 --- a/src/hotspot/share/utilities/ostream.hpp
 +++ b/src/hotspot/share/utilities/ostream.hpp
 @@ -77,17 +77,18 @@ class outputStream : public CHeapObjBase {
@@ -1007,7 +1007,7 @@ index c3a4026f4..6794417e1 100644
     void print_raw(const char* str, size_t len);
     void print_raw_cr(const char* str)             { print_raw(str); cr(); }
 diff --git a/src/hotspot/share/utilities/vmError.cpp b/src/hotspot/share/utilities/vmError.cpp
-index 045fcc23d..6190d5ec6 100644
+index 045fcc23d63..6190d5ec6d5 100644
 --- a/src/hotspot/share/utilities/vmError.cpp
 +++ b/src/hotspot/share/utilities/vmError.cpp
 @@ -2127,7 +2127,7 @@ typedef void (*voidfun_t)();
@@ -1029,7 +1029,7 @@ index 045fcc23d..6190d5ec6 100644
    int* crash_addr = reinterpret_cast<int*>(VMError::segfault_address);
    *crash_addr = 1;
 diff --git a/src/hotspot/share/utilities/xmlstream.hpp b/src/hotspot/share/utilities/xmlstream.hpp
-index a933d2c47..1fcd39347 100644
+index a933d2c472d..1fcd39347e7 100644
 --- a/src/hotspot/share/utilities/xmlstream.hpp
 +++ b/src/hotspot/share/utilities/xmlstream.hpp
 @@ -80,7 +80,8 @@ class xmlStream : public outputStream {
@@ -1101,7 +1101,7 @@ index a933d2c47..1fcd39347 100644
    }
  
 diff --git a/test/hotspot/gtest/utilities/test_json.cpp b/test/hotspot/gtest/utilities/test_json.cpp
-index 04ed72cff..439e97a17 100644
+index 04ed72cffee..439e97a17ef 100644
 --- a/test/hotspot/gtest/utilities/test_json.cpp
 +++ b/test/hotspot/gtest/utilities/test_json.cpp
 @@ -35,7 +35,8 @@ class JSON_GTest : public JSON {

@@ -25,7 +25,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  create mode 100644 src/jdk.incubator.vector/windows/native/libjsvml/fltused.c
 
 diff --git a/make/autoconf/spec.gmk.template b/make/autoconf/spec.gmk.template
-index 0bf91740b..22d7d2887 100644
+index 0bf91740bdc..22d7d288774 100644
 --- a/make/autoconf/spec.gmk.template
 +++ b/make/autoconf/spec.gmk.template
 @@ -612,6 +612,8 @@ BUILD_SYSROOT_CFLAGS := @BUILD_SYSROOT_CFLAGS@
@@ -38,7 +38,7 @@ index 0bf91740b..22d7d2887 100644
  AR := @AR@
  ARFLAGS := @ARFLAGS@
 diff --git a/make/autoconf/toolchain.m4 b/make/autoconf/toolchain.m4
-index 9ac2bc049..f90ac566a 100644
+index 9ac2bc04959..f90ac566a87 100644
 --- a/make/autoconf/toolchain.m4
 +++ b/make/autoconf/toolchain.m4
 @@ -673,6 +673,23 @@ AC_DEFUN_ONCE([TOOLCHAIN_DETECT_TOOLCHAIN_CORE],
@@ -66,7 +66,7 @@ index 9ac2bc049..f90ac566a 100644
    # Setup tools for creating static libraries (AR/LIB)
    #
 diff --git a/make/common/NativeCompilation.gmk b/make/common/NativeCompilation.gmk
-index 1b40411bb..f47674abd 100644
+index 1b40411bb90..f47674abda8 100644
 --- a/make/common/NativeCompilation.gmk
 +++ b/make/common/NativeCompilation.gmk
 @@ -91,6 +91,8 @@ include native/Paths.gmk
@@ -79,7 +79,7 @@ index 1b40411bb..f47674abd 100644
  #   RC the Windows RC tool to use
  #   OBJCOPY the objcopy tool for debug symbol handling
 diff --git a/make/common/native/CompileFile.gmk b/make/common/native/CompileFile.gmk
-index e6d04ce06..8a55de73c 100644
+index e6d04ce06f3..8a55de73cad 100644
 --- a/make/common/native/CompileFile.gmk
 +++ b/make/common/native/CompileFile.gmk
 @@ -146,6 +146,11 @@ define CreateCompiledNativeFileBody
@@ -132,7 +132,7 @@ index e6d04ce06..8a55de73c 100644
  	      $$($1_COMPILER) $$(GENDEPS_FLAGS) \
  	      $$(addsuffix .tmp, $$($1_DEPS_FILE)) \
 diff --git a/make/modules/jdk.incubator.vector/Lib.gmk b/make/modules/jdk.incubator.vector/Lib.gmk
-index e6a05019f..ea6ca22e2 100644
+index e6a05019f5f..ea6ca22e268 100644
 --- a/make/modules/jdk.incubator.vector/Lib.gmk
 +++ b/make/modules/jdk.incubator.vector/Lib.gmk
 @@ -34,12 +34,17 @@ ifeq ($(INCLUDE_COMPILER2), true)
@@ -160,7 +160,7 @@ index e6a05019f..ea6ca22e2 100644
    ##############################################################################
 diff --git a/src/jdk.incubator.vector/windows/native/libjsvml/fltused.c b/src/jdk.incubator.vector/windows/native/libjsvml/fltused.c
 new file mode 100644
-index 000000000..1c32816ba
+index 00000000000..1c32816ba93
 --- /dev/null
 +++ b/src/jdk.incubator.vector/windows/native/libjsvml/fltused.c
 @@ -0,0 +1,33 @@

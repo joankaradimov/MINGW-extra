@@ -17,7 +17,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 11 insertions(+)
 
 diff --git a/test/hotspot/gtest/jfr/test_networkUtilization.cpp b/test/hotspot/gtest/jfr/test_networkUtilization.cpp
-index 46c92dc46..5c339dec5 100644
+index 46c92dc4646..5c339dec5ed 100644
 --- a/test/hotspot/gtest/jfr/test_networkUtilization.cpp
 +++ b/test/hotspot/gtest/jfr/test_networkUtilization.cpp
 @@ -158,6 +158,17 @@ namespace {

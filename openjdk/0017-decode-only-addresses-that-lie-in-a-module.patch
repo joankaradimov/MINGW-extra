@@ -14,7 +14,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 8 insertions(+), 2 deletions(-)
 
 diff --git a/src/hotspot/os/windows/decoder_windows.cpp b/src/hotspot/os/windows/decoder_windows.cpp
-index 92e1f39e3..f3964f401 100644
+index 92e1f39e36f..f3964f4010d 100644
 --- a/src/hotspot/os/windows/decoder_windows.cpp
 +++ b/src/hotspot/os/windows/decoder_windows.cpp
 @@ -100,7 +100,10 @@ bool WindowsDecoder::decode(address pc, char *buf, int buflen, int *offset,

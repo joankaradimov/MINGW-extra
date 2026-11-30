@@ -17,7 +17,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  4 files changed, 23 insertions(+), 23 deletions(-)
 
 diff --git a/make/modules/java.security.jgss/Lib.gmk b/make/modules/java.security.jgss/Lib.gmk
-index fba6d0fb3..bfe20a93b 100644
+index fba6d0fb3ff..bfe20a93b13 100644
 --- a/make/modules/java.security.jgss/Lib.gmk
 +++ b/make/modules/java.security.jgss/Lib.gmk
 @@ -60,7 +60,7 @@ ifeq ($(call isTargetOs, windows), true)
@@ -39,7 +39,7 @@ index fba6d0fb3..bfe20a93b 100644
  
      TARGETS += $(BUILD_LIBW2K_LSA_AUTH)
 diff --git a/make/modules/jdk.accessibility/Launcher.gmk b/make/modules/jdk.accessibility/Launcher.gmk
-index d4cc6dc53..d5a3516e3 100644
+index d4cc6dc5369..d5a3516e37e 100644
 --- a/make/modules/jdk.accessibility/Launcher.gmk
 +++ b/make/modules/jdk.accessibility/Launcher.gmk
 @@ -40,12 +40,12 @@ ifeq ($(call isTargetOs, windows), true)
@@ -85,7 +85,7 @@ index d4cc6dc53..d5a3516e3 100644
            $(ACCESSIBILITY_SRCDIR)/jaccesswalker/jaccesswalkerWindow.rc, \
    ))
 diff --git a/make/modules/jdk.accessibility/Lib.gmk b/make/modules/jdk.accessibility/Lib.gmk
-index 54fd98072..4f10b3a88 100644
+index 54fd98072ba..4f10b3a8872 100644
 --- a/make/modules/jdk.accessibility/Lib.gmk
 +++ b/make/modules/jdk.accessibility/Lib.gmk
 @@ -50,7 +50,7 @@ ifeq ($(call isTargetOs, windows), true)
@@ -121,10 +121,10 @@ index 54fd98072..4f10b3a88 100644
            $(ACCESSIBILITY_SRCDIR)/common/AccessBridgeStatusWindow.rc, \
    ))
 diff --git a/make/modules/jdk.jpackage/Lib.gmk b/make/modules/jdk.jpackage/Lib.gmk
-index dfb72da97..7d61a07bd 100644
+index 5d22c229765..d5d6de4437e 100644
 --- a/make/modules/jdk.jpackage/Lib.gmk
 +++ b/make/modules/jdk.jpackage/Lib.gmk
-@@ -127,7 +127,7 @@ ifeq ($(call isTargetOs, windows), true)
+@@ -128,7 +128,7 @@ ifeq ($(call isTargetOs, windows), true)
        LDFLAGS := $(LDFLAGS_CXX_JDK), \
        LIBS_microsoft := advapi32.lib msi.lib ole32.lib shell32.lib shlwapi.lib \
            user32.lib, \
@@ -133,7 +133,7 @@ index dfb72da97..7d61a07bd 100644
    ))
  
    TARGETS += $(BUILD_LIBJPACKAGE)
-@@ -150,10 +150,10 @@ ifeq ($(call isTargetOs, windows), true)
+@@ -151,10 +151,10 @@ ifeq ($(call isTargetOs, windows), true)
        DISABLED_WARNINGS_gcc_windows_Guid.cpp := missing-field-initializers, \
        CXXFLAGS_FILTER_OUT := -MD, \
        CXXFLAGS_microsoft := -MT $(JPACKAGE_CXXFLAGS_windows), \
@@ -146,7 +146,7 @@ index dfb72da97..7d61a07bd 100644
    ))
  
    TARGETS += $(BUILD_LIBMSICA)
-@@ -174,11 +174,11 @@ ifeq ($(call isTargetOs, windows), true)
+@@ -175,11 +175,11 @@ ifeq ($(call isTargetOs, windows), true)
        DISABLED_WARNINGS_gcc_windows_Guid.cpp := missing-field-initializers, \
        CXXFLAGS_FILTER_OUT := -MD, \
        CXXFLAGS_microsoft := -MT $(JPACKAGE_CXXFLAGS_windows), \
@@ -161,7 +161,7 @@ index dfb72da97..7d61a07bd 100644
    ))
  
    TARGETS += $(BUILD_MSIWRAPPER)
-@@ -206,13 +206,13 @@ ifeq ($(call isTargetOs, windows), true)
+@@ -207,13 +207,13 @@ ifeq ($(call isTargetOs, windows), true)
        CXXFLAGS := -DJP_LAUNCHERW, \
        CFLAGS_microsoft := -MT $(JPACKAGE_CFLAGS_windows), \
        CXXFLAGS_microsoft := -MT $(JPACKAGE_CXXFLAGS_windows), \

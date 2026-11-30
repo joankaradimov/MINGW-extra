@@ -16,7 +16,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 11 insertions(+), 2 deletions(-)
 
 diff --git a/make/common/native/Link.gmk b/make/common/native/Link.gmk
-index 910f1d155..f5df90e31 100644
+index 910f1d15523..f5df90e31d9 100644
 --- a/make/common/native/Link.gmk
 +++ b/make/common/native/Link.gmk
 @@ -178,11 +178,20 @@ define CreateDynamicLibraryOrExecutable

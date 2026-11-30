@@ -22,7 +22,7 @@ Upstream: JEP draft 8288293 (https://openjdk.org/jeps/8288293), not merged
  10 files changed, 26 insertions(+), 26 deletions(-)
 
 diff --git a/make/StaticLibsImage.gmk b/make/StaticLibsImage.gmk
-index 6e00a3997..c442a8be7 100644
+index 6e00a39977b..c442a8be74d 100644
 --- a/make/StaticLibsImage.gmk
 +++ b/make/StaticLibsImage.gmk
 @@ -58,9 +58,9 @@ ifneq ($(filter static-libs-image, $(MAKECMDGOALS)), )
@@ -38,7 +38,7 @@ index 6e00a3997..c442a8be7 100644
      $(eval TARGETS += $$(COPY_STATIC_LIBS_$v)) \
      $(eval HOTSPOT_VARIANT_STATIC_LIBS_TARGETS += $$(COPY_STATIC_LIBS_$v)) \
 diff --git a/make/UpdateX11Wrappers.gmk b/make/UpdateX11Wrappers.gmk
-index 3ff2fc148..c07f94a3f 100644
+index 3ff2fc148fb..c07f94a3f43 100644
 --- a/make/UpdateX11Wrappers.gmk
 +++ b/make/UpdateX11Wrappers.gmk
 @@ -83,7 +83,7 @@ $(eval $(call SetupJdkExecutable, BUILD_DATA_GENERATOR, \
@@ -51,7 +51,7 @@ index 3ff2fc148..c07f94a3f 100644
  
  # Run the executable to create the data file.
 diff --git a/make/common/JdkNativeCompilation.gmk b/make/common/JdkNativeCompilation.gmk
-index 321c2ac8a..aba9f5b30 100644
+index 321c2ac8a63..aba9f5b3026 100644
 --- a/make/common/JdkNativeCompilation.gmk
 +++ b/make/common/JdkNativeCompilation.gmk
 @@ -175,13 +175,13 @@ define ResolveLibPath
@@ -97,7 +97,7 @@ index 321c2ac8a..aba9f5b30 100644
          $1_$2_LIBPATH := $$(JVM_OUTPUTDIR)/libgtest
        endif
 diff --git a/make/hotspot/gensrc/GensrcAdlc.gmk b/make/hotspot/gensrc/GensrcAdlc.gmk
-index 8cf914f01..496791cb1 100644
+index 8cf914f0133..496791cb199 100644
 --- a/make/hotspot/gensrc/GensrcAdlc.gmk
 +++ b/make/hotspot/gensrc/GensrcAdlc.gmk
 @@ -84,7 +84,7 @@ ifeq ($(call check-jvm-feature, compiler2), true)
@@ -110,7 +110,7 @@ index 8cf914f01..496791cb1 100644
        DEBUG_SYMBOLS := false, \
        DISABLED_WARNINGS_clang := tautological-compare, \
 diff --git a/make/hotspot/lib/CompileGtest.gmk b/make/hotspot/lib/CompileGtest.gmk
-index 4e70297c5..ee40583bc 100644
+index 4e70297c517..ee40583bc65 100644
 --- a/make/hotspot/lib/CompileGtest.gmk
 +++ b/make/hotspot/lib/CompileGtest.gmk
 @@ -63,7 +63,7 @@ $(eval $(call SetupJdkLibrary, BUILD_GTEST_LIBGTEST, \
@@ -141,7 +141,7 @@ index 4e70297c5..ee40583bc 100644
      CFLAGS := $(JVM_CFLAGS) \
          -I$(GTEST_FRAMEWORK_SRC)/googletest \
 diff --git a/make/hotspot/lib/CompileJvm.gmk b/make/hotspot/lib/CompileJvm.gmk
-index 48bade608..6dd0c5bdc 100644
+index 48bade60849..6dd0c5bdcc5 100644
 --- a/make/hotspot/lib/CompileJvm.gmk
 +++ b/make/hotspot/lib/CompileJvm.gmk
 @@ -243,7 +243,7 @@ $(eval $(call SetupJdkLibrary, BUILD_LIBJVM, \
@@ -163,7 +163,7 @@ index 48bade608..6dd0c5bdc 100644
      $(BUILD_LIBJVM_TARGET_DEPS))
  
 diff --git a/make/ide/vscode/hotspot/indexers/ccls-settings.txt b/make/ide/vscode/hotspot/indexers/ccls-settings.txt
-index fed586e54..a3d4e390e 100644
+index fed586e5488..a3d4e390e5e 100644
 --- a/make/ide/vscode/hotspot/indexers/ccls-settings.txt
 +++ b/make/ide/vscode/hotspot/indexers/ccls-settings.txt
 @@ -12,12 +12,12 @@
@@ -184,7 +184,7 @@ index fed586e54..a3d4e390e 100644
  		],
  
 diff --git a/make/ide/vscode/hotspot/template-workspace.jsonc b/make/ide/vscode/hotspot/template-workspace.jsonc
-index 271b079f5..1aa7cf984 100644
+index 271b079f553..1aa7cf9840d 100644
 --- a/make/ide/vscode/hotspot/template-workspace.jsonc
 +++ b/make/ide/vscode/hotspot/template-workspace.jsonc
 @@ -55,8 +55,8 @@
@@ -199,7 +199,7 @@ index 271b079f5..1aa7cf984 100644
  			"**/*.log": true,
  			".vscode": true,
 diff --git a/src/hotspot/share/runtime/abstract_vm_version.cpp b/src/hotspot/share/runtime/abstract_vm_version.cpp
-index 37c5815f6..2c3fdc421 100644
+index 37c5815f60e..2c3fdc42189 100644
 --- a/src/hotspot/share/runtime/abstract_vm_version.cpp
 +++ b/src/hotspot/share/runtime/abstract_vm_version.cpp
 @@ -129,7 +129,7 @@ const char* Abstract_VM_Version::vm_name() {
@@ -212,7 +212,7 @@ index 37c5815f6..2c3fdc421 100644
  
  static const char vm_vendor_string[sizeof(VENDOR) < VENDOR_PADDING ? VENDOR_PADDING : sizeof(VENDOR)] = VENDOR;
 diff --git a/test/jdk/java/awt/JAWT/Makefile.win b/test/jdk/java/awt/JAWT/Makefile.win
-index 2c627d961..eca553e89 100644
+index 2c627d961f7..eca553e89af 100644
 --- a/test/jdk/java/awt/JAWT/Makefile.win
 +++ b/test/jdk/java/awt/JAWT/Makefile.win
 @@ -20,7 +20,7 @@

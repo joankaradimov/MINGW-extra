@@ -198,7 +198,7 @@ Upstream: JEP draft 8288293 (https://openjdk.org/jeps/8288293), not merged
  rename src/hotspot/os_cpu/windows_aarch64/{safefetch_windows_aarch64.S => safefetch_windows_aarch64.asm} (100%)
 
 diff --git a/make/CreateJmods.gmk b/make/CreateJmods.gmk
-index 32f107b6b..4847696dd 100644
+index 32f107b6bb6..4847696dd0d 100644
 --- a/make/CreateJmods.gmk
 +++ b/make/CreateJmods.gmk
 @@ -59,8 +59,8 @@ $(call FillFindCache, \
@@ -224,7 +224,7 @@ index 32f107b6b..4847696dd 100644
      CMDS_DIR_FILTERED := $(subst modules_cmds,modules_cmds_filtered, $(CMDS_DIR))
      FILES_CMDS := $(filter-out %.pdb, $(call FindFiles, $(CMDS_DIR))) \
 diff --git a/make/Hsdis.gmk b/make/Hsdis.gmk
-index 76695fc8d..86fc6803f 100644
+index 76695fc8dde..86fc6803fc0 100644
 --- a/make/Hsdis.gmk
 +++ b/make/Hsdis.gmk
 @@ -35,7 +35,7 @@ HSDIS_OUTPUT_DIR := $(SUPPORT_OUTPUTDIR)/hsdis
@@ -364,7 +364,7 @@ index 76695fc8d..86fc6803f 100644
      EXTRA_HEADER_DIRS := \
            java.base:include \
 diff --git a/make/StaticLibs.gmk b/make/StaticLibs.gmk
-index ca7459093..806e10d2d 100644
+index ca74590938d..806e10d2d2f 100644
 --- a/make/StaticLibs.gmk
 +++ b/make/StaticLibs.gmk
 @@ -137,7 +137,7 @@ $(eval $(call SetupBuildLauncher, java, \
@@ -377,7 +377,7 @@ index ca7459093..806e10d2d 100644
      OBJECT_DIR := $(STATIC_LAUNCHER_OUTPUT_DIR), \
  ))
 diff --git a/make/ZipSecurity.gmk b/make/ZipSecurity.gmk
-index fa5e41252..181bbddf1 100644
+index fa5e4125290..181bbddf1e4 100644
 --- a/make/ZipSecurity.gmk
 +++ b/make/ZipSecurity.gmk
 @@ -86,14 +86,26 @@ ifeq ($(call isTargetOs, windows), true)
@@ -416,7 +416,7 @@ index fa5e41252..181bbddf1 100644
    TARGETS += $(IMAGES_OUTPUTDIR)/$(JGSS_ZIP_NAME)
  endif
 diff --git a/make/autoconf/build-performance.m4 b/make/autoconf/build-performance.m4
-index dfc9e979d..9ebdc6fd3 100644
+index dfc9e979d2f..9ebdc6fd3bb 100644
 --- a/make/autoconf/build-performance.m4
 +++ b/make/autoconf/build-performance.m4
 @@ -162,7 +162,7 @@ AC_DEFUN([BPERF_SETUP_CCACHE],
@@ -429,7 +429,7 @@ index dfc9e979d..9ebdc6fd3 100644
    AC_MSG_CHECKING([if ccache is available])
    if test "x$TOOLCHAIN_TYPE" != "xgcc" && test "x$TOOLCHAIN_TYPE" != "xclang"; then
 diff --git a/make/autoconf/flags-cflags.m4 b/make/autoconf/flags-cflags.m4
-index 423654cd5..6a4a5830f 100644
+index 423654cd50a..6a4a5830f05 100644
 --- a/make/autoconf/flags-cflags.m4
 +++ b/make/autoconf/flags-cflags.m4
 @@ -82,6 +82,19 @@ AC_DEFUN([FLAGS_SETUP_DEBUG_SYMBOLS],
@@ -630,7 +630,7 @@ index 423654cd5..6a4a5830f 100644
      PICFLAG=""
    fi
 diff --git a/make/autoconf/flags-ldflags.m4 b/make/autoconf/flags-ldflags.m4
-index ff1082873..78cb5c9a0 100644
+index ff10828731e..78cb5c9a0c2 100644
 --- a/make/autoconf/flags-ldflags.m4
 +++ b/make/autoconf/flags-ldflags.m4
 @@ -51,10 +51,14 @@ AC_DEFUN([FLAGS_SETUP_LDFLAGS_HELPER],
@@ -739,7 +739,7 @@ index ff1082873..78cb5c9a0 100644
  
    elif test "x$TOOLCHAIN_TYPE" = xmicrosoft; then
 diff --git a/make/autoconf/flags-other.m4 b/make/autoconf/flags-other.m4
-index 4570f6ede..dd9071efc 100644
+index 4570f6ede78..dd9071efcef 100644
 --- a/make/autoconf/flags-other.m4
 +++ b/make/autoconf/flags-other.m4
 @@ -88,11 +88,12 @@ AC_DEFUN([FLAGS_SETUP_STRIPFLAGS],
@@ -759,7 +759,7 @@ index 4570f6ede..dd9071efc 100644
    AC_SUBST(RCFLAGS)
  ])
 diff --git a/make/autoconf/jdk-options.m4 b/make/autoconf/jdk-options.m4
-index 465e06ab3..db6fe19f6 100644
+index 465e06ab39d..db6fe19f6aa 100644
 --- a/make/autoconf/jdk-options.m4
 +++ b/make/autoconf/jdk-options.m4
 @@ -126,6 +126,18 @@ AC_DEFUN_ONCE([JDKOPT_SETUP_JDK_OPTIONS],
@@ -794,7 +794,7 @@ index 465e06ab3..db6fe19f6 100644
          fi
        ],
 diff --git a/make/autoconf/lib-hsdis.m4 b/make/autoconf/lib-hsdis.m4
-index 928aa021f..5dbae21ce 100644
+index 928aa021f28..5dbae21cebc 100644
 --- a/make/autoconf/lib-hsdis.m4
 +++ b/make/autoconf/lib-hsdis.m4
 @@ -38,7 +38,10 @@ AC_DEFUN([LIB_SETUP_HSDIS_CAPSTONE],
@@ -944,7 +944,7 @@ index 928aa021f..5dbae21ce 100644
          AC_MSG_RESULT([invalid])
          AC_MSG_ERROR([$binutils_system_error])
 diff --git a/make/autoconf/lib-std.m4 b/make/autoconf/lib-std.m4
-index e470cdbe6..f32a78604 100644
+index e470cdbe66f..f32a78604bb 100644
 --- a/make/autoconf/lib-std.m4
 +++ b/make/autoconf/lib-std.m4
 @@ -76,12 +76,48 @@ AC_DEFUN_ONCE([LIB_SETUP_STD_LIBS],
@@ -998,7 +998,7 @@ index e470cdbe6..f32a78604 100644
    fi
  ])
 diff --git a/make/autoconf/libraries.m4 b/make/autoconf/libraries.m4
-index 5daacdc1c..f5bf15be3 100644
+index 5daacdc1ced..f5bf15be398 100644
 --- a/make/autoconf/libraries.m4
 +++ b/make/autoconf/libraries.m4
 @@ -147,9 +147,14 @@ AC_DEFUN_ONCE([LIB_SETUP_LIBRARIES],
@@ -1020,7 +1020,7 @@ index 5daacdc1c..f5bf15be3 100644
    LIB_SETUP_JVM_LIBS(BUILD)
    LIB_SETUP_JVM_LIBS(TARGET)
 diff --git a/make/autoconf/spec.gmk.template b/make/autoconf/spec.gmk.template
-index ecfd5dd0a..0bf91740b 100644
+index ecfd5dd0a92..0bf91740bdc 100644
 --- a/make/autoconf/spec.gmk.template
 +++ b/make/autoconf/spec.gmk.template
 @@ -334,6 +334,9 @@ ENABLE_HEADLESS_ONLY := @ENABLE_HEADLESS_ONLY@
@@ -1069,7 +1069,7 @@ index ecfd5dd0a..0bf91740b 100644
  ASFLAGS_DEBUG_SYMBOLS := @ASFLAGS_DEBUG_SYMBOLS@
  
 diff --git a/make/autoconf/toolchain.m4 b/make/autoconf/toolchain.m4
-index 8a08e86d5..9ac2bc049 100644
+index 8a08e86d53f..9ac2bc04959 100644
 --- a/make/autoconf/toolchain.m4
 +++ b/make/autoconf/toolchain.m4
 @@ -41,7 +41,7 @@ VALID_TOOLCHAINS_all="gcc clang microsoft"
@@ -1187,7 +1187,7 @@ index 8a08e86d5..9ac2bc049 100644
        UTIL_LOOKUP_PROGS(BUILD_NM, nm gcc-nm)
        UTIL_LOOKUP_PROGS(BUILD_AR, ar gcc-ar lib)
 diff --git a/make/autoconf/util_paths.m4 b/make/autoconf/util_paths.m4
-index abe79c40f..3759f2bf2 100644
+index abe79c40fb6..3759f2bf2f2 100644
 --- a/make/autoconf/util_paths.m4
 +++ b/make/autoconf/util_paths.m4
 @@ -197,6 +197,7 @@ AC_DEFUN([UTIL_CHECK_WINENV_EXEC_TYPE],
@@ -1248,7 +1248,7 @@ index abe79c40f..3759f2bf2 100644
  ])
  
 diff --git a/make/common/JdkNativeCompilation.gmk b/make/common/JdkNativeCompilation.gmk
-index 29001e09b..321c2ac8a 100644
+index 29001e09bd0..321c2ac8a63 100644
 --- a/make/common/JdkNativeCompilation.gmk
 +++ b/make/common/JdkNativeCompilation.gmk
 @@ -30,15 +30,20 @@ ifeq ($(INCLUDE), true)
@@ -1336,7 +1336,7 @@ index 29001e09b..321c2ac8a 100644
      endif
    endif
 diff --git a/make/common/NativeCompilation.gmk b/make/common/NativeCompilation.gmk
-index 28e186adf..1b40411bb 100644
+index 28e186adf5f..1b40411bb90 100644
 --- a/make/common/NativeCompilation.gmk
 +++ b/make/common/NativeCompilation.gmk
 @@ -52,7 +52,7 @@ include native/Paths.gmk
@@ -1375,7 +1375,7 @@ index 28e186adf..1b40411bb 100644
      else
        $$(call SetIfEmpty, $1_LD, $$(LD))
 diff --git a/make/common/TestFilesCompilation.gmk b/make/common/TestFilesCompilation.gmk
-index fd1c54eaf..8ea611c61 100644
+index fd1c54eaf48..8ea611c6196 100644
 --- a/make/common/TestFilesCompilation.gmk
 +++ b/make/common/TestFilesCompilation.gmk
 @@ -101,7 +101,7 @@ define SetupTestFilesCompilationBody
@@ -1388,7 +1388,7 @@ index fd1c54eaf..8ea611c61 100644
              java.base:libjava \
              java.base:libjvm, \
 diff --git a/make/common/Utils.gmk b/make/common/Utils.gmk
-index b4bb949d3..6cde5e1e5 100644
+index b4bb949d3ee..6cde5e1e525 100644
 --- a/make/common/Utils.gmk
 +++ b/make/common/Utils.gmk
 @@ -220,9 +220,6 @@ isBuildCpu = \
@@ -1402,7 +1402,7 @@ index b4bb949d3..6cde5e1e5 100644
  #
  # Common utility functions
 diff --git a/make/common/modules/LauncherCommon.gmk b/make/common/modules/LauncherCommon.gmk
-index 8d45142ef..3853efa60 100644
+index 8d45142ef4a..3853efa6000 100644
 --- a/make/common/modules/LauncherCommon.gmk
 +++ b/make/common/modules/LauncherCommon.gmk
 @@ -52,6 +52,28 @@ JAVA_MANIFEST := $(TOPDIR)/src/java.base/windows/native/launcher/java.manifest
@@ -1456,7 +1456,7 @@ index 8d45142ef..3853efa60 100644
        OBJECT_DIR := $$($1_OBJECT_DIR), \
        VERSIONINFO_RESOURCE := $$($1_VERSION_INFO_RESOURCE), \
 diff --git a/make/common/modules/LibCommon.gmk b/make/common/modules/LibCommon.gmk
-index 0320450c9..64086d118 100644
+index 0320450c934..64086d118c7 100644
 --- a/make/common/modules/LibCommon.gmk
 +++ b/make/common/modules/LibCommon.gmk
 @@ -30,6 +30,28 @@ ifeq ($(INCLUDE), true)
@@ -1489,7 +1489,7 @@ index 0320450c9..64086d118 100644
  
  endif # include guard
 diff --git a/make/common/native/CompileFile.gmk b/make/common/native/CompileFile.gmk
-index 10326d306..04e4ec891 100644
+index 10326d3066c..04e4ec89190 100644
 --- a/make/common/native/CompileFile.gmk
 +++ b/make/common/native/CompileFile.gmk
 @@ -56,7 +56,7 @@ endef
@@ -1621,7 +1621,7 @@ index 10326d306..04e4ec891 100644
  endef
  
 diff --git a/make/common/native/DebugSymbols.gmk b/make/common/native/DebugSymbols.gmk
-index 7f21fd8cb..c3560e0ad 100644
+index 7f21fd8cbf3..c3560e0ad37 100644
 --- a/make/common/native/DebugSymbols.gmk
 +++ b/make/common/native/DebugSymbols.gmk
 @@ -50,8 +50,16 @@ define CreateDebugSymbols
@@ -1665,7 +1665,7 @@ index 7f21fd8cb..c3560e0ad 100644
          endif
  
 diff --git a/make/common/native/Flags.gmk b/make/common/native/Flags.gmk
-index 6353b4906..b54da4fcf 100644
+index 6353b490654..b54da4fcf28 100644
 --- a/make/common/native/Flags.gmk
 +++ b/make/common/native/Flags.gmk
 @@ -87,7 +87,7 @@ define SetupCompilerFlags
@@ -1724,7 +1724,7 @@ index 6353b4906..b54da4fcf 100644
        $$($1_LDFLAGS_$(TOOLCHAIN_TYPE)) $$($1_LDFLAGS_$(TOOLCHAIN_TYPE)_$(OPENJDK_TARGET_OS))
    $1_EXTRA_LIBS += $$($1_LIBS_$(OPENJDK_TARGET_OS_TYPE)) $$($1_LIBS_$(OPENJDK_TARGET_OS)) \
 diff --git a/make/common/native/Link.gmk b/make/common/native/Link.gmk
-index 2307b3158..910f1d155 100644
+index 2307b315877..910f1d15523 100644
 --- a/make/common/native/Link.gmk
 +++ b/make/common/native/Link.gmk
 @@ -50,10 +50,10 @@ GetEntitlementsFile = \
@@ -1829,7 +1829,7 @@ index 2307b3158..910f1d155 100644
          endif
          ifneq ($(MACOSX_CODESIGN_MODE), disabled)
 diff --git a/make/common/native/LinkMicrosoft.gmk b/make/common/native/LinkMicrosoft.gmk
-index 0d4212f2a..c8854f750 100644
+index 0d4212f2a4a..c8854f75033 100644
 --- a/make/common/native/LinkMicrosoft.gmk
 +++ b/make/common/native/LinkMicrosoft.gmk
 @@ -103,9 +103,10 @@ define CreateDynamicLibraryOrExecutableMicrosoft
@@ -1846,7 +1846,7 @@ index 0d4212f2a..c8854f750 100644
  	        test "$$$$?" = "1"
 diff --git a/make/data/hotspot-symbols/version-script-clang.txt b/make/data/hotspot-symbols/version-script-clang.txt
 deleted file mode 100644
-index 351d64fdd..000000000
+index 351d64fdd1d..00000000000
 --- a/make/data/hotspot-symbols/version-script-clang.txt
 +++ /dev/null
 @@ -1,8 +0,0 @@
@@ -1860,7 +1860,7 @@ index 351d64fdd..000000000
 -};
 diff --git a/make/data/hotspot-symbols/version-script-gcc.txt b/make/data/hotspot-symbols/version-script-gcc.txt
 deleted file mode 100644
-index 29578bf7c..000000000
+index 29578bf7cb2..00000000000
 --- a/make/data/hotspot-symbols/version-script-gcc.txt
 +++ /dev/null
 @@ -1,11 +0,0 @@
@@ -1876,7 +1876,7 @@ index 29578bf7c..000000000
 -    _init;
 -};
 diff --git a/make/hotspot/gensrc/GensrcAdlc.gmk b/make/hotspot/gensrc/GensrcAdlc.gmk
-index 14117421d..8cf914f01 100644
+index 14117421d1b..8cf914f0133 100644
 --- a/make/hotspot/gensrc/GensrcAdlc.gmk
 +++ b/make/hotspot/gensrc/GensrcAdlc.gmk
 @@ -43,8 +43,10 @@ ifeq ($(call check-jvm-feature, compiler2), true)
@@ -1902,7 +1902,7 @@ index 14117421d..8cf914f01 100644
        EXTRA_FILES := $(TOPDIR)/src/hotspot/share/opto/opcodes.cpp, \
        DEFAULT_CFLAGS := false, \
 diff --git a/make/hotspot/lib/CompileGtest.gmk b/make/hotspot/lib/CompileGtest.gmk
-index 3a5fac345..4e70297c5 100644
+index 3a5fac34597..4e70297c517 100644
 --- a/make/hotspot/lib/CompileGtest.gmk
 +++ b/make/hotspot/lib/CompileGtest.gmk
 @@ -61,7 +61,7 @@ endif
@@ -1944,7 +1944,7 @@ index 3a5fac345..4e70297c5 100644
      SRC := $(TOPDIR)/test/hotspot/gtest, \
      INCLUDE_FILES := gtestLauncher.cpp, \
 diff --git a/make/hotspot/lib/CompileJvm.gmk b/make/hotspot/lib/CompileJvm.gmk
-index 66ba18f27..48bade608 100644
+index 66ba18f2775..48bade60849 100644
 --- a/make/hotspot/lib/CompileJvm.gmk
 +++ b/make/hotspot/lib/CompileJvm.gmk
 @@ -164,11 +164,13 @@ ifeq ($(call isTargetOs, windows), true)
@@ -2113,7 +2113,7 @@ index 66ba18f27..48bade608 100644
    endif
  endif
 diff --git a/make/hotspot/lib/JvmFeatures.gmk b/make/hotspot/lib/JvmFeatures.gmk
-index 9477b0925..5869a198b 100644
+index 9477b0925d2..5869a198b22 100644
 --- a/make/hotspot/lib/JvmFeatures.gmk
 +++ b/make/hotspot/lib/JvmFeatures.gmk
 @@ -169,13 +169,23 @@ ifeq ($(call check-jvm-feature, link-time-opt), true)
@@ -2158,7 +2158,7 @@ index 9477b0925..5869a198b 100644
  
  ################################################################################
 diff --git a/make/hotspot/lib/JvmOverrideFiles.gmk b/make/hotspot/lib/JvmOverrideFiles.gmk
-index 80f358204..934181cb1 100644
+index 80f3582043c..934181cb104 100644
 --- a/make/hotspot/lib/JvmOverrideFiles.gmk
 +++ b/make/hotspot/lib/JvmOverrideFiles.gmk
 @@ -37,10 +37,6 @@ ifeq ($(TOOLCHAIN_TYPE), gcc)
@@ -2173,7 +2173,7 @@ index 80f358204..934181cb1 100644
  
  LIBJVM_FDLIBM_COPY_OPT_FLAG := $(CXX_O_FLAG_NONE)
 diff --git a/make/hotspot/test/GtestImage.gmk b/make/hotspot/test/GtestImage.gmk
-index 524c0b36b..6d56e16ac 100644
+index 524c0b36be8..6d56e16ac12 100644
 --- a/make/hotspot/test/GtestImage.gmk
 +++ b/make/hotspot/test/GtestImage.gmk
 @@ -38,7 +38,7 @@ $(foreach v, $(JVM_VARIANTS), \
@@ -2186,7 +2186,7 @@ index 524c0b36b..6d56e16ac 100644
      $(eval $(call SetupCopyFiles, COPY_GTEST_MSVCR_$v, \
          DEST := $(TEST_IMAGE_DIR)/hotspot/gtest/$v, \
 diff --git a/make/ide/eclipse/CreateWorkspace.gmk b/make/ide/eclipse/CreateWorkspace.gmk
-index 052693dbb..ad332abaa 100644
+index 052693dbb2d..ad332abaa14 100644
 --- a/make/ide/eclipse/CreateWorkspace.gmk
 +++ b/make/ide/eclipse/CreateWorkspace.gmk
 @@ -101,7 +101,7 @@ define SetupEclipseWorkspaceBody
@@ -2199,7 +2199,7 @@ index 052693dbb..ad332abaa 100644
      endif
    endif
 diff --git a/make/modules/java.base/Lib.gmk b/make/modules/java.base/Lib.gmk
-index 41da22f8c..4d305d91d 100644
+index 41da22f8cb2..4d305d91d85 100644
 --- a/make/modules/java.base/Lib.gmk
 +++ b/make/modules/java.base/Lib.gmk
 @@ -45,6 +45,10 @@ $(eval $(call SetupJdkLibrary, BUILD_LIBNET, \
@@ -2259,7 +2259,7 @@ index 41da22f8c..4d305d91d 100644
        CXXFLAGS := -std=c++17, \
        DISABLED_WARNINGS_gcc := unused-variable, \
 diff --git a/make/modules/java.base/lib/CoreLibraries.gmk b/make/modules/java.base/lib/CoreLibraries.gmk
-index 316103be4..f074a6ed9 100644
+index 316103be4cd..f074a6ed933 100644
 --- a/make/modules/java.base/lib/CoreLibraries.gmk
 +++ b/make/modules/java.base/lib/CoreLibraries.gmk
 @@ -61,6 +61,9 @@ $(eval $(call SetupJdkLibrary, BUILD_LIBJAVA, \
@@ -2319,7 +2319,7 @@ index 316103be4..f074a6ed9 100644
  ))
  
 diff --git a/make/modules/java.desktop/Lib.gmk b/make/modules/java.desktop/Lib.gmk
-index 830e0553c..6d5a380a8 100644
+index 830e0553c39..6d5a380a898 100644
 --- a/make/modules/java.desktop/Lib.gmk
 +++ b/make/modules/java.desktop/Lib.gmk
 @@ -35,7 +35,7 @@ $(call FillFindCache, $(wildcard $(TOPDIR)/src/java.desktop/*/native))
@@ -2371,7 +2371,7 @@ diff --git a/make/modules/java.desktop/lib/ClientLibraries.gmk b/make/modules/ja
 similarity index 94%
 rename from make/modules/java.desktop/lib/ClientLibraries.gmk
 rename to make/modules/java.desktop/lib/2dLibraries.gmk
-index 2326505d1..40466ce27 100644
+index 2326505d11c..40466ce2725 100644
 --- a/make/modules/java.desktop/lib/ClientLibraries.gmk
 +++ b/make/modules/java.desktop/lib/2dLibraries.gmk
 @@ -50,6 +50,9 @@ $(eval $(call SetupJdkLibrary, BUILD_LIBMLIB_IMAGE, \
@@ -2471,7 +2471,7 @@ index 2326505d1..40466ce27 100644
  
  TARGETS += $(BUILD_LIBFONTMANAGER)
 diff --git a/make/modules/java.desktop/lib/AwtLibraries.gmk b/make/modules/java.desktop/lib/AwtLibraries.gmk
-index 887dfab01..49a066f6a 100644
+index 887dfab01df..49a066f6ad5 100644
 --- a/make/modules/java.desktop/lib/AwtLibraries.gmk
 +++ b/make/modules/java.desktop/lib/AwtLibraries.gmk
 @@ -93,7 +93,7 @@ ifeq ($(ENABLE_HEADLESS_ONLY), true)
@@ -2591,7 +2591,7 @@ index 887dfab01..49a066f6a 100644
  
  ################################################################################
 diff --git a/make/modules/java.instrument/Lib.gmk b/make/modules/java.instrument/Lib.gmk
-index 4181cdf81..204e93c05 100644
+index 4181cdf81c9..204e93c05c6 100644
 --- a/make/modules/java.instrument/Lib.gmk
 +++ b/make/modules/java.instrument/Lib.gmk
 @@ -47,7 +47,8 @@ $(eval $(call SetupJdkLibrary, BUILD_LIBINSTRUMENT, \
@@ -2605,7 +2605,7 @@ index 4181cdf81..204e93c05 100644
  
  TARGETS += $(BUILD_LIBINSTRUMENT)
 diff --git a/make/modules/java.management/Lib.gmk b/make/modules/java.management/Lib.gmk
-index 89c99266f..67ce52d20 100644
+index 89c99266fcc..67ce52d2085 100644
 --- a/make/modules/java.management/Lib.gmk
 +++ b/make/modules/java.management/Lib.gmk
 @@ -36,7 +36,8 @@ $(eval $(call SetupJdkLibrary, BUILD_LIBMANAGEMENT, \
@@ -2619,7 +2619,7 @@ index 89c99266f..67ce52d20 100644
  
  TARGETS += $(BUILD_LIBMANAGEMENT)
 diff --git a/make/modules/java.prefs/Lib.gmk b/make/modules/java.prefs/Lib.gmk
-index 7590a5431..3b656aae7 100644
+index 7590a5431b1..3b656aae75e 100644
 --- a/make/modules/java.prefs/Lib.gmk
 +++ b/make/modules/java.prefs/Lib.gmk
 @@ -40,11 +40,12 @@ $(eval $(call SetupJdkLibrary, BUILD_LIBPREFS, \
@@ -2637,7 +2637,7 @@ index 7590a5431..3b656aae7 100644
  
  TARGETS += $(BUILD_LIBPREFS)
 diff --git a/make/modules/java.security.jgss/Lib.gmk b/make/modules/java.security.jgss/Lib.gmk
-index 4b05100e6..fba6d0fb3 100644
+index 4b05100e6a6..fba6d0fb3ff 100644
 --- a/make/modules/java.security.jgss/Lib.gmk
 +++ b/make/modules/java.security.jgss/Lib.gmk
 @@ -36,6 +36,8 @@ $(eval $(call SetupJdkLibrary, BUILD_LIBJ2GSS, \
@@ -2679,7 +2679,7 @@ index 4b05100e6..fba6d0fb3 100644
  
      TARGETS += $(BUILD_LIBW2K_LSA_AUTH)
 diff --git a/make/modules/java.smartcardio/Lib.gmk b/make/modules/java.smartcardio/Lib.gmk
-index 8d8a2aef0..5baf1e984 100644
+index 8d8a2aef086..5baf1e984fc 100644
 --- a/make/modules/java.smartcardio/Lib.gmk
 +++ b/make/modules/java.smartcardio/Lib.gmk
 @@ -39,7 +39,8 @@ $(eval $(call SetupJdkLibrary, BUILD_LIBJ2PCSC, \
@@ -2693,7 +2693,7 @@ index 8d8a2aef0..5baf1e984 100644
  
  TARGETS += $(BUILD_LIBJ2PCSC)
 diff --git a/make/modules/jdk.accessibility/Launcher.gmk b/make/modules/jdk.accessibility/Launcher.gmk
-index 04694b10e..d4cc6dc53 100644
+index 04694b10e9e..d4cc6dc5369 100644
 --- a/make/modules/jdk.accessibility/Launcher.gmk
 +++ b/make/modules/jdk.accessibility/Launcher.gmk
 @@ -36,11 +36,16 @@ ifeq ($(call isTargetOs, windows), true)
@@ -2770,7 +2770,7 @@ index 04694b10e..d4cc6dc53 100644
            $(ACCESSIBILITY_SRCDIR)/jaccesswalker/jaccesswalkerWindow.rc, \
    ))
 diff --git a/make/modules/jdk.accessibility/Lib.gmk b/make/modules/jdk.accessibility/Lib.gmk
-index 6a3631bff..54fd98072 100644
+index 6a3631bff67..54fd98072ba 100644
 --- a/make/modules/jdk.accessibility/Lib.gmk
 +++ b/make/modules/jdk.accessibility/Lib.gmk
 @@ -38,19 +38,27 @@ ifeq ($(call isTargetOs, windows), true)
@@ -2831,7 +2831,7 @@ index 6a3631bff..54fd98072 100644
            $(ACCESSIBILITY_SRCDIR)/common/AccessBridgeStatusWindow.rc, \
    ))
 diff --git a/make/modules/jdk.attach/Lib.gmk b/make/modules/jdk.attach/Lib.gmk
-index 78437d761..b933b51fe 100644
+index 78437d761d2..b933b51fe37 100644
 --- a/make/modules/jdk.attach/Lib.gmk
 +++ b/make/modules/jdk.attach/Lib.gmk
 @@ -42,9 +42,11 @@ $(eval $(call SetupJdkLibrary, BUILD_LIBATTACH, \
@@ -2849,7 +2849,7 @@ index 78437d761..b933b51fe 100644
  
  TARGETS += $(BUILD_LIBATTACH)
 diff --git a/make/modules/jdk.crypto.cryptoki/Lib.gmk b/make/modules/jdk.crypto.cryptoki/Lib.gmk
-index 29d1422cd..043bc6c1d 100644
+index 29d1422cd78..043bc6c1d11 100644
 --- a/make/modules/jdk.crypto.cryptoki/Lib.gmk
 +++ b/make/modules/jdk.crypto.cryptoki/Lib.gmk
 @@ -38,6 +38,8 @@ $(eval $(call SetupJdkLibrary, BUILD_LIBJ2PKCS11, \
@@ -2862,7 +2862,7 @@ index 29d1422cd..043bc6c1d 100644
  ))
  
 diff --git a/make/modules/jdk.crypto.mscapi/Lib.gmk b/make/modules/jdk.crypto.mscapi/Lib.gmk
-index 9c78621ec..b46f1a2af 100644
+index 9c78621ec0c..b46f1a2afd5 100644
 --- a/make/modules/jdk.crypto.mscapi/Lib.gmk
 +++ b/make/modules/jdk.crypto.mscapi/Lib.gmk
 @@ -34,10 +34,13 @@ ifeq ($(call isTargetOs, windows), true)
@@ -2881,7 +2881,7 @@ index 9c78621ec..b46f1a2af 100644
  
    TARGETS += $(BUILD_LIBSUNMSCAPI)
 diff --git a/make/modules/jdk.hotspot.agent/Lib.gmk b/make/modules/jdk.hotspot.agent/Lib.gmk
-index da02e0dab..f7ceb785d 100644
+index da02e0dab39..f7ceb785d2c 100644
 --- a/make/modules/jdk.hotspot.agent/Lib.gmk
 +++ b/make/modules/jdk.hotspot.agent/Lib.gmk
 @@ -36,7 +36,7 @@ ifeq ($(call isTargetOs, macosx), true)
@@ -2943,7 +2943,7 @@ index da02e0dab..f7ceb785d 100644
  
  TARGETS += $(BUILD_LIBSAPROC)
 diff --git a/make/modules/jdk.jdi/Lib.gmk b/make/modules/jdk.jdi/Lib.gmk
-index b59a3ab8e..021896cf9 100644
+index b59a3ab8ea4..021896cf9f2 100644
 --- a/make/modules/jdk.jdi/Lib.gmk
 +++ b/make/modules/jdk.jdi/Lib.gmk
 @@ -35,6 +35,8 @@ ifeq ($(call isTargetOs, windows), true)
@@ -2956,7 +2956,7 @@ index b59a3ab8e..021896cf9 100644
            jdk.jdwp.agent:include \
            jdk.jdwp.agent:libjdwp/export, \
 diff --git a/make/modules/jdk.jdwp.agent/Lib.gmk b/make/modules/jdk.jdwp.agent/Lib.gmk
-index ce58e145f..996cacb63 100644
+index ce58e145f59..996cacb63c5 100644
 --- a/make/modules/jdk.jdwp.agent/Lib.gmk
 +++ b/make/modules/jdk.jdwp.agent/Lib.gmk
 @@ -39,7 +39,8 @@ $(eval $(call SetupJdkLibrary, BUILD_LIBDT_SOCKET, \
@@ -2970,7 +2970,7 @@ index ce58e145f..996cacb63 100644
  
  # Include socket transport with JDWP agent to allow for remote debugging
 diff --git a/make/modules/jdk.jpackage/Lib.gmk b/make/modules/jdk.jpackage/Lib.gmk
-index 86b11bdaf..ab22b636f 100644
+index cee8309c679..c4821d7bcee 100644
 --- a/make/modules/jdk.jpackage/Lib.gmk
 +++ b/make/modules/jdk.jpackage/Lib.gmk
 @@ -31,23 +31,27 @@ JPACKAGE_OUTPUT_DIR := \
@@ -3011,8 +3011,8 @@ index 86b11bdaf..ab22b636f 100644
      OPTIMIZATION := SIZE, \
 +    DISABLED_WARNINGS_gcc_windows_MsiDb.cpp := sign-compare, \
 +    DISABLED_WARNINGS_gcc_windows_Guid.cpp := missing-field-initializers, \
+     DISABLED_WARNINGS_clang_ExecCommand.c := format-nonliteral, \
      DISABLED_WARNINGS_clang_JvmLauncherLib.c := format-nonliteral, \
-     DISABLED_WARNINGS_clang_LinuxPackage.c := format-nonliteral, \
      DISABLED_WARNINGS_clang_Log.cpp := unused-const-variable, \
 @@ -62,11 +68,14 @@ $(eval $(call SetupJdkExecutable, BUILD_JPACKAGEAPPLAUNCHER, \
      CXXFLAGS_FILTER_OUT := -MD, \
@@ -3037,8 +3037,8 @@ index 86b11bdaf..ab22b636f 100644
 +      LANG := C++, \
        OPTIMIZATION := SIZE, \
        DISABLED_WARNINGS_gcc_Log.cpp := unused-const-variable, \
-       DISABLED_WARNINGS_clang_JvmLauncherLib.c := format-nonliteral, \
-@@ -109,12 +118,16 @@ ifeq ($(call isTargetOs, windows), true)
+       DISABLED_WARNINGS_clang_ExecCommand.c := format-nonliteral, \
+@@ -110,12 +119,16 @@ ifeq ($(call isTargetOs, windows), true)
  
    $(eval $(call SetupJdkLibrary, BUILD_LIBJPACKAGE, \
        NAME := jpackage, \
@@ -3057,7 +3057,7 @@ index 86b11bdaf..ab22b636f 100644
    ))
  
    TARGETS += $(BUILD_LIBJPACKAGE)
-@@ -127,15 +140,20 @@ ifeq ($(call isTargetOs, windows), true)
+@@ -128,15 +141,20 @@ ifeq ($(call isTargetOs, windows), true)
    # Output library in resources dir, and symbols in the object dir
    $(eval $(call SetupJdkLibrary, BUILD_LIBMSICA, \
        NAME := msica, \
@@ -3080,7 +3080,7 @@ index 86b11bdaf..ab22b636f 100644
    ))
  
    TARGETS += $(BUILD_LIBMSICA)
-@@ -147,13 +165,20 @@ ifeq ($(call isTargetOs, windows), true)
+@@ -148,13 +166,20 @@ ifeq ($(call isTargetOs, windows), true)
    # Build exe installer wrapper for msi installer
    $(eval $(call SetupJdkExecutable, BUILD_MSIWRAPPER, \
        NAME := msiwrapper, \
@@ -3103,7 +3103,7 @@ index 86b11bdaf..ab22b636f 100644
    ))
  
    TARGETS += $(BUILD_MSIWRAPPER)
-@@ -165,6 +190,7 @@ ifeq ($(call isTargetOs, windows), true)
+@@ -166,6 +191,7 @@ ifeq ($(call isTargetOs, windows), true)
    # Build non-console version of launcher
    $(eval $(call SetupJdkExecutable, BUILD_JPACKAGEAPPLAUNCHERW, \
        NAME := jpackageapplauncherw, \
@@ -3111,7 +3111,7 @@ index 86b11bdaf..ab22b636f 100644
        OUTPUT_DIR := $(JPACKAGE_OUTPUT_DIR), \
        SYMBOLS_DIR := \
            $(SUPPORT_OUTPUTDIR)/native/$(MODULE)/jpackageapplauncherw, \
-@@ -172,14 +198,21 @@ ifeq ($(call isTargetOs, windows), true)
+@@ -173,14 +199,21 @@ ifeq ($(call isTargetOs, windows), true)
        SRC := applauncher, \
        EXTRA_SRC := common, \
        OPTIMIZATION := LOW, \
@@ -3137,7 +3137,7 @@ index 86b11bdaf..ab22b636f 100644
        MANIFEST_VERSION := $(VERSION_NUMBER_FOUR_POSITIONS) \
    ))
 diff --git a/make/modules/jdk.management.agent/Lib.gmk b/make/modules/jdk.management.agent/Lib.gmk
-index 17dd163f6..f197b46c1 100644
+index 17dd163f63c..f197b46c1af 100644
 --- a/make/modules/jdk.management.agent/Lib.gmk
 +++ b/make/modules/jdk.management.agent/Lib.gmk
 @@ -35,7 +35,7 @@ $(eval $(call SetupJdkLibrary, BUILD_LIBMANAGEMENT_AGENT, \
@@ -3150,7 +3150,7 @@ index 17dd163f6..f197b46c1 100644
  
  TARGETS += $(BUILD_LIBMANAGEMENT_AGENT)
 diff --git a/make/modules/jdk.management/Lib.gmk b/make/modules/jdk.management/Lib.gmk
-index 8991414b4..d7db1da3f 100644
+index 8991414b44e..d7db1da3fdd 100644
 --- a/make/modules/jdk.management/Lib.gmk
 +++ b/make/modules/jdk.management/Lib.gmk
 @@ -43,11 +43,14 @@ $(eval $(call SetupJdkLibrary, BUILD_LIBMANAGEMENT_EXT, \
@@ -3170,7 +3170,7 @@ index 8991414b4..d7db1da3f 100644
  
  TARGETS += $(BUILD_LIBMANAGEMENT_EXT)
 diff --git a/make/modules/jdk.net/Lib.gmk b/make/modules/jdk.net/Lib.gmk
-index 00d243a7f..e7f8e3601 100644
+index 00d243a7f53..e7f8e360152 100644
 --- a/make/modules/jdk.net/Lib.gmk
 +++ b/make/modules/jdk.net/Lib.gmk
 @@ -36,7 +36,8 @@ $(eval $(call SetupJdkLibrary, BUILD_LIBEXTNET, \
@@ -3184,7 +3184,7 @@ index 00d243a7f..e7f8e3601 100644
  
  TARGETS += $(BUILD_LIBEXTNET)
 diff --git a/make/modules/jdk.security.auth/Lib.gmk b/make/modules/jdk.security.auth/Lib.gmk
-index 96d609f08..89bc1db3d 100644
+index 96d609f08d6..89bc1db3d72 100644
 --- a/make/modules/jdk.security.auth/Lib.gmk
 +++ b/make/modules/jdk.security.auth/Lib.gmk
 @@ -36,7 +36,8 @@ ifeq ($(call isTargetOs, windows), true)
@@ -3198,7 +3198,7 @@ index 96d609f08..89bc1db3d 100644
  
    TARGETS += $(BUILD_LIBJAAS)
 diff --git a/make/test/JtregNativeHotspot.gmk b/make/test/JtregNativeHotspot.gmk
-index 207f82241..e775184c3 100644
+index 207f82241aa..e775184c3f9 100644
 --- a/make/test/JtregNativeHotspot.gmk
 +++ b/make/test/JtregNativeHotspot.gmk
 @@ -79,7 +79,11 @@ ifneq ($(call isTargetOs, linux)+$(call isTargetCpu, aarch64), true+true)
@@ -3215,7 +3215,7 @@ index 207f82241..e775184c3 100644
  
    HOTSPOT_JTREG_EXCLUDE += exesigtest.c libterminatedThread.c libTestJNI.c \
 diff --git a/make/test/JtregNativeJdk.gmk b/make/test/JtregNativeJdk.gmk
-index 6774e708f..e3d07c668 100644
+index 6774e708f99..e3d07c66887 100644
 --- a/make/test/JtregNativeJdk.gmk
 +++ b/make/test/JtregNativeJdk.gmk
 @@ -66,9 +66,19 @@ ifeq ($(call isTargetOs, windows), true)
@@ -3242,7 +3242,7 @@ index 6774e708f..e3d07c668 100644
    BUILD_JDK_JTREG_LIBRARIES_LDFLAGS_libNativeThread := -pthread
  
 diff --git a/src/hotspot/cpu/aarch64/register_aarch64.hpp b/src/hotspot/cpu/aarch64/register_aarch64.hpp
-index d1e0632c8..71743fdc2 100644
+index d1e0632c80b..71743fdc286 100644
 --- a/src/hotspot/cpu/aarch64/register_aarch64.hpp
 +++ b/src/hotspot/cpu/aarch64/register_aarch64.hpp
 @@ -75,7 +75,7 @@ class Register {
@@ -3273,7 +3273,7 @@ index d1e0632c8..71743fdc2 100644
  inline constexpr const PRegister::PRegisterImpl* PRegister::PRegisterImpl::first() {
    return all_PRegisterImpls + 1;
 diff --git a/src/hotspot/cpu/riscv/register_riscv.hpp b/src/hotspot/cpu/riscv/register_riscv.hpp
-index 7c9139392..d7c81d030 100644
+index 7c9139392fd..d7c81d030ba 100644
 --- a/src/hotspot/cpu/riscv/register_riscv.hpp
 +++ b/src/hotspot/cpu/riscv/register_riscv.hpp
 @@ -108,7 +108,7 @@ class Register {
@@ -3304,7 +3304,7 @@ index 7c9139392..d7c81d030 100644
  inline constexpr const VectorRegister::VectorRegisterImpl* VectorRegister::VectorRegisterImpl::first() {
    return all_VectorRegisterImpls + 1;
 diff --git a/src/hotspot/cpu/x86/register_x86.hpp b/src/hotspot/cpu/x86/register_x86.hpp
-index 5e0326b9a..1cb49afba 100644
+index 5e0326b9aad..1cb49afbae9 100644
 --- a/src/hotspot/cpu/x86/register_x86.hpp
 +++ b/src/hotspot/cpu/x86/register_x86.hpp
 @@ -31,6 +31,11 @@
@@ -3356,7 +3356,7 @@ index 5e0326b9a..1cb49afba 100644
  inline constexpr const KRegister::KRegisterImpl* KRegister::KRegisterImpl::first() {
    return all_KRegisterImpls + 1;
 diff --git a/src/hotspot/os/posix/os_posix.cpp b/src/hotspot/os/posix/os_posix.cpp
-index 1eee76b46..19c26dd01 100644
+index 1eee76b4667..19c26dd0190 100644
 --- a/src/hotspot/os/posix/os_posix.cpp
 +++ b/src/hotspot/os/posix/os_posix.cpp
 @@ -996,9 +996,9 @@ void os::naked_yield() {
@@ -3372,7 +3372,7 @@ index 1eee76b46..19c26dd01 100644
  
  void os::naked_short_nanosleep(jlong ns) {
 diff --git a/src/hotspot/os/windows/decoder_windows.cpp b/src/hotspot/os/windows/decoder_windows.cpp
-index 9bcab878e..92e1f39e3 100644
+index 9bcab878e87..92e1f39e36f 100644
 --- a/src/hotspot/os/windows/decoder_windows.cpp
 +++ b/src/hotspot/os/windows/decoder_windows.cpp
 @@ -23,15 +23,422 @@
@@ -3817,7 +3817,7 @@ index 9bcab878e..92e1f39e3 100644
  
  void Decoder::print_state_on(outputStream* st) {
 diff --git a/src/hotspot/os/windows/memMapPrinter_windows.cpp b/src/hotspot/os/windows/memMapPrinter_windows.cpp
-index 9388d20ab..67678e317 100644
+index 9388d20ab56..67678e317ff 100644
 --- a/src/hotspot/os/windows/memMapPrinter_windows.cpp
 +++ b/src/hotspot/os/windows/memMapPrinter_windows.cpp
 @@ -175,7 +175,7 @@ class MappingInfoPrinter {
@@ -3830,7 +3830,7 @@ index 9388d20ab..67678e317 100644
      if (_session.print_nmt_info_for_region(mem_info.BaseAddress, static_cast<const char*>(mem_info.BaseAddress) + mem_info.RegionSize)) {
        st->print(" ");
 diff --git a/src/hotspot/os/windows/osThread_windows.hpp b/src/hotspot/os/windows/osThread_windows.hpp
-index 76fb8cf83..aab24d97f 100644
+index 76fb8cf83f5..aab24d97f4c 100644
 --- a/src/hotspot/os/windows/osThread_windows.hpp
 +++ b/src/hotspot/os/windows/osThread_windows.hpp
 @@ -31,7 +31,7 @@
@@ -3843,7 +3843,7 @@ index 76fb8cf83..aab24d97f 100644
  
    thread_id_t _thread_id;
 diff --git a/src/hotspot/os/windows/os_windows.cpp b/src/hotspot/os/windows/os_windows.cpp
-index 7567dffce..5fe8d79f0 100644
+index 7567dffce13..5fe8d79f0e5 100644
 --- a/src/hotspot/os/windows/os_windows.cpp
 +++ b/src/hotspot/os/windows/os_windows.cpp
 @@ -56,6 +56,7 @@
@@ -3976,7 +3976,7 @@ index 7567dffce..5fe8d79f0 100644
  
    // Should not reach here
 diff --git a/src/hotspot/os/windows/safefetch_windows.hpp b/src/hotspot/os/windows/safefetch_windows.hpp
-index 93e36d66d..64afa6188 100644
+index 93e36d66d07..64afa6188a4 100644
 --- a/src/hotspot/os/windows/safefetch_windows.hpp
 +++ b/src/hotspot/os/windows/safefetch_windows.hpp
 @@ -31,23 +31,22 @@
@@ -4010,7 +4010,7 @@ index 93e36d66d..64afa6188 100644
  }
  
 diff --git a/src/hotspot/os/windows/sharedRuntimeRem.cpp b/src/hotspot/os/windows/sharedRuntimeRem.cpp
-index fbcf68a59..a69b2f378 100644
+index fbcf68a5940..a69b2f3785c 100644
 --- a/src/hotspot/os/windows/sharedRuntimeRem.cpp
 +++ b/src/hotspot/os/windows/sharedRuntimeRem.cpp
 @@ -24,20 +24,23 @@
@@ -4050,7 +4050,7 @@ index fbcf68a59..a69b2f378 100644
 +
 +#endif
 diff --git a/src/hotspot/os/windows/threadCrashProtection_windows.cpp b/src/hotspot/os/windows/threadCrashProtection_windows.cpp
-index 07248c074..4a64229ac 100644
+index 07248c07426..4a64229ac75 100644
 --- a/src/hotspot/os/windows/threadCrashProtection_windows.cpp
 +++ b/src/hotspot/os/windows/threadCrashProtection_windows.cpp
 @@ -41,10 +41,10 @@ ThreadCrashProtection::ThreadCrashProtection() {
@@ -4071,7 +4071,7 @@ similarity index 100%
 rename from src/hotspot/os_cpu/windows_aarch64/safefetch_windows_aarch64.S
 rename to src/hotspot/os_cpu/windows_aarch64/safefetch_windows_aarch64.asm
 diff --git a/src/hotspot/os_cpu/windows_x86/atomicAccess_windows_x86.hpp b/src/hotspot/os_cpu/windows_x86/atomicAccess_windows_x86.hpp
-index 252411f62..593acf2af 100644
+index 252411f62bc..593acf2af52 100644
 --- a/src/hotspot/os_cpu/windows_x86/atomicAccess_windows_x86.hpp
 +++ b/src/hotspot/os_cpu/windows_x86/atomicAccess_windows_x86.hpp
 @@ -28,17 +28,6 @@
@@ -4093,7 +4093,7 @@ index 252411f62..593acf2af 100644
  struct AtomicAccess::PlatformAdd {
    template<typename D, typename I>
 diff --git a/src/hotspot/os_cpu/windows_x86/orderAccess_windows_x86.hpp b/src/hotspot/os_cpu/windows_x86/orderAccess_windows_x86.hpp
-index a1f1aa769..111a1ec6a 100644
+index a1f1aa76912..111a1ec6ae9 100644
 --- a/src/hotspot/os_cpu/windows_x86/orderAccess_windows_x86.hpp
 +++ b/src/hotspot/os_cpu/windows_x86/orderAccess_windows_x86.hpp
 @@ -52,8 +52,11 @@ inline void OrderAccess::fence() {
@@ -4110,7 +4110,7 @@ index a1f1aa769..111a1ec6a 100644
  //_serialize() intrinsic is supported starting from VS2019-16.7.2
    if (VM_Version::supports_serialize()) {
 diff --git a/src/hotspot/os_cpu/windows_x86/os_windows_x86.cpp b/src/hotspot/os_cpu/windows_x86/os_windows_x86.cpp
-index e3291d3a6..8e934bc48 100644
+index e3291d3a6ca..8e934bc486e 100644
 --- a/src/hotspot/os_cpu/windows_x86/os_windows_x86.cpp
 +++ b/src/hotspot/os_cpu/windows_x86/os_windows_x86.cpp
 @@ -67,9 +67,9 @@ extern LONG WINAPI topLevelExceptionFilter(_EXCEPTION_POINTERS* );
@@ -4173,7 +4173,7 @@ index e3291d3a6..8e934bc48 100644
  
  juint os::cpu_microcode_revision() {
 diff --git a/src/hotspot/os_cpu/windows_x86/os_windows_x86.inline.hpp b/src/hotspot/os_cpu/windows_x86/os_windows_x86.inline.hpp
-index 0cc457609..d76bc14be 100644
+index 0cc457609cc..d76bc14bec2 100644
 --- a/src/hotspot/os_cpu/windows_x86/os_windows_x86.inline.hpp
 +++ b/src/hotspot/os_cpu/windows_x86/os_windows_x86.inline.hpp
 @@ -28,11 +28,13 @@
@@ -4191,7 +4191,7 @@ index 0cc457609..d76bc14be 100644
  inline jlong os::rdtsc() {
    // 32 bit: 64 bit result in edx:eax
 diff --git a/src/hotspot/share/asm/register.hpp b/src/hotspot/share/asm/register.hpp
-index 95c7c7922..95e86ab18 100644
+index 95c7c7922cf..95e86ab1809 100644
 --- a/src/hotspot/share/asm/register.hpp
 +++ b/src/hotspot/share/asm/register.hpp
 @@ -55,7 +55,7 @@ class AbstractRegisterImpl {
@@ -4213,7 +4213,7 @@ index 95c7c7922..95e86ab18 100644
  #define INTERNAL_VISIBILITY
  #endif
 diff --git a/src/hotspot/share/code/vmreg.hpp b/src/hotspot/share/code/vmreg.hpp
-index ae4e477b8..5533bc9f3 100644
+index ae4e477b8cd..5533bc9f38a 100644
 --- a/src/hotspot/share/code/vmreg.hpp
 +++ b/src/hotspot/share/code/vmreg.hpp
 @@ -156,7 +156,7 @@ friend class OptoReg;
@@ -4226,7 +4226,7 @@ index ae4e477b8..5533bc9f3 100644
  
  //---------------------------VMRegPair-------------------------------------------
 diff --git a/src/hotspot/share/cppstdlib/new.hpp b/src/hotspot/share/cppstdlib/new.hpp
-index ea9d6c88c..88caaa092 100644
+index ea9d6c88c87..88caaa092ee 100644
 --- a/src/hotspot/share/cppstdlib/new.hpp
 +++ b/src/hotspot/share/cppstdlib/new.hpp
 @@ -25,8 +25,6 @@
@@ -4311,7 +4311,7 @@ index ea9d6c88c..88caaa092 100644
  // This doesn't provide complete coverage. Some global allocation and
  // deallocation functions are implicitly declared in all translation units,
 diff --git a/src/hotspot/share/jfr/utilities/jfrBigEndian.hpp b/src/hotspot/share/jfr/utilities/jfrBigEndian.hpp
-index da19080d3..93610fd60 100644
+index da19080d371..93610fd60df 100644
 --- a/src/hotspot/share/jfr/utilities/jfrBigEndian.hpp
 +++ b/src/hotspot/share/jfr/utilities/jfrBigEndian.hpp
 @@ -106,7 +106,9 @@ inline bool JfrBigEndian::platform_supports_unaligned_reads(void) {
@@ -4326,7 +4326,7 @@ index da19080d3..93610fd60 100644
  #endif
  }
 diff --git a/src/hotspot/share/nmt/mallocSiteTable.cpp b/src/hotspot/share/nmt/mallocSiteTable.cpp
-index d0b4bbe37..4d3e24cd4 100644
+index d0b4bbe379f..4d3e24cd43e 100644
 --- a/src/hotspot/share/nmt/mallocSiteTable.cpp
 +++ b/src/hotspot/share/nmt/mallocSiteTable.cpp
 @@ -236,7 +236,7 @@ void MallocSiteTable::print_tuning_statistics(outputStream* st) {
@@ -4339,7 +4339,7 @@ index d0b4bbe37..4d3e24cd4 100644
  
    st->print_cr("Malloc allocation site table:");
 diff --git a/src/hotspot/share/oops/accessBackend.cpp b/src/hotspot/share/oops/accessBackend.cpp
-index 3b64bbb61..d112152f8 100644
+index 3b64bbb61f2..d112152f8b4 100644
 --- a/src/hotspot/share/oops/accessBackend.cpp
 +++ b/src/hotspot/share/oops/accessBackend.cpp
 @@ -31,12 +31,6 @@
@@ -4477,7 +4477,7 @@ index 3b64bbb61..d112152f8 100644
      Copy::conjoint_memory_atomic(src, dst, length);
    }
 diff --git a/src/hotspot/share/prims/jni.cpp b/src/hotspot/share/prims/jni.cpp
-index 483b1e4e5..650a76d01 100644
+index 483b1e4e570..650a76d0132 100644
 --- a/src/hotspot/share/prims/jni.cpp
 +++ b/src/hotspot/share/prims/jni.cpp
 @@ -3708,11 +3708,11 @@ _JNI_IMPORT_OR_EXPORT_ jint JNICALL JNI_CreateJavaVM(JavaVM **vm, void **penv, v
@@ -4509,7 +4509,7 @@ index 483b1e4e5..650a76d01 100644
    }
  #endif
 diff --git a/src/hotspot/share/runtime/os.cpp b/src/hotspot/share/runtime/os.cpp
-index f9e3a513a..ee95427f7 100644
+index f9e3a513a78..ee95427f75e 100644
 --- a/src/hotspot/share/runtime/os.cpp
 +++ b/src/hotspot/share/runtime/os.cpp
 @@ -179,7 +179,7 @@ char* os::iso8601_time(jlong milliseconds_since_19700101, char* buffer, size_t b
@@ -4532,7 +4532,7 @@ index f9e3a513a..ee95427f7 100644
    // Load up sp, fp, sender sp and sender fp, check for reasonable values.
    // Check usp first, because if that's bad the other accessors may fault
 diff --git a/src/hotspot/share/runtime/safefetch_static.hpp b/src/hotspot/share/runtime/safefetch_static.hpp
-index 72b8db18e..4e036413e 100644
+index 72b8db18e93..4e036413ee0 100644
 --- a/src/hotspot/share/runtime/safefetch_static.hpp
 +++ b/src/hotspot/share/runtime/safefetch_static.hpp
 @@ -28,12 +28,12 @@
@@ -4552,7 +4552,7 @@ index 72b8db18e..4e036413e 100644
  }
  #endif // _LP64
 diff --git a/src/hotspot/share/runtime/sharedRuntime.cpp b/src/hotspot/share/runtime/sharedRuntime.cpp
-index b799063d5..6e4e3f4cd 100644
+index db9b1760254..19a5b131710 100644
 --- a/src/hotspot/share/runtime/sharedRuntime.cpp
 +++ b/src/hotspot/share/runtime/sharedRuntime.cpp
 @@ -342,18 +342,23 @@ JRT_LEAF(jlong, SharedRuntime::lrem(jlong y, jlong x))
@@ -4624,7 +4624,7 @@ index b799063d5..6e4e3f4cd 100644
  JRT_LEAF(jfloat, SharedRuntime::i2f(jint x))
    return (jfloat)x;
 diff --git a/src/hotspot/share/runtime/sharedRuntime.hpp b/src/hotspot/share/runtime/sharedRuntime.hpp
-index a026a4b7d..b3b4b892c 100644
+index a026a4b7d69..b3b4b892ce5 100644
 --- a/src/hotspot/share/runtime/sharedRuntime.hpp
 +++ b/src/hotspot/share/runtime/sharedRuntime.hpp
 @@ -128,9 +128,14 @@ class SharedRuntime: AllStatic {
@@ -4646,7 +4646,7 @@ index a026a4b7d..b3b4b892c 100644
  
  #ifdef __SOFTFP__
 diff --git a/src/hotspot/share/utilities/compilerWarnings_gcc.hpp b/src/hotspot/share/utilities/compilerWarnings_gcc.hpp
-index c10650598..754d007f5 100644
+index c10650598cd..754d007f573 100644
 --- a/src/hotspot/share/utilities/compilerWarnings_gcc.hpp
 +++ b/src/hotspot/share/utilities/compilerWarnings_gcc.hpp
 @@ -28,10 +28,10 @@
@@ -4663,7 +4663,7 @@ index c10650598..754d007f5 100644
  
  #define PRAGMA_DISABLE_GCC_WARNING(optstring) _Pragma(STR(GCC diagnostic ignored optstring))
 diff --git a/src/hotspot/share/utilities/globalDefinitions_gcc.hpp b/src/hotspot/share/utilities/globalDefinitions_gcc.hpp
-index 302a62de6..1caffb75e 100644
+index 302a62de6c1..1caffb75ecc 100644
 --- a/src/hotspot/share/utilities/globalDefinitions_gcc.hpp
 +++ b/src/hotspot/share/utilities/globalDefinitions_gcc.hpp
 @@ -33,7 +33,6 @@
@@ -4713,7 +4713,7 @@ index 302a62de6..1caffb75e 100644
 +
  #endif // SHARE_UTILITIES_GLOBALDEFINITIONS_GCC_HPP
 diff --git a/src/hotspot/share/utilities/globalDefinitions_visCPP.hpp b/src/hotspot/share/utilities/globalDefinitions_visCPP.hpp
-index f106d325c..9e066f795 100644
+index f106d325c68..9e066f79525 100644
 --- a/src/hotspot/share/utilities/globalDefinitions_visCPP.hpp
 +++ b/src/hotspot/share/utilities/globalDefinitions_visCPP.hpp
 @@ -106,4 +106,7 @@ inline int g_isfinite(jdouble f)                 { return _finite(f); }
@@ -4725,7 +4725,7 @@ index f106d325c..9e066f795 100644
 +
  #endif // SHARE_UTILITIES_GLOBALDEFINITIONS_VISCPP_HPP
 diff --git a/src/java.base/share/native/launcher/main.c b/src/java.base/share/native/launcher/main.c
-index 6fa2a29dc..fa577d093 100644
+index 6fa2a29dc7b..fa577d093cd 100644
 --- a/src/java.base/share/native/launcher/main.c
 +++ b/src/java.base/share/native/launcher/main.c
 @@ -91,17 +91,15 @@ static void check_relauncher_argument(char* arg) {
@@ -4763,7 +4763,7 @@ index 6fa2a29dc..fa577d093 100644
          }
      }
 diff --git a/src/java.base/windows/native/libjli/java_md.c b/src/java.base/windows/native/libjli/java_md.c
-index bf1cb0c0d..114c24745 100644
+index bf1cb0c0db5..114c2474583 100644
 --- a/src/java.base/windows/native/libjli/java_md.c
 +++ b/src/java.base/windows/native/libjli/java_md.c
 @@ -701,9 +701,11 @@ CallJavaMainInNewThread(jlong stack_size, void* args) {
@@ -4780,7 +4780,7 @@ index bf1cb0c0d..114c24745 100644
          rslt = JavaMain(args);
      }
 diff --git a/src/java.base/windows/native/libnio/ch/DatagramDispatcher.c b/src/java.base/windows/native/libnio/ch/DatagramDispatcher.c
-index 8d3a14ffd..b64c35d03 100644
+index 8d3a14ffd91..b64c35d03b4 100644
 --- a/src/java.base/windows/native/libnio/ch/DatagramDispatcher.c
 +++ b/src/java.base/windows/native/libnio/ch/DatagramDispatcher.c
 @@ -23,8 +23,8 @@
@@ -4794,7 +4794,7 @@ index 8d3a14ffd..b64c35d03 100644
  
  #include "jni.h"
 diff --git a/src/java.base/windows/native/libnio/ch/IOUtil.c b/src/java.base/windows/native/libnio/ch/IOUtil.c
-index a6b81b7af..2173f3737 100644
+index a6b81b7afec..2173f37374d 100644
 --- a/src/java.base/windows/native/libnio/ch/IOUtil.c
 +++ b/src/java.base/windows/native/libnio/ch/IOUtil.c
 @@ -23,8 +23,8 @@
@@ -4808,7 +4808,7 @@ index a6b81b7af..2173f3737 100644
  #include "jni.h"
  #include "jni_util.h"
 diff --git a/src/java.base/windows/native/libnio/ch/Net.c b/src/java.base/windows/native/libnio/ch/Net.c
-index adfd67b50..6c07ca8fc 100644
+index adfd67b5017..6c07ca8fce4 100644
 --- a/src/java.base/windows/native/libnio/ch/Net.c
 +++ b/src/java.base/windows/native/libnio/ch/Net.c
 @@ -23,8 +23,8 @@
@@ -4822,7 +4822,7 @@ index adfd67b50..6c07ca8fc 100644
  #include "jni.h"
  #include "jni_util.h"
 diff --git a/src/java.base/windows/native/libnio/ch/SocketDispatcher.c b/src/java.base/windows/native/libnio/ch/SocketDispatcher.c
-index ff74a0abf..1b4646ac8 100644
+index ff74a0abf10..1b4646ac8ae 100644
 --- a/src/java.base/windows/native/libnio/ch/SocketDispatcher.c
 +++ b/src/java.base/windows/native/libnio/ch/SocketDispatcher.c
 @@ -23,8 +23,8 @@
@@ -4836,7 +4836,7 @@ index ff74a0abf..1b4646ac8 100644
  #include "jni.h"
  #include "jni_util.h"
 diff --git a/src/java.base/windows/native/libnio/ch/UnixDomainSockets.c b/src/java.base/windows/native/libnio/ch/UnixDomainSockets.c
-index e29d8e28e..35211b318 100644
+index e29d8e28efc..35211b31892 100644
 --- a/src/java.base/windows/native/libnio/ch/UnixDomainSockets.c
 +++ b/src/java.base/windows/native/libnio/ch/UnixDomainSockets.c
 @@ -23,8 +23,8 @@
@@ -4850,7 +4850,7 @@ index e29d8e28e..35211b318 100644
  #include "jni.h"
  #include "jni_util.h"
 diff --git a/src/java.base/windows/native/libnio/ch/WindowsAsynchronousServerSocketChannelImpl.c b/src/java.base/windows/native/libnio/ch/WindowsAsynchronousServerSocketChannelImpl.c
-index 2c6de95ac..a804da296 100644
+index 2c6de95ac65..a804da2965a 100644
 --- a/src/java.base/windows/native/libnio/ch/WindowsAsynchronousServerSocketChannelImpl.c
 +++ b/src/java.base/windows/native/libnio/ch/WindowsAsynchronousServerSocketChannelImpl.c
 @@ -23,8 +23,8 @@
@@ -4864,7 +4864,7 @@ index 2c6de95ac..a804da296 100644
  #include "jni.h"
  #include "jni_util.h"
 diff --git a/src/java.base/windows/native/libnio/ch/WindowsAsynchronousSocketChannelImpl.c b/src/java.base/windows/native/libnio/ch/WindowsAsynchronousSocketChannelImpl.c
-index b325c34c9..106fbbcbe 100644
+index b325c34c9d8..106fbbcbe1d 100644
 --- a/src/java.base/windows/native/libnio/ch/WindowsAsynchronousSocketChannelImpl.c
 +++ b/src/java.base/windows/native/libnio/ch/WindowsAsynchronousSocketChannelImpl.c
 @@ -23,8 +23,8 @@
@@ -4878,7 +4878,7 @@ index b325c34c9..106fbbcbe 100644
  
  #include "jni.h"
 diff --git a/src/java.base/windows/native/libnio/fs/WindowsNativeDispatcher.c b/src/java.base/windows/native/libnio/fs/WindowsNativeDispatcher.c
-index 07452cbef..698265e96 100644
+index 07452cbef0a..698265e9634 100644
 --- a/src/java.base/windows/native/libnio/fs/WindowsNativeDispatcher.c
 +++ b/src/java.base/windows/native/libnio/fs/WindowsNativeDispatcher.c
 @@ -413,8 +413,9 @@ Java_sun_nio_fs_WindowsNativeDispatcher_FindNextFile0(JNIEnv* env, jclass this,
@@ -4894,7 +4894,7 @@ index 07452cbef..698265e96 100644
      }
  }
 diff --git a/src/java.desktop/share/native/common/awt/medialib/mlib_sys.c b/src/java.desktop/share/native/common/awt/medialib/mlib_sys.c
-index 856361eb6..674ab0089 100644
+index 856361eb65b..674ab00891e 100644
 --- a/src/java.desktop/share/native/common/awt/medialib/mlib_sys.c
 +++ b/src/java.desktop/share/native/common/awt/medialib/mlib_sys.c
 @@ -70,7 +70,7 @@ __typeof__ ( __mlib_sincosf) mlib_sincosf
@@ -4916,7 +4916,7 @@ index 856361eb6..674ab0089 100644
  }
  
 diff --git a/src/java.desktop/share/native/common/java2d/opengl/OGLContext.c b/src/java.desktop/share/native/common/java2d/opengl/OGLContext.c
-index f78d3e09f..6c1f246e6 100644
+index f78d3e09f72..6c1f246e6e7 100644
 --- a/src/java.desktop/share/native/common/java2d/opengl/OGLContext.c
 +++ b/src/java.desktop/share/native/common/java2d/opengl/OGLContext.c
 @@ -54,7 +54,7 @@ extern OGLContext *OGLSD_MakeOGLContextCurrent(JNIEnv *env,
@@ -4929,7 +4929,7 @@ index f78d3e09f..6c1f246e6 100644
      { GL_ZERO,                GL_ZERO                }, /* 1 - RULE_Clear   */
      { GL_ONE,                 GL_ZERO                }, /* 2 - RULE_Src     */
 diff --git a/src/java.desktop/share/native/libjsound/MidiInDevice.c b/src/java.desktop/share/native/libjsound/MidiInDevice.c
-index fb27602f3..9e160ac80 100644
+index fb27602f399..9e160ac80fd 100644
 --- a/src/java.desktop/share/native/libjsound/MidiInDevice.c
 +++ b/src/java.desktop/share/native/libjsound/MidiInDevice.c
 @@ -137,7 +137,7 @@ Java_com_sun_media_sound_MidiInDevice_nGetTimeStamp(JNIEnv* e, jobject thisObj,
@@ -4942,7 +4942,7 @@ index fb27602f3..9e160ac80 100644
      }
      return ret;
 diff --git a/src/java.desktop/share/native/libjsound/MidiOutDevice.c b/src/java.desktop/share/native/libjsound/MidiOutDevice.c
-index 2f351bb17..5735cc4ed 100644
+index 2f351bb1720..5735cc4ed16 100644
 --- a/src/java.desktop/share/native/libjsound/MidiOutDevice.c
 +++ b/src/java.desktop/share/native/libjsound/MidiOutDevice.c
 @@ -94,7 +94,7 @@ Java_com_sun_media_sound_MidiOutDevice_nGetTimeStamp(JNIEnv* e, jobject thisObj,
@@ -4955,7 +4955,7 @@ index 2f351bb17..5735cc4ed 100644
      }
      return ret;
 diff --git a/src/java.desktop/share/native/libmlib_image/mlib_types.h b/src/java.desktop/share/native/libmlib_image/mlib_types.h
-index 40950871b..ce0e19cec 100644
+index 40950871b86..ce0e19cec26 100644
 --- a/src/java.desktop/share/native/libmlib_image/mlib_types.h
 +++ b/src/java.desktop/share/native/libmlib_image/mlib_types.h
 @@ -62,7 +62,7 @@ typedef double             mlib_d64;
@@ -4968,7 +4968,7 @@ index 40950871b..ce0e19cec 100644
  typedef long               mlib_s64;
  typedef unsigned long      mlib_u64;
 diff --git a/src/java.desktop/windows/native/libawt/java2d/d3d/D3DContext.cpp b/src/java.desktop/windows/native/libawt/java2d/d3d/D3DContext.cpp
-index a91cb58f8..5b277ce77 100644
+index a91cb58f875..5b277ce7790 100644
 --- a/src/java.desktop/windows/native/libawt/java2d/d3d/D3DContext.cpp
 +++ b/src/java.desktop/windows/native/libawt/java2d/d3d/D3DContext.cpp
 @@ -47,7 +47,7 @@ typedef struct {
@@ -4981,7 +4981,7 @@ index a91cb58f8..5b277ce77 100644
      { D3DBLEND_ZERO,         D3DBLEND_ZERO        }, /* 1 - RULE_Clear   */
      { D3DBLEND_ONE,          D3DBLEND_ZERO        }, /* 2 - RULE_Src     */
 diff --git a/src/java.desktop/windows/native/libawt/java2d/d3d/D3DVertexCacher.cpp b/src/java.desktop/windows/native/libawt/java2d/d3d/D3DVertexCacher.cpp
-index 300ffd73b..b19877217 100644
+index 300ffd73bed..b198772179f 100644
 --- a/src/java.desktop/windows/native/libawt/java2d/d3d/D3DVertexCacher.cpp
 +++ b/src/java.desktop/windows/native/libawt/java2d/d3d/D3DVertexCacher.cpp
 @@ -29,6 +29,13 @@
@@ -4999,7 +4999,7 @@ index 300ffd73b..b19877217 100644
  
  #define ADD_VERTEX_XYC(X, Y, VCOLOR) \
 diff --git a/src/java.desktop/windows/native/libawt/windows/ThemeReader.cpp b/src/java.desktop/windows/native/libawt/windows/ThemeReader.cpp
-index ec5a1b4c5..1233cfb15 100644
+index ec5a1b4c54e..1233cfb150b 100644
 --- a/src/java.desktop/windows/native/libawt/windows/ThemeReader.cpp
 +++ b/src/java.desktop/windows/native/libawt/windows/ThemeReader.cpp
 @@ -764,7 +764,7 @@ JNIEXPORT jobject JNICALL Java_sun_awt_windows_ThemeReader_getPosition
@@ -5021,7 +5021,7 @@ index ec5a1b4c5..1233cfb15 100644
          boundingRect.left = 0;
          boundingRect.top = 0;
 diff --git a/src/java.desktop/windows/native/libawt/windows/WPrinterJob.cpp b/src/java.desktop/windows/native/libawt/windows/WPrinterJob.cpp
-index 245a47499..644c9301e 100644
+index 245a4749950..644c9301ef3 100644
 --- a/src/java.desktop/windows/native/libawt/windows/WPrinterJob.cpp
 +++ b/src/java.desktop/windows/native/libawt/windows/WPrinterJob.cpp
 @@ -688,7 +688,7 @@ static BOOL IsDCPostscript( HDC hDC )
@@ -5034,7 +5034,7 @@ index 245a47499..644c9301e 100644
  
      // The word "postscript" was not found and it didn't support
 diff --git a/src/java.desktop/windows/native/libawt/windows/alloc.h b/src/java.desktop/windows/native/libawt/windows/alloc.h
-index a5796df40..96c08d4c0 100644
+index a5796df40b1..96c08d4c0c9 100644
 --- a/src/java.desktop/windows/native/libawt/windows/alloc.h
 +++ b/src/java.desktop/windows/native/libawt/windows/alloc.h
 @@ -28,13 +28,6 @@
@@ -5052,7 +5052,7 @@ index a5796df40..96c08d4c0 100644
  #include "sizecalc.h"
  
 diff --git a/src/java.desktop/windows/native/libawt/windows/awt_Canvas.cpp b/src/java.desktop/windows/native/libawt/windows/awt_Canvas.cpp
-index ad2653ebd..b4cb8d708 100644
+index ad2653ebd6f..b4cb8d7081d 100644
 --- a/src/java.desktop/windows/native/libawt/windows/awt_Canvas.cpp
 +++ b/src/java.desktop/windows/native/libawt/windows/awt_Canvas.cpp
 @@ -202,9 +202,8 @@ MsgRouting AwtCanvas::HandleEvent(MSG *msg, BOOL synthetic)
@@ -5068,7 +5068,7 @@ index ad2653ebd..b4cb8d708 100644
      SetEraseBackgroundStruct *sebs = static_cast<SetEraseBackgroundStruct *>(param);
      jobject canvas = sebs->canvas;
 diff --git a/src/java.desktop/windows/native/libawt/windows/awt_Choice.cpp b/src/java.desktop/windows/native/libawt/windows/awt_Choice.cpp
-index 125065c92..e4654a167 100644
+index 125065c92fe..e4654a1674e 100644
 --- a/src/java.desktop/windows/native/libawt/windows/awt_Choice.cpp
 +++ b/src/java.desktop/windows/native/libawt/windows/awt_Choice.cpp
 @@ -38,6 +38,13 @@
@@ -5095,7 +5095,7 @@ index 125065c92..e4654a167 100644
          }
          sm_isMouseMoveInList = FALSE;
 diff --git a/src/java.desktop/windows/native/libawt/windows/awt_Component.cpp b/src/java.desktop/windows/native/libawt/windows/awt_Component.cpp
-index eca8290a1..65722a65d 100644
+index eca8290a1aa..65722a65d66 100644
 --- a/src/java.desktop/windows/native/libawt/windows/awt_Component.cpp
 +++ b/src/java.desktop/windows/native/libawt/windows/awt_Component.cpp
 @@ -74,6 +74,8 @@
@@ -5164,7 +5164,7 @@ index eca8290a1..65722a65d 100644
          }
          if (!fVisibleValid) {
 diff --git a/src/java.desktop/windows/native/libawt/windows/awt_Component.h b/src/java.desktop/windows/native/libawt/windows/awt_Component.h
-index 1246f6cb0..effd83c38 100644
+index 1246f6cb06e..effd83c3880 100644
 --- a/src/java.desktop/windows/native/libawt/windows/awt_Component.h
 +++ b/src/java.desktop/windows/native/libawt/windows/awt_Component.h
 @@ -43,7 +43,7 @@
@@ -5177,7 +5177,7 @@ index 1246f6cb0..effd83c38 100644
  const UINT IGNORE_KEY = (UINT)-1;
  const UINT MAX_ACP_STR_LEN = 7; // ANSI CP identifiers are no longer than this
 diff --git a/src/java.desktop/windows/native/libawt/windows/awt_DataTransferer.cpp b/src/java.desktop/windows/native/libawt/windows/awt_DataTransferer.cpp
-index 828199a31..214850fbf 100644
+index 828199a318d..214850fbf23 100644
 --- a/src/java.desktop/windows/native/libawt/windows/awt_DataTransferer.cpp
 +++ b/src/java.desktop/windows/native/libawt/windows/awt_DataTransferer.cpp
 @@ -33,6 +33,13 @@
@@ -5195,7 +5195,7 @@ index 828199a31..214850fbf 100644
  #define WIN_TO_JAVA_PIXEL(r, g, b) (0xFF000000 | (r) << 16 | (g) << 8  | (b) << 0)
  
 diff --git a/src/java.desktop/windows/native/libawt/windows/awt_Debug.cpp b/src/java.desktop/windows/native/libawt/windows/awt_Debug.cpp
-index b6e8b2c2e..0e7ffc111 100644
+index b6e8b2c2e0e..0e7ffc111fd 100644
 --- a/src/java.desktop/windows/native/libawt/windows/awt_Debug.cpp
 +++ b/src/java.desktop/windows/native/libawt/windows/awt_Debug.cpp
 @@ -64,7 +64,11 @@ void operator delete[](void *ptr, const char*, int) {
@@ -5212,7 +5212,7 @@ index b6e8b2c2e..0e7ffc111 100644
  }
  
 diff --git a/src/java.desktop/windows/native/libawt/windows/awt_DesktopProperties.cpp b/src/java.desktop/windows/native/libawt/windows/awt_DesktopProperties.cpp
-index 502433a13..db7b7ee50 100644
+index 502433a13aa..db7b7ee503f 100644
 --- a/src/java.desktop/windows/native/libawt/windows/awt_DesktopProperties.cpp
 +++ b/src/java.desktop/windows/native/libawt/windows/awt_DesktopProperties.cpp
 @@ -37,6 +37,13 @@
@@ -5230,7 +5230,7 @@ index 502433a13..db7b7ee50 100644
  jfieldID AwtDesktopProperties::pDataID = 0;
  jmethodID AwtDesktopProperties::setBooleanPropertyID = 0;
 diff --git a/src/java.desktop/windows/native/libawt/windows/awt_DnDDS.cpp b/src/java.desktop/windows/native/libawt/windows/awt_DnDDS.cpp
-index a329f5b84..6246252d4 100644
+index a329f5b84b3..6246252d488 100644
 --- a/src/java.desktop/windows/native/libawt/windows/awt_DnDDS.cpp
 +++ b/src/java.desktop/windows/native/libawt/windows/awt_DnDDS.cpp
 @@ -23,22 +23,14 @@
@@ -5259,7 +5259,7 @@ index a329f5b84..6246252d4 100644
  
  // These files must be included before awt.h, since the latter redefines malloc
 diff --git a/src/java.desktop/windows/native/libawt/windows/awt_DnDDT.cpp b/src/java.desktop/windows/native/libawt/windows/awt_DnDDT.cpp
-index 55d1ecad7..c755aa43e 100644
+index 55d1ecad70f..c755aa43e66 100644
 --- a/src/java.desktop/windows/native/libawt/windows/awt_DnDDT.cpp
 +++ b/src/java.desktop/windows/native/libawt/windows/awt_DnDDT.cpp
 @@ -38,6 +38,9 @@
@@ -5291,7 +5291,7 @@ index 55d1ecad7..c755aa43e 100644
      OLE_CATCH_BAD_ALLOC
      ::GlobalUnlock(pmedium->hGlobal);
 diff --git a/src/java.desktop/windows/native/libawt/windows/awt_FileDialog.cpp b/src/java.desktop/windows/native/libawt/windows/awt_FileDialog.cpp
-index e8128372c..9443bf020 100644
+index e8128372ceb..9443bf0200b 100644
 --- a/src/java.desktop/windows/native/libawt/windows/awt_FileDialog.cpp
 +++ b/src/java.desktop/windows/native/libawt/windows/awt_FileDialog.cpp
 @@ -475,7 +475,7 @@ UINT AwtFileDialog::GetBufferLength(LPTSTR buffer, UINT limit)
@@ -5304,7 +5304,7 @@ index e8128372c..9443bf020 100644
          index++;
      }
 diff --git a/src/java.desktop/windows/native/libawt/windows/awt_Font.cpp b/src/java.desktop/windows/native/libawt/windows/awt_Font.cpp
-index fac9a0222..7f3fe4c96 100644
+index fac9a022209..7f3fe4c96e1 100644
 --- a/src/java.desktop/windows/native/libawt/windows/awt_Font.cpp
 +++ b/src/java.desktop/windows/native/libawt/windows/awt_Font.cpp
 @@ -40,6 +40,13 @@
@@ -5322,7 +5322,7 @@ index fac9a0222..7f3fe4c96 100644
   */
  
 diff --git a/src/java.desktop/windows/native/libawt/windows/awt_Frame.cpp b/src/java.desktop/windows/native/libawt/windows/awt_Frame.cpp
-index 19a38bcaa..487f4d616 100644
+index 19a38bcaa2d..487f4d61673 100644
 --- a/src/java.desktop/windows/native/libawt/windows/awt_Frame.cpp
 +++ b/src/java.desktop/windows/native/libawt/windows/awt_Frame.cpp
 @@ -1650,7 +1650,7 @@ void AwtFrame::_NotifyModalBlocked(void *param)
@@ -5335,7 +5335,7 @@ index 19a38bcaa..487f4d616 100644
                      if (blockedThread == NULL) {
                          blockedThread = new BlockedThreadStruct;
 diff --git a/src/java.desktop/windows/native/libawt/windows/awt_MenuItem.cpp b/src/java.desktop/windows/native/libawt/windows/awt_MenuItem.cpp
-index ace140593..7fdf43b26 100644
+index ace140593f6..7fdf43b269e 100644
 --- a/src/java.desktop/windows/native/libawt/windows/awt_MenuItem.cpp
 +++ b/src/java.desktop/windows/native/libawt/windows/awt_MenuItem.cpp
 @@ -41,6 +41,13 @@
@@ -5353,7 +5353,7 @@ index ace140593..7fdf43b26 100644
   */
  
 diff --git a/src/java.desktop/windows/native/libawt/windows/awt_PrintControl.cpp b/src/java.desktop/windows/native/libawt/windows/awt_PrintControl.cpp
-index e391f3e4b..4814ae156 100644
+index e391f3e4bdd..4814ae156b8 100644
 --- a/src/java.desktop/windows/native/libawt/windows/awt_PrintControl.cpp
 +++ b/src/java.desktop/windows/native/libawt/windows/awt_PrintControl.cpp
 @@ -31,6 +31,18 @@
@@ -5376,7 +5376,7 @@ index e391f3e4b..4814ae156 100644
  static const int DEFAULT_RES = 72;
  static const double TENTHS_MM_TO_POINTS = 3.527777778;
 diff --git a/src/java.desktop/windows/native/libawt/windows/awt_PrintJob.cpp b/src/java.desktop/windows/native/libawt/windows/awt_PrintJob.cpp
-index b18fa5a7e..42a956e89 100644
+index b18fa5a7e2c..42a956e89c9 100644
 --- a/src/java.desktop/windows/native/libawt/windows/awt_PrintJob.cpp
 +++ b/src/java.desktop/windows/native/libawt/windows/awt_PrintJob.cpp
 @@ -539,12 +539,9 @@ Java_sun_awt_windows_WPageDialogPeer__1show(JNIEnv *env, jobject peer)
@@ -5413,7 +5413,7 @@ index b18fa5a7e..42a956e89 100644
      assert(srcX >= 0);
      assert(srcY >= 0);
 diff --git a/src/java.desktop/windows/native/libawt/windows/awt_Toolkit.cpp b/src/java.desktop/windows/native/libawt/windows/awt_Toolkit.cpp
-index a94c96c58..9e8c12eb2 100644
+index a94c96c58c5..9e8c12eb29f 100644
 --- a/src/java.desktop/windows/native/libawt/windows/awt_Toolkit.cpp
 +++ b/src/java.desktop/windows/native/libawt/windows/awt_Toolkit.cpp
 @@ -682,7 +682,7 @@ BOOL AwtToolkit::Initialize() {
@@ -5458,7 +5458,7 @@ index a94c96c58..9e8c12eb2 100644
                AwtObject *o = (AwtObject *) JNI_GET_PDATA(self);
                env->DeleteGlobalRef(self);
 diff --git a/src/java.desktop/windows/native/libawt/windows/awt_new.cpp b/src/java.desktop/windows/native/libawt/windows/awt_new.cpp
-index 3dff2e02c..4766e8111 100644
+index 3dff2e02c7f..4766e8111ab 100644
 --- a/src/java.desktop/windows/native/libawt/windows/awt_new.cpp
 +++ b/src/java.desktop/windows/native/libawt/windows/awt_new.cpp
 @@ -23,8 +23,8 @@
@@ -5489,7 +5489,7 @@ index 3dff2e02c..4766e8111 100644
  
  // Called when malloc or operator new runs out of memory. We try to
 diff --git a/src/java.desktop/windows/native/libawt/windows/awt_new.h b/src/java.desktop/windows/native/libawt/windows/awt_new.h
-index 26dcb4029..3be482d48 100644
+index 26dcb4029d8..3be482d485b 100644
 --- a/src/java.desktop/windows/native/libawt/windows/awt_new.h
 +++ b/src/java.desktop/windows/native/libawt/windows/awt_new.h
 @@ -33,14 +33,16 @@
@@ -5513,7 +5513,7 @@ index 26dcb4029..3be482d48 100644
  };
  
 diff --git a/src/java.desktop/windows/native/libawt/windows/stdhdrs.h b/src/java.desktop/windows/native/libawt/windows/stdhdrs.h
-index 593b3d8a0..4056ad6c3 100644
+index 593b3d8a0e8..4056ad6c34e 100644
 --- a/src/java.desktop/windows/native/libawt/windows/stdhdrs.h
 +++ b/src/java.desktop/windows/native/libawt/windows/stdhdrs.h
 @@ -37,10 +37,8 @@
@@ -5530,7 +5530,7 @@ index 593b3d8a0..4056ad6c3 100644
  extern "C" {
  
 diff --git a/src/java.desktop/windows/native/libjsound/PLATFORM_API_WinOS_MidiIn.cpp b/src/java.desktop/windows/native/libjsound/PLATFORM_API_WinOS_MidiIn.cpp
-index 2ea03b4c3..8fba4c727 100644
+index 2ea03b4c369..8fba4c727d5 100644
 --- a/src/java.desktop/windows/native/libjsound/PLATFORM_API_WinOS_MidiIn.cpp
 +++ b/src/java.desktop/windows/native/libjsound/PLATFORM_API_WinOS_MidiIn.cpp
 @@ -47,8 +47,6 @@ extern "C" {
@@ -5565,7 +5565,7 @@ index 2ea03b4c3..8fba4c727 100644
              MIDI_QueueAddShort(handle->queue,
                                 // queue stores packedMsg in big endian
 diff --git a/src/java.desktop/windows/native/libsplashscreen/splashscreen_config.h b/src/java.desktop/windows/native/libsplashscreen/splashscreen_config.h
-index df8ea8579..4412c8b68 100644
+index df8ea8579ec..4412c8b68b1 100644
 --- a/src/java.desktop/windows/native/libsplashscreen/splashscreen_config.h
 +++ b/src/java.desktop/windows/native/libsplashscreen/splashscreen_config.h
 @@ -53,6 +53,6 @@ typedef RECT RECT_T;
@@ -5577,7 +5577,7 @@ index df8ea8579..4412c8b68 100644
  
  #endif
 diff --git a/src/java.desktop/windows/native/libsplashscreen/splashscreen_sys.c b/src/java.desktop/windows/native/libsplashscreen/splashscreen_sys.c
-index 2f700c00d..68491af91 100644
+index 2f700c00daf..68491af9141 100644
 --- a/src/java.desktop/windows/native/libsplashscreen/splashscreen_sys.c
 +++ b/src/java.desktop/windows/native/libsplashscreen/splashscreen_sys.c
 @@ -144,8 +144,9 @@ SplashPaint(Splash * splash, HDC hdc)
@@ -5593,7 +5593,7 @@ index 2f700c00d..68491af91 100644
          return;
      }
 diff --git a/src/java.prefs/windows/native/libprefs/WindowsPreferences.c b/src/java.prefs/windows/native/libprefs/WindowsPreferences.c
-index 939a24651..48d32987b 100644
+index 939a24651af..48d32987b9f 100644
 --- a/src/java.prefs/windows/native/libprefs/WindowsPreferences.c
 +++ b/src/java.prefs/windows/native/libprefs/WindowsPreferences.c
 @@ -187,10 +187,10 @@ Java_java_util_prefs_WindowsPreferences_WindowsRegDeleteValue(JNIEnv* env,
@@ -5630,7 +5630,7 @@ index 939a24651..48d32987b 100644
      if (buffer == NULL) {
          JNU_ThrowOutOfMemoryError(env, "native memory allocation failed");
 diff --git a/src/java.security.jgss/windows/native/libw2k_lsa_auth/NativeCreds.c b/src/java.security.jgss/windows/native/libw2k_lsa_auth/NativeCreds.c
-index fe71f3346..d9c5a7b99 100644
+index fe71f334617..d9c5a7b992b 100644
 --- a/src/java.security.jgss/windows/native/libw2k_lsa_auth/NativeCreds.c
 +++ b/src/java.security.jgss/windows/native/libw2k_lsa_auth/NativeCreds.c
 @@ -413,7 +413,7 @@ JNIEXPORT jobject JNICALL Java_sun_security_krb5_Credentials_acquireDefaultNativ
@@ -5652,7 +5652,7 @@ index fe71f3346..d9c5a7b99 100644
                              &SubStatus
                              );
 diff --git a/src/jdk.accessibility/windows/native/bridge/AccessBridgeCalls.c b/src/jdk.accessibility/windows/native/bridge/AccessBridgeCalls.c
-index 105f342af..2f9d1812a 100644
+index 105f342afdb..2f9d1812aa3 100644
 --- a/src/jdk.accessibility/windows/native/bridge/AccessBridgeCalls.c
 +++ b/src/jdk.accessibility/windows/native/bridge/AccessBridgeCalls.c
 @@ -230,6 +230,7 @@ extern "C" {
@@ -5664,7 +5664,7 @@ index 105f342af..2f9d1812a 100644
      }
  
 diff --git a/src/jdk.accessibility/windows/native/jabswitch/jabswitch.cpp b/src/jdk.accessibility/windows/native/jabswitch/jabswitch.cpp
-index fdd7ff524..967175935 100644
+index fdd7ff524da..9671759353b 100644
 --- a/src/jdk.accessibility/windows/native/jabswitch/jabswitch.cpp
 +++ b/src/jdk.accessibility/windows/native/jabswitch/jabswitch.cpp
 @@ -323,7 +323,7 @@ void printVersion() {
@@ -5704,7 +5704,7 @@ index fdd7ff524..967175935 100644
          if (err == ERROR_MORE_DATA) {
              if (dataLength > 0 && dataLength < MAX_ALLOC) {
 diff --git a/src/jdk.accessibility/windows/native/jaccessinspector/jaccessinspector.cpp b/src/jdk.accessibility/windows/native/jaccessinspector/jaccessinspector.cpp
-index 38e093eda..160311121 100644
+index 38e093eda09..16031112127 100644
 --- a/src/jdk.accessibility/windows/native/jaccessinspector/jaccessinspector.cpp
 +++ b/src/jdk.accessibility/windows/native/jaccessinspector/jaccessinspector.cpp
 @@ -99,14 +99,14 @@ FILE *logfile = NULL;
@@ -5743,7 +5743,7 @@ index 38e093eda..160311121 100644
  }
  
 diff --git a/src/jdk.accessibility/windows/native/jaccesswalker/jaccesswalker.cpp b/src/jdk.accessibility/windows/native/jaccesswalker/jaccesswalker.cpp
-index 797e6fc47..bc0b67acc 100644
+index 797e6fc4762..bc0b67acced 100644
 --- a/src/jdk.accessibility/windows/native/jaccesswalker/jaccesswalker.cpp
 +++ b/src/jdk.accessibility/windows/native/jaccesswalker/jaccesswalker.cpp
 @@ -44,21 +44,20 @@ AccessibleNode *thePopupNode;
@@ -5845,7 +5845,7 @@ index 797e6fc47..bc0b67acc 100644
  }
  
 diff --git a/src/jdk.accessibility/windows/native/libjavaaccessbridge/AccessBridgeATInstance.cpp b/src/jdk.accessibility/windows/native/libjavaaccessbridge/AccessBridgeATInstance.cpp
-index 64dd32f72..46ae930f3 100644
+index 64dd32f7261..46ae930f3ef 100644
 --- a/src/jdk.accessibility/windows/native/libjavaaccessbridge/AccessBridgeATInstance.cpp
 +++ b/src/jdk.accessibility/windows/native/libjavaaccessbridge/AccessBridgeATInstance.cpp
 @@ -144,10 +144,10 @@ typedef struct EVENT_STRUCT
@@ -5890,7 +5890,7 @@ index 64dd32f72..46ae930f3 100644
          }
      PostThreadMessage(JavaBridgeThreadId,WM_USER,(WPARAM)event_struct,0);
 diff --git a/src/jdk.accessibility/windows/native/libjavaaccessbridge/AccessBridgeJavaEntryPoints.cpp b/src/jdk.accessibility/windows/native/libjavaaccessbridge/AccessBridgeJavaEntryPoints.cpp
-index 8610617f7..3cc3f56e3 100644
+index 8610617f7eb..3cc3f56e311 100644
 --- a/src/jdk.accessibility/windows/native/libjavaaccessbridge/AccessBridgeJavaEntryPoints.cpp
 +++ b/src/jdk.accessibility/windows/native/libjavaaccessbridge/AccessBridgeJavaEntryPoints.cpp
 @@ -84,15 +84,15 @@ AccessBridgeJavaEntryPoints::~AccessBridgeJavaEntryPoints() {
@@ -6002,7 +6002,7 @@ index 8610617f7..3cc3f56e3 100644
 \ No newline at end of file
 +}
 diff --git a/src/jdk.accessibility/windows/native/libjavaaccessbridge/JavaAccessBridge.cpp b/src/jdk.accessibility/windows/native/libjavaaccessbridge/JavaAccessBridge.cpp
-index 6bb0f3600..6d1e00923 100644
+index 6bb0f3600d9..6d1e00923a8 100644
 --- a/src/jdk.accessibility/windows/native/libjavaaccessbridge/JavaAccessBridge.cpp
 +++ b/src/jdk.accessibility/windows/native/libjavaaccessbridge/JavaAccessBridge.cpp
 @@ -128,7 +128,7 @@ extern "C" {
@@ -6249,7 +6249,7 @@ index 6bb0f3600..6d1e00923 100644
          // Free the drawing surface info
          ds->FreeDrawingSurfaceInfo(dsi);
 diff --git a/src/jdk.accessibility/windows/native/libwindowsaccessbridge/AccessBridgeEventHandler.cpp b/src/jdk.accessibility/windows/native/libwindowsaccessbridge/AccessBridgeEventHandler.cpp
-index 907f2ad8a..b3aa7325e 100644
+index 907f2ad8a74..b3aa7325e22 100644
 --- a/src/jdk.accessibility/windows/native/libwindowsaccessbridge/AccessBridgeEventHandler.cpp
 +++ b/src/jdk.accessibility/windows/native/libwindowsaccessbridge/AccessBridgeEventHandler.cpp
 @@ -163,7 +163,7 @@ AccessBridgeEventHandler::firePropertyChange(long vmID,
@@ -6331,7 +6331,7 @@ index 907f2ad8a..b3aa7325e 100644
  
  #define FIRE_AC_PROPERTY_CHANGE(method, FPprototype, eventFP) \
 diff --git a/src/jdk.accessibility/windows/native/libwindowsaccessbridge/AccessBridgeJavaVMInstance.cpp b/src/jdk.accessibility/windows/native/libwindowsaccessbridge/AccessBridgeJavaVMInstance.cpp
-index b34231af8..20157908a 100644
+index b34231af83c..20157908a93 100644
 --- a/src/jdk.accessibility/windows/native/libwindowsaccessbridge/AccessBridgeJavaVMInstance.cpp
 +++ b/src/jdk.accessibility/windows/native/libwindowsaccessbridge/AccessBridgeJavaVMInstance.cpp
 @@ -131,7 +131,7 @@ AccessBridgeJavaVMInstance::initiateIPC() {
@@ -6371,7 +6371,7 @@ index b34231af8..20157908a 100644
                  DEBUG_CODE(AppendToCallInfo(outputBuf));
              DEBUG_CODE(})
 diff --git a/src/jdk.accessibility/windows/native/libwindowsaccessbridge/AccessBridgeWindowsEntryPoints.cpp b/src/jdk.accessibility/windows/native/libwindowsaccessbridge/AccessBridgeWindowsEntryPoints.cpp
-index 22004433b..cb0def9eb 100644
+index 22004433b07..cb0def9eb44 100644
 --- a/src/jdk.accessibility/windows/native/libwindowsaccessbridge/AccessBridgeWindowsEntryPoints.cpp
 +++ b/src/jdk.accessibility/windows/native/libwindowsaccessbridge/AccessBridgeWindowsEntryPoints.cpp
 @@ -54,17 +54,16 @@ extern "C" {
@@ -6403,7 +6403,7 @@ index 22004433b..cb0def9eb 100644
      /**
       * getTopLevelHWND - returns the top-level window parent of the descendent
 diff --git a/src/jdk.accessibility/windows/native/libwindowsaccessbridge/WinAccessBridge.cpp b/src/jdk.accessibility/windows/native/libwindowsaccessbridge/WinAccessBridge.cpp
-index 32fbcded0..5dba9d901 100644
+index 32fbcded07e..5dba9d90142 100644
 --- a/src/jdk.accessibility/windows/native/libwindowsaccessbridge/WinAccessBridge.cpp
 +++ b/src/jdk.accessibility/windows/native/libwindowsaccessbridge/WinAccessBridge.cpp
 @@ -768,7 +768,7 @@ WinAccessBridge::releaseJavaObject(long vmID, JOBJECT64 object) {
@@ -6974,7 +6974,7 @@ index 32fbcded0..5dba9d901 100644
  
      // send removeEventNotification message to all JVMs
 diff --git a/src/jdk.accessibility/windows/native/toolscommon/AccessInfo.cpp b/src/jdk.accessibility/windows/native/toolscommon/AccessInfo.cpp
-index 256f123c8..e15e95894 100644
+index 256f123c83a..e15e95894cd 100644
 --- a/src/jdk.accessibility/windows/native/toolscommon/AccessInfo.cpp
 +++ b/src/jdk.accessibility/windows/native/toolscommon/AccessInfo.cpp
 @@ -227,7 +227,7 @@ char *getAccessibleInfo(long vmID, AccessibleContext ac, int x, int y,
@@ -7005,7 +7005,7 @@ index 256f123c8..e15e95894 100644
                              "\r\nERROR: GetAccessibleSelectionFromContext failed forselection %d",
                              i );
 diff --git a/src/jdk.attach/windows/native/libattach/VirtualMachineImpl.c b/src/jdk.attach/windows/native/libattach/VirtualMachineImpl.c
-index b5b87b2cc..94ba42d00 100644
+index b5b87b2cc91..94ba42d00a7 100644
 --- a/src/jdk.attach/windows/native/libattach/VirtualMachineImpl.c
 +++ b/src/jdk.attach/windows/native/libattach/VirtualMachineImpl.c
 @@ -541,7 +541,7 @@ JNIEXPORT void JNICALL Java_sun_tools_attach_VirtualMachineImpl_enqueue
@@ -7018,7 +7018,7 @@ index b5b87b2cc..94ba42d00 100644
                      }
                  }
 diff --git a/src/jdk.compiler/share/classes/com/sun/tools/javac/jvm/JNIWriter.java b/src/jdk.compiler/share/classes/com/sun/tools/javac/jvm/JNIWriter.java
-index 0d6f2a6e9..7ec341943 100644
+index 0d6f2a6e9e1..7ec3419433f 100644
 --- a/src/jdk.compiler/share/classes/com/sun/tools/javac/jvm/JNIWriter.java
 +++ b/src/jdk.compiler/share/classes/com/sun/tools/javac/jvm/JNIWriter.java
 @@ -271,8 +271,7 @@ static void printStaticDefines(PrintWriter out, Pair<ClassSymbol, VarSymbol> p)
@@ -7032,7 +7032,7 @@ index 0d6f2a6e9..7ec341943 100644
              case CHAR:
                  Character ch = (Character) value;
 diff --git a/src/jdk.crypto.mscapi/windows/native/libsunmscapi/security.cpp b/src/jdk.crypto.mscapi/windows/native/libsunmscapi/security.cpp
-index 5c84b929e..a82373ce6 100644
+index 5c84b929ef1..a82373ce68c 100644
 --- a/src/jdk.crypto.mscapi/windows/native/libsunmscapi/security.cpp
 +++ b/src/jdk.crypto.mscapi/windows/native/libsunmscapi/security.cpp
 @@ -65,17 +65,31 @@
@@ -8526,7 +8526,7 @@ index 5c84b929e..a82373ce6 100644
          //--------------------------------------------------------------------
          // Clean up.
 diff --git a/src/jdk.hotspot.agent/windows/native/libsaproc/sawindbg.cpp b/src/jdk.hotspot.agent/windows/native/libsaproc/sawindbg.cpp
-index 0c16400bf..4fc454bc1 100644
+index 0c16400bf3b..4fc454bc14b 100644
 --- a/src/jdk.hotspot.agent/windows/native/libsaproc/sawindbg.cpp
 +++ b/src/jdk.hotspot.agent/windows/native/libsaproc/sawindbg.cpp
 @@ -179,7 +179,7 @@ static void throwNewDebuggerException(JNIEnv* env, const char* errMsg) {
@@ -8563,7 +8563,7 @@ index 0c16400bf..4fc454bc1 100644
      return -1;
    }
 diff --git a/src/jdk.jdi/share/native/libdt_shmem/shmemBase.c b/src/jdk.jdi/share/native/libdt_shmem/shmemBase.c
-index 46994d8e5..90dfe7bfd 100644
+index 46994d8e560..90dfe7bfd03 100644
 --- a/src/jdk.jdi/share/native/libdt_shmem/shmemBase.c
 +++ b/src/jdk.jdi/share/native/libdt_shmem/shmemBase.c
 @@ -60,17 +60,17 @@
@@ -8624,7 +8624,7 @@ index 46994d8e5..90dfe7bfd 100644
      if (error != SYS_OK) {
          setLastError(error);
 diff --git a/src/jdk.jdwp.agent/share/native/libdt_socket/socketTransport.c b/src/jdk.jdwp.agent/share/native/libdt_socket/socketTransport.c
-index ce29c7d67..1625581c9 100644
+index ce29c7d6740..1625581c9f5 100644
 --- a/src/jdk.jdwp.agent/share/native/libdt_socket/socketTransport.c
 +++ b/src/jdk.jdwp.agent/share/native/libdt_socket/socketTransport.c
 @@ -28,10 +28,6 @@
@@ -8656,7 +8656,7 @@ index ce29c7d67..1625581c9 100644
   * The Socket Transport Library.
   *
 diff --git a/src/jdk.jpackage/share/native/applauncher/PackageFile.cpp b/src/jdk.jpackage/share/native/applauncher/PackageFile.cpp
-index 4bf51348d..21da8b352 100644
+index 4bf51348d6d..21da8b3523d 100644
 --- a/src/jdk.jpackage/share/native/applauncher/PackageFile.cpp
 +++ b/src/jdk.jpackage/share/native/applauncher/PackageFile.cpp
 @@ -41,7 +41,7 @@ PackageFile PackageFile::loadFromAppDir(const tstring& appDirPath) {
@@ -8669,7 +8669,7 @@ index 4bf51348d..21da8b352 100644
              JP_THROW(tstrings::any() << "Error opening \"" << packageFilePath
                      << "\" file: " << lastCRTError());
 diff --git a/src/jdk.jpackage/share/native/common/Log.h b/src/jdk.jpackage/share/native/common/Log.h
-index 020e15f57..91a68132a 100644
+index 020e15f5756..91a68132a74 100644
 --- a/src/jdk.jpackage/share/native/common/Log.h
 +++ b/src/jdk.jpackage/share/native/common/Log.h
 @@ -206,7 +206,7 @@ class WithExtraLogAppender {
@@ -8693,7 +8693,7 @@ index 020e15f57..91a68132a 100644
  
  // default logger macros
 diff --git a/src/jdk.jpackage/share/native/common/SourceCodePos.h b/src/jdk.jpackage/share/native/common/SourceCodePos.h
-index ac909927c..4a9833117 100644
+index ac909927cca..4a98331171e 100644
 --- a/src/jdk.jpackage/share/native/common/SourceCodePos.h
 +++ b/src/jdk.jpackage/share/native/common/SourceCodePos.h
 @@ -48,9 +48,9 @@ struct SourceCodePos
@@ -8709,7 +8709,7 @@ index ac909927c..4a9833117 100644
  
  
 diff --git a/src/jdk.jpackage/share/native/common/tstrings.cpp b/src/jdk.jpackage/share/native/common/tstrings.cpp
-index 7ceb87edf..71f3ff6cc 100644
+index 7ceb87edfa1..71f3ff6ccd8 100644
 --- a/src/jdk.jpackage/share/native/common/tstrings.cpp
 +++ b/src/jdk.jpackage/share/native/common/tstrings.cpp
 @@ -49,7 +49,7 @@ tstring unsafe_format(tstring::const_pointer format, ...) {
@@ -8722,7 +8722,7 @@ index 7ceb87edf..71f3ff6cc 100644
  #else
  #if defined(__GNUC__)
 diff --git a/src/jdk.jpackage/share/native/common/tstrings.h b/src/jdk.jpackage/share/native/common/tstrings.h
-index 0a2ade012..2fb9611eb 100644
+index 0a2ade012da..2fb9611eb46 100644
 --- a/src/jdk.jpackage/share/native/common/tstrings.h
 +++ b/src/jdk.jpackage/share/native/common/tstrings.h
 @@ -26,12 +26,17 @@
@@ -8757,7 +8757,7 @@ index 0a2ade012..2fb9611eb 100644
  #ifndef _T
  #   define _T(x) x
 diff --git a/src/jdk.jpackage/windows/native/applauncher/WinLauncher.cpp b/src/jdk.jpackage/windows/native/applauncher/WinLauncher.cpp
-index 8b3c3bb6a..665a98323 100644
+index 8b3c3bb6aef..665a98323be 100644
 --- a/src/jdk.jpackage/windows/native/applauncher/WinLauncher.cpp
 +++ b/src/jdk.jpackage/windows/native/applauncher/WinLauncher.cpp
 @@ -84,7 +84,7 @@ std::unique_ptr<Dll> loadDllWithAddDllDirectory(const tstring& dllFullPath) {
@@ -8857,7 +8857,7 @@ index 8b3c3bb6a..665a98323 100644
  }
  
 diff --git a/src/jdk.jpackage/windows/native/common/Executor.cpp b/src/jdk.jpackage/windows/native/common/Executor.cpp
-index dfb6b299e..a2a83e90c 100644
+index dfb6b299e5d..a2a83e90c27 100644
 --- a/src/jdk.jpackage/windows/native/common/Executor.cpp
 +++ b/src/jdk.jpackage/windows/native/common/Executor.cpp
 @@ -66,24 +66,24 @@ int Executor::execAndWaitForExit() const {
@@ -8908,7 +8908,7 @@ index dfb6b299e..a2a83e90c 100644
      }
  
 diff --git a/src/jdk.jpackage/windows/native/common/Flag.h b/src/jdk.jpackage/windows/native/common/Flag.h
-index 0a086f833..4ea628091 100644
+index 0a086f83320..4ea6280914e 100644
 --- a/src/jdk.jpackage/windows/native/common/Flag.h
 +++ b/src/jdk.jpackage/windows/native/common/Flag.h
 @@ -36,7 +36,7 @@ class Flag {
@@ -8921,7 +8921,7 @@ index 0a086f833..4ea628091 100644
  
      T2 value() const {
 diff --git a/src/jdk.jpackage/windows/native/common/MsiCA.cpp b/src/jdk.jpackage/windows/native/common/MsiCA.cpp
-index e55882607..ecac83308 100644
+index e55882607ca..ecac833085e 100644
 --- a/src/jdk.jpackage/windows/native/common/MsiCA.cpp
 +++ b/src/jdk.jpackage/windows/native/common/MsiCA.cpp
 @@ -217,7 +217,7 @@ MsiLogTrigger::~MsiLogTrigger() {
@@ -8934,7 +8934,7 @@ index e55882607..ecac83308 100644
                                                      ERROR_FUNCTION_FAILED));
      }
 diff --git a/src/jdk.jpackage/windows/native/common/MsiCA.h b/src/jdk.jpackage/windows/native/common/MsiCA.h
-index 72dfa7607..9fd853a92 100644
+index 72dfa7607b0..9fd853a92c8 100644
 --- a/src/jdk.jpackage/windows/native/common/MsiCA.h
 +++ b/src/jdk.jpackage/windows/native/common/MsiCA.h
 @@ -265,10 +265,30 @@ class MsiLogTrigger {
@@ -8991,7 +8991,7 @@ index 72dfa7607..9fd853a92 100644
  #define JP_CA_MANGLED_NAME(name) #name
  
 diff --git a/src/jdk.jpackage/windows/native/common/MsiDb.cpp b/src/jdk.jpackage/windows/native/common/MsiDb.cpp
-index 6b2f93b2c..2ee27534b 100644
+index 6b2f93b2c70..2ee27534b4a 100644
 --- a/src/jdk.jpackage/windows/native/common/MsiDb.cpp
 +++ b/src/jdk.jpackage/windows/native/common/MsiDb.cpp
 @@ -212,7 +212,7 @@ void DatabaseRecord::saveStreamToFile(unsigned idx,
@@ -9004,7 +9004,7 @@ index 6b2f93b2c..2ee27534b 100644
  
      // Create SQL query.
 diff --git a/src/jdk.jpackage/windows/native/common/MsiUtils.cpp b/src/jdk.jpackage/windows/native/common/MsiUtils.cpp
-index 2a76b6cca..ac40f1a42 100644
+index 2a76b6cca45..ac40f1a42ae 100644
 --- a/src/jdk.jpackage/windows/native/common/MsiUtils.cpp
 +++ b/src/jdk.jpackage/windows/native/common/MsiUtils.cpp
 @@ -244,7 +244,7 @@ std::string makeMessage(const std::string& msg, UINT errorCode) {
@@ -9017,7 +9017,7 @@ index 2a76b6cca..ac40f1a42 100644
          tstring descr;
          try {
 diff --git a/src/jdk.jpackage/windows/native/common/MsiUtils.h b/src/jdk.jpackage/windows/native/common/MsiUtils.h
-index d50117426..8875bc384 100644
+index d501174268d..8875bc384a5 100644
 --- a/src/jdk.jpackage/windows/native/common/MsiUtils.h
 +++ b/src/jdk.jpackage/windows/native/common/MsiUtils.h
 @@ -159,7 +159,7 @@ struct ActionData {
@@ -9030,7 +9030,7 @@ index d50117426..8875bc384 100644
  
      explicit operator bool() const;
 diff --git a/src/jdk.jpackage/windows/native/common/Resources.cpp b/src/jdk.jpackage/windows/native/common/Resources.cpp
-index d44a6849d..5bdcbefea 100644
+index d44a6849d0f..5bdcbefea54 100644
 --- a/src/jdk.jpackage/windows/native/common/Resources.cpp
 +++ b/src/jdk.jpackage/windows/native/common/Resources.cpp
 @@ -83,17 +83,17 @@ LPVOID Resource::getPtr(DWORD &size) const
@@ -9055,7 +9055,7 @@ index d44a6849d..5bdcbefea 100644
  
      if (typePtr == RT_STRING) {
 diff --git a/src/jdk.jpackage/windows/native/common/WinDll.cpp b/src/jdk.jpackage/windows/native/common/WinDll.cpp
-index 807f9a137..cf880bc85 100644
+index 807f9a137dd..cf880bc853e 100644
 --- a/src/jdk.jpackage/windows/native/common/WinDll.cpp
 +++ b/src/jdk.jpackage/windows/native/common/WinDll.cpp
 @@ -37,7 +37,7 @@ Dll::Handle loadLibrary(const std::wstring& path) {
@@ -9088,7 +9088,7 @@ index 807f9a137..cf880bc85 100644
      return ptr;
  }
 diff --git a/src/jdk.jpackage/windows/native/common/WinErrorHandling.cpp b/src/jdk.jpackage/windows/native/common/WinErrorHandling.cpp
-index 2136ec2c5..27251f1fa 100644
+index 2136ec2c5eb..27251f1fa5e 100644
 --- a/src/jdk.jpackage/windows/native/common/WinErrorHandling.cpp
 +++ b/src/jdk.jpackage/windows/native/common/WinErrorHandling.cpp
 @@ -32,7 +32,7 @@
@@ -9110,7 +9110,7 @@ index 2136ec2c5..27251f1fa 100644
          std::runtime_error(makeMessage(msg.str(), label, caller, ec)) {
  }
 diff --git a/src/jdk.jpackage/windows/native/common/WinErrorHandling.h b/src/jdk.jpackage/windows/native/common/WinErrorHandling.h
-index 27584d4eb..39eeafbe5 100644
+index 27584d4eb35..39eeafbe575 100644
 --- a/src/jdk.jpackage/windows/native/common/WinErrorHandling.h
 +++ b/src/jdk.jpackage/windows/native/common/WinErrorHandling.h
 @@ -33,7 +33,7 @@
@@ -9123,7 +9123,7 @@ index 27584d4eb..39eeafbe5 100644
  
      // returns string "system error <errCode> (error_description)"
 diff --git a/src/jdk.jpackage/windows/native/common/WinFileUtils.cpp b/src/jdk.jpackage/windows/native/common/WinFileUtils.cpp
-index f801009ed..b45bdc675 100644
+index f801009ed94..b45bdc67520 100644
 --- a/src/jdk.jpackage/windows/native/common/WinFileUtils.cpp
 +++ b/src/jdk.jpackage/windows/native/common/WinFileUtils.cpp
 @@ -26,7 +26,7 @@
@@ -9235,7 +9235,7 @@ index f801009ed..b45bdc675 100644
  
      return tstring(buf.data(), buf.size() - 1);
 diff --git a/src/jdk.jpackage/windows/native/common/WinSysInfo.cpp b/src/jdk.jpackage/windows/native/common/WinSysInfo.cpp
-index b341c1c94..0fddaf7d0 100644
+index b341c1c94d5..0fddaf7d0d4 100644
 --- a/src/jdk.jpackage/windows/native/common/WinSysInfo.cpp
 +++ b/src/jdk.jpackage/windows/native/common/WinSysInfo.cpp
 @@ -52,7 +52,7 @@ tstring getSystemDirImpl(Func func, const std::string& label) {
@@ -9302,7 +9302,7 @@ index b341c1c94..0fddaf7d0 100644
      }
  
 diff --git a/src/jdk.jpackage/windows/native/libjpackage/ResourceEditor.cpp b/src/jdk.jpackage/windows/native/libjpackage/ResourceEditor.cpp
-index 69ed25264..4b3c93a3e 100644
+index 69ed25264e8..4b3c93a3ed8 100644
 --- a/src/jdk.jpackage/windows/native/libjpackage/ResourceEditor.cpp
 +++ b/src/jdk.jpackage/windows/native/libjpackage/ResourceEditor.cpp
 @@ -34,7 +34,7 @@ ResourceEditor::FileLock::FileLock(const std::wstring& binaryPath) {
@@ -9342,7 +9342,7 @@ index 69ed25264..4b3c93a3e 100644
      return apply(dstBinary, input);
  }
 diff --git a/src/jdk.jpackage/windows/native/libmsica/Version.cpp b/src/jdk.jpackage/windows/native/libmsica/Version.cpp
-index f8c570a13..6fcfb9efa 100644
+index f8c570a1349..6fcfb9efa20 100644
 --- a/src/jdk.jpackage/windows/native/libmsica/Version.cpp
 +++ b/src/jdk.jpackage/windows/native/libmsica/Version.cpp
 @@ -25,7 +25,9 @@
@@ -9356,7 +9356,7 @@ index f8c570a13..6fcfb9efa 100644
  
  
 diff --git a/src/jdk.jpackage/windows/native/msiwrapper/MsiWrapper.cpp b/src/jdk.jpackage/windows/native/msiwrapper/MsiWrapper.cpp
-index df09aae80..5c7f5e5d4 100644
+index df09aae8079..5c7f5e5d45a 100644
 --- a/src/jdk.jpackage/windows/native/msiwrapper/MsiWrapper.cpp
 +++ b/src/jdk.jpackage/windows/native/msiwrapper/MsiWrapper.cpp
 @@ -83,7 +83,7 @@ void launchApp() {
@@ -9369,7 +9369,7 @@ index df09aae80..5c7f5e5d4 100644
      return exitCode;
  }
 diff --git a/src/jdk.management.agent/windows/native/libmanagement_agent/FileSystemImpl.c b/src/jdk.management.agent/windows/native/libmanagement_agent/FileSystemImpl.c
-index 1053ca3bc..80b26b8ac 100644
+index 1053ca3bc2c..80b26b8ac47 100644
 --- a/src/jdk.management.agent/windows/native/libmanagement_agent/FileSystemImpl.c
 +++ b/src/jdk.management.agent/windows/native/libmanagement_agent/FileSystemImpl.c
 @@ -164,7 +164,7 @@ static SID* getFileOwner(JNIEnv* env, SECURITY_DESCRIPTOR* sd) {
@@ -9382,7 +9382,7 @@ index 1053ca3bc..80b26b8ac 100644
          return NULL;
      }
 diff --git a/src/jdk.security.auth/windows/native/libjaas/nt.c b/src/jdk.security.auth/windows/native/libjaas/nt.c
-index e41386c87..bc3d85110 100644
+index e41386c87ac..bc3d8511054 100644
 --- a/src/jdk.security.auth/windows/native/libjaas/nt.c
 +++ b/src/jdk.security.auth/windows/native/libjaas/nt.c
 @@ -274,7 +274,7 @@ BOOL getToken(PHANDLE tokenHandle) {
@@ -9492,7 +9492,7 @@ index e41386c87..bc3d85110 100644
  
          //
 diff --git a/test/hotspot/gtest/gc/shenandoah/test_shenandoahNumberSeq.cpp b/test/hotspot/gtest/gc/shenandoah/test_shenandoahNumberSeq.cpp
-index c7077271b..84519dc79 100644
+index c7077271b5c..84519dc7917 100644
 --- a/test/hotspot/gtest/gc/shenandoah/test_shenandoahNumberSeq.cpp
 +++ b/test/hotspot/gtest/gc/shenandoah/test_shenandoahNumberSeq.cpp
 @@ -159,6 +159,6 @@ TEST_VM_F(ShenandoahNumberSeqMergeTest, merge_test) {
@@ -9505,7 +9505,7 @@ index c7077271b..84519dc79 100644
 +  EXPECT_TRUE(std::isnan(merged.dvariance()));
  }
 diff --git a/test/hotspot/gtest/gtestLauncher.cpp b/test/hotspot/gtest/gtestLauncher.cpp
-index 02bfe9ac9..be4813c90 100644
+index 02bfe9ac9bb..be4813c90d6 100644
 --- a/test/hotspot/gtest/gtestLauncher.cpp
 +++ b/test/hotspot/gtest/gtestLauncher.cpp
 @@ -24,6 +24,13 @@
@@ -9537,7 +9537,7 @@ index 02bfe9ac9..be4813c90 100644
    return 0;
  }
 diff --git a/test/hotspot/gtest/runtime/test_os.cpp b/test/hotspot/gtest/runtime/test_os.cpp
-index 26c8fb8cd..1d5d982cd 100644
+index 26c8fb8cd72..1d5d982cdf1 100644
 --- a/test/hotspot/gtest/runtime/test_os.cpp
 +++ b/test/hotspot/gtest/runtime/test_os.cpp
 @@ -788,7 +788,7 @@ TEST_VM(os, find_mapping_simple) {
@@ -9550,7 +9550,7 @@ index 26c8fb8cd..1d5d982cd 100644
      // Test just outside the allocation
      if (os::win32::find_mapping(p - 1, &mapping_info)) {
 diff --git a/test/hotspot/gtest/runtime/test_os_windows.cpp b/test/hotspot/gtest/runtime/test_os_windows.cpp
-index 7541caae2..f7c88626d 100644
+index 7541caae286..f7c88626d2d 100644
 --- a/test/hotspot/gtest/runtime/test_os_windows.cpp
 +++ b/test/hotspot/gtest/runtime/test_os_windows.cpp
 @@ -790,7 +790,7 @@ TEST_VM(os_windows, large_page_init_decide_size) {
@@ -9581,7 +9581,7 @@ index 7541caae2..f7c88626d 100644
  
  class ReserveMemorySpecialRunnable : public TestRunnable {
 diff --git a/test/jdk/sun/management/windows/exerevokeall.c b/test/jdk/sun/management/windows/exerevokeall.c
-index ac6f6183d..1c7e1fdd2 100644
+index ac6f6183dbb..1c7e1fdd2cc 100644
 --- a/test/jdk/sun/management/windows/exerevokeall.c
 +++ b/test/jdk/sun/management/windows/exerevokeall.c
 @@ -305,7 +305,7 @@ static int revokeAll(const char* path) {

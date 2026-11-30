@@ -14,7 +14,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 6 insertions(+), 5 deletions(-)
 
 diff --git a/src/hotspot/os/windows/decoder_windows.cpp b/src/hotspot/os/windows/decoder_windows.cpp
-index f3964f401..4edb62dc5 100644
+index f3964f4010d..4edb62dc598 100644
 --- a/src/hotspot/os/windows/decoder_windows.cpp
 +++ b/src/hotspot/os/windows/decoder_windows.cpp
 @@ -23,6 +23,7 @@

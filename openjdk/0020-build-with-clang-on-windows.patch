@@ -25,7 +25,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  11 files changed, 66 insertions(+), 24 deletions(-)
 
 diff --git a/make/ZipSecurity.gmk b/make/ZipSecurity.gmk
-index 181bbddf1..4d4aed959 100644
+index 181bbddf1e4..4d4aed959e5 100644
 --- a/make/ZipSecurity.gmk
 +++ b/make/ZipSecurity.gmk
 @@ -86,7 +86,7 @@ ifeq ($(call isTargetOs, windows), true)
@@ -38,7 +38,7 @@ index 181bbddf1..4d4aed959 100644
          SRC := $(SUPPORT_OUTPUTDIR), \
          INCLUDE_FILES := modules_libs/java.security.jgss/w2k_lsa_auth.dll \
 diff --git a/make/autoconf/flags-cflags.m4 b/make/autoconf/flags-cflags.m4
-index 6a4a5830f..b8ffb403d 100644
+index 6a4a5830f05..b8ffb403daf 100644
 --- a/make/autoconf/flags-cflags.m4
 +++ b/make/autoconf/flags-cflags.m4
 @@ -85,7 +85,7 @@ AC_DEFUN([FLAGS_SETUP_DEBUG_SYMBOLS],
@@ -96,7 +96,7 @@ index 6a4a5830f..b8ffb403d 100644
        if test "x$FLAGS_CPU_ARCH" != xarm &&  test "x$FLAGS_CPU_ARCH" != xppc; then
          # for all archs except arm and ppc, prevent gcc to omit frame pointer
 diff --git a/make/autoconf/flags-ldflags.m4 b/make/autoconf/flags-ldflags.m4
-index 78cb5c9a0..0d5c21644 100644
+index 78cb5c9a0c2..0d5c21644ff 100644
 --- a/make/autoconf/flags-ldflags.m4
 +++ b/make/autoconf/flags-ldflags.m4
 @@ -73,8 +73,15 @@ AC_DEFUN([FLAGS_SETUP_LDFLAGS_HELPER],
@@ -130,7 +130,7 @@ index 78cb5c9a0..0d5c21644 100644
      if test "x${OPENJDK_$1_CPU_BITS}" = "x32"; then
        $1_CPU_EXECUTABLE_LDFLAGS="-stack:327680"
 diff --git a/make/autoconf/lib-freetype.m4 b/make/autoconf/lib-freetype.m4
-index 49296d539..a21398779 100644
+index 49296d5398e..a21398779e3 100644
 --- a/make/autoconf/lib-freetype.m4
 +++ b/make/autoconf/lib-freetype.m4
 @@ -129,7 +129,7 @@ AC_DEFUN_ONCE([LIB_SETUP_FREETYPE],
@@ -143,7 +143,7 @@ index 49296d539..a21398779 100644
      AC_MSG_ERROR([Only bundled freetype can be specified on Mac, and on Windows with Visual Studio])
    fi
 diff --git a/make/autoconf/libraries.m4 b/make/autoconf/libraries.m4
-index f5bf15be3..14ec818c8 100644
+index f5bf15be398..14ec818c819 100644
 --- a/make/autoconf/libraries.m4
 +++ b/make/autoconf/libraries.m4
 @@ -152,7 +152,7 @@ AC_DEFUN_ONCE([LIB_SETUP_LIBRARIES],
@@ -156,7 +156,7 @@ index f5bf15be3..14ec818c8 100644
      fi
    fi
 diff --git a/make/autoconf/toolchain.m4 b/make/autoconf/toolchain.m4
-index f90ac566a..c1214a5e9 100644
+index f90ac566a87..c1214a5e9ca 100644
 --- a/make/autoconf/toolchain.m4
 +++ b/make/autoconf/toolchain.m4
 @@ -41,7 +41,7 @@ VALID_TOOLCHAINS_all="gcc clang microsoft"
@@ -209,7 +209,7 @@ index f90ac566a..c1214a5e9 100644
        UTIL_LOOKUP_TOOLCHAIN_PROGS(NM, nm)
      fi
 diff --git a/make/common/JdkNativeCompilation.gmk b/make/common/JdkNativeCompilation.gmk
-index aba9f5b30..634f534a2 100644
+index aba9f5b3026..634f534a26a 100644
 --- a/make/common/JdkNativeCompilation.gmk
 +++ b/make/common/JdkNativeCompilation.gmk
 @@ -52,6 +52,9 @@ else ifeq ($(TOOLCHAIN_TYPE), clang)
@@ -223,7 +223,7 @@ index aba9f5b30..634f534a2 100644
      ifeq ($(call isTargetOs, linux), true)
        SetExecutableOrigin = \
 diff --git a/make/common/native/CompileFile.gmk b/make/common/native/CompileFile.gmk
-index 8a55de73c..aec307b1d 100644
+index 8a55de73cad..aec307b1d80 100644
 --- a/make/common/native/CompileFile.gmk
 +++ b/make/common/native/CompileFile.gmk
 @@ -360,7 +360,7 @@ define CreateWindowsResourceFile
@@ -236,7 +236,7 @@ index 8a55de73c..aec307b1d 100644
  		  $$(call LogInfo, Compiling resource $$(notdir $$($1_VERSIONINFO_RESOURCE)) (for $$($1_BASENAME)))
  		  $$(call MakeDir, $$(@D) $$($1_OBJECT_DIR))
 diff --git a/make/common/native/Flags.gmk b/make/common/native/Flags.gmk
-index b54da4fcf..7d2d6fda9 100644
+index b54da4fcf28..7d2d6fda919 100644
 --- a/make/common/native/Flags.gmk
 +++ b/make/common/native/Flags.gmk
 @@ -32,6 +32,12 @@ ifeq ($(INCLUDE), true)
@@ -285,7 +285,7 @@ index b54da4fcf..7d2d6fda9 100644
  
  ################################################################################
 diff --git a/make/common/native/Link.gmk b/make/common/native/Link.gmk
-index f5df90e31..d354de99e 100644
+index f5df90e31d9..d354de99ef9 100644
 --- a/make/common/native/Link.gmk
 +++ b/make/common/native/Link.gmk
 @@ -59,6 +59,9 @@ else ifeq ($(TOOLCHAIN_TYPE), clang)
@@ -308,7 +308,7 @@ index f5df90e31..d354de99e 100644
            # that mt -identity sets under Visual Studio; Windows refuses to
            # start an executable whose manifest names nothing. 24 is
 diff --git a/make/modules/jdk.jpackage/Lib.gmk b/make/modules/jdk.jpackage/Lib.gmk
-index 7d61a07bd..f8aeda736 100644
+index d5d6de4437e..6659ce05464 100644
 --- a/make/modules/jdk.jpackage/Lib.gmk
 +++ b/make/modules/jdk.jpackage/Lib.gmk
 @@ -33,7 +33,7 @@ JPACKAGE_OUTPUT_DIR := \

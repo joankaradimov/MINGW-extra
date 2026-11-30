@@ -12,7 +12,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 3 insertions(+), 2 deletions(-)
 
 diff --git a/make/autoconf/lib-freetype.m4 b/make/autoconf/lib-freetype.m4
-index 8d524c8c8..49296d539 100644
+index 8d524c8c8b9..49296d5398e 100644
 --- a/make/autoconf/lib-freetype.m4
 +++ b/make/autoconf/lib-freetype.m4
 @@ -128,9 +128,10 @@ AC_DEFUN_ONCE([LIB_SETUP_FREETYPE],

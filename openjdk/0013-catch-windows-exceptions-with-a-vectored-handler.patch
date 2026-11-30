@@ -21,7 +21,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  create mode 100644 src/hotspot/os_cpu/windows_x86/safefetch_windows_x86_64.S
 
 diff --git a/src/hotspot/os/windows/os_windows.cpp b/src/hotspot/os/windows/os_windows.cpp
-index 5fe8d79f0..41e39ec58 100644
+index 5fe8d79f0e5..41e39ec5837 100644
 --- a/src/hotspot/os/windows/os_windows.cpp
 +++ b/src/hotspot/os/windows/os_windows.cpp
 @@ -2688,6 +2688,12 @@ LONG WINAPI topLevelExceptionFilter(struct _EXCEPTION_POINTERS* exceptionInfo) {
@@ -47,7 +47,7 @@ index 5fe8d79f0..41e39ec58 100644
                          FAILED(exception_code) &&
                          (exception_code != EXCEPTION_UNCAUGHT_CXX_EXCEPTION);
 diff --git a/src/hotspot/os_cpu/windows_x86/os_windows_x86.cpp b/src/hotspot/os_cpu/windows_x86/os_windows_x86.cpp
-index 01d8340a1..611aec2bf 100644
+index 01d8340a18a..611aec2bf4c 100644
 --- a/src/hotspot/os_cpu/windows_x86/os_windows_x86.cpp
 +++ b/src/hotspot/os_cpu/windows_x86/os_windows_x86.cpp
 @@ -197,6 +197,10 @@ bool handle_FLT_exception(struct _EXCEPTION_POINTERS* exceptionInfo) {
@@ -63,7 +63,7 @@ index 01d8340a1..611aec2bf 100644
  
 diff --git a/src/hotspot/os_cpu/windows_x86/safefetch_windows_x86_64.S b/src/hotspot/os_cpu/windows_x86/safefetch_windows_x86_64.S
 new file mode 100644
-index 000000000..c8e97ef2b
+index 00000000000..c8e97ef2b40
 --- /dev/null
 +++ b/src/hotspot/os_cpu/windows_x86/safefetch_windows_x86_64.S
 @@ -0,0 +1,59 @@
@@ -127,7 +127,7 @@ index 000000000..c8e97ef2b
 +    movq %rdx, %rax         # return default
 +    ret
 diff --git a/src/hotspot/share/runtime/safefetch.hpp b/src/hotspot/share/runtime/safefetch.hpp
-index 43872c781..2be81d475 100644
+index 43872c781b4..2be81d47532 100644
 --- a/src/hotspot/share/runtime/safefetch.hpp
 +++ b/src/hotspot/share/runtime/safefetch.hpp
 @@ -31,7 +31,7 @@
@@ -140,7 +140,7 @@ index 43872c781..2be81d475 100644
    #include "safefetch_windows.hpp"
  #elif defined(ZERO) || defined (_AIX)
 diff --git a/src/hotspot/share/utilities/globalDefinitions_gcc.hpp b/src/hotspot/share/utilities/globalDefinitions_gcc.hpp
-index 38b9cd473..c675f2ee4 100644
+index 38b9cd473da..c675f2ee41f 100644
 --- a/src/hotspot/share/utilities/globalDefinitions_gcc.hpp
 +++ b/src/hotspot/share/utilities/globalDefinitions_gcc.hpp
 @@ -91,6 +91,7 @@ inline int g_isfinite(jdouble f)                 { return isfinite(f); }

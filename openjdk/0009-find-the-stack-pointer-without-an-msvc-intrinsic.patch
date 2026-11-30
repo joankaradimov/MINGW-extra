@@ -12,7 +12,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 7 insertions(+), 1 deletion(-)
 
 diff --git a/src/hotspot/os_cpu/windows_x86/os_windows_x86.cpp b/src/hotspot/os_cpu/windows_x86/os_windows_x86.cpp
-index 8e934bc48..01d8340a1 100644
+index 8e934bc486e..01d8340a18a 100644
 --- a/src/hotspot/os_cpu/windows_x86/os_windows_x86.cpp
 +++ b/src/hotspot/os_cpu/windows_x86/os_windows_x86.cpp
 @@ -253,9 +253,15 @@ intptr_t* os::fetch_bcp_from_context(const void* ucVoid) {

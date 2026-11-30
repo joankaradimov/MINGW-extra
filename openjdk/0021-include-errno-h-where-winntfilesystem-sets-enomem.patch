@@ -12,7 +12,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 1 insertion(+)
 
 diff --git a/src/java.base/windows/native/libjava/WinNTFileSystem_md.c b/src/java.base/windows/native/libjava/WinNTFileSystem_md.c
-index 2834a4495..5103658c9 100644
+index 2834a449502..5103658c944 100644
 --- a/src/java.base/windows/native/libjava/WinNTFileSystem_md.c
 +++ b/src/java.base/windows/native/libjava/WinNTFileSystem_md.c
 @@ -28,6 +28,7 @@

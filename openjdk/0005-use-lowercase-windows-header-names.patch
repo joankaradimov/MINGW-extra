@@ -20,7 +20,7 @@ Upstream: JEP draft 8288293 (https://openjdk.org/jeps/8288293), not merged
  7 files changed, 7 insertions(+), 7 deletions(-)
 
 diff --git a/src/hotspot/os/windows/gc/z/zMapper_windows.cpp b/src/hotspot/os/windows/gc/z/zMapper_windows.cpp
-index d3d0a9766..f98df063d 100644
+index d3d0a9766fd..f98df063d81 100644
 --- a/src/hotspot/os/windows/gc/z/zMapper_windows.cpp
 +++ b/src/hotspot/os/windows/gc/z/zMapper_windows.cpp
 @@ -27,7 +27,7 @@
@@ -33,7 +33,7 @@ index d3d0a9766..f98df063d 100644
  // Memory reservation, commit, views, and placeholders.
  //
 diff --git a/src/hotspot/os/windows/gc/z/zMapper_windows.hpp b/src/hotspot/os/windows/gc/z/zMapper_windows.hpp
-index e6efd6b9e..38efff1b2 100644
+index e6efd6b9e11..38efff1b297 100644
 --- a/src/hotspot/os/windows/gc/z/zMapper_windows.hpp
 +++ b/src/hotspot/os/windows/gc/z/zMapper_windows.hpp
 @@ -28,7 +28,7 @@
@@ -46,7 +46,7 @@ index e6efd6b9e..38efff1b2 100644
  class ZMapper : public AllStatic {
  private:
 diff --git a/src/hotspot/os/windows/gc/z/zPhysicalMemoryBacking_windows.hpp b/src/hotspot/os/windows/gc/z/zPhysicalMemoryBacking_windows.hpp
-index 91d59f496..8c33b9b73 100644
+index 91d59f49609..8c33b9b73ba 100644
 --- a/src/hotspot/os/windows/gc/z/zPhysicalMemoryBacking_windows.hpp
 +++ b/src/hotspot/os/windows/gc/z/zPhysicalMemoryBacking_windows.hpp
 @@ -27,7 +27,7 @@
@@ -59,7 +59,7 @@ index 91d59f496..8c33b9b73 100644
  class ZPhysicalMemoryBackingImpl;
  
 diff --git a/src/hotspot/os/windows/gc/z/zSyscall_windows.hpp b/src/hotspot/os/windows/gc/z/zSyscall_windows.hpp
-index ef093e1c3..52868ed95 100644
+index ef093e1c370..52868ed954a 100644
 --- a/src/hotspot/os/windows/gc/z/zSyscall_windows.hpp
 +++ b/src/hotspot/os/windows/gc/z/zSyscall_windows.hpp
 @@ -26,7 +26,7 @@
@@ -72,7 +72,7 @@ index ef093e1c3..52868ed95 100644
  class ZSyscall {
  private:
 diff --git a/src/hotspot/os/windows/iphlp_interface.hpp b/src/hotspot/os/windows/iphlp_interface.hpp
-index 3e7e0adef..cfdb96a40 100644
+index 3e7e0adef65..cfdb96a401e 100644
 --- a/src/hotspot/os/windows/iphlp_interface.hpp
 +++ b/src/hotspot/os/windows/iphlp_interface.hpp
 @@ -27,7 +27,7 @@
@@ -85,7 +85,7 @@ index 3e7e0adef..cfdb96a40 100644
  #include <iphlpapi.h>
  
 diff --git a/src/hotspot/os/windows/osThread_windows.cpp b/src/hotspot/os/windows/osThread_windows.cpp
-index f36e95c51..0e277a59d 100644
+index f36e95c51c1..0e277a59d14 100644
 --- a/src/hotspot/os/windows/osThread_windows.cpp
 +++ b/src/hotspot/os/windows/osThread_windows.cpp
 @@ -24,7 +24,7 @@
@@ -98,7 +98,7 @@ index f36e95c51..0e277a59d 100644
  OSThread::OSThread()
    : _thread_id(0),
 diff --git a/src/hotspot/os/windows/os_perf_windows.cpp b/src/hotspot/os/windows/os_perf_windows.cpp
-index 1a9659b96..f4ec893f3 100644
+index 1a9659b9664..f4ec893f353 100644
 --- a/src/hotspot/os/windows/os_perf_windows.cpp
 +++ b/src/hotspot/os/windows/os_perf_windows.cpp
 @@ -37,7 +37,7 @@

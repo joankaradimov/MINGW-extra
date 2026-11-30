@@ -14,7 +14,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/make/common/native/CompileFile.gmk b/make/common/native/CompileFile.gmk
-index 04e4ec891..e6d04ce06 100644
+index 04e4ec89190..e6d04ce06f3 100644
 --- a/make/common/native/CompileFile.gmk
 +++ b/make/common/native/CompileFile.gmk
 @@ -216,7 +216,7 @@ define CreateCompiledNativeFileBody
