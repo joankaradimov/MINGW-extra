@@ -34,7 +34,7 @@ checked as committed), takes its first remote source and fetches upstream's inde
 | The source is… | The index is… |
 |---|---|
 | on GitHub, or any `git+` URL | the tags, by `git ls-remote` (GitHub over SSH) |
-| a PyPI sdist | PyPI's release list, yanked releases dropped |
+| a PyPI sdist | PyPI's release list; yanked releases are never a target |
 | on SourceForge | the project's RSS feed |
 | any other tarball | the directory listing beside it |
 | a pinned commit | upstream's HEAD, ordered by GitHub's compare API |
@@ -43,13 +43,15 @@ The current version is the index entry the source URL names, in upstream's own s
 mapping from `pkgver` is needed. Every other entry is compared with it: same text between the
 numbers means the numbers decide (older is dropped, newer is considered); different text means
 only the leading number can say, and a higher one is *undetermined*; a different name before
-the first digit is another product and is ignored.
+the first digit is another product and is ignored. When upstream withdrew the current release
+itself (a yanked PyPI release), the result says so with upstream's reason, and is never
+`current`.
 
 | Status | Meaning | Next |
 |---|---|---|
 | `UPDATE` | a newer release in the current major, or upstream's HEAD descends from the pinned commit | Phase 1 |
 | `MAJOR` | the only newer releases are in a later major | Phase 1, the major rule |
-| `REVIEW` | only undetermined entries, or a pin upstream's HEAD does not descend from | judge it in the session |
+| `REVIEW` | only undetermined entries, a pin upstream's HEAD does not descend from, or a withdrawn current release with nothing newer | judge it in the session |
 | `ERROR` | the index could not be fetched, or it lacks the current version | look by hand |
 
 `also pinned:` lists the recipe's `_variables` that its other sources use: a submodule commit,
@@ -112,6 +114,10 @@ upstream's newest tag. Update parent and child together.
   old commit is gone; otherwise ask.
 - An undetermined entry that may be a real release under a new tag scheme: read upstream's
   release page and decide.
+- A withdrawn current release (under `UPDATE` when something newer exists): read the reason.
+  A newer release in the same major is the fix
+  and goes first in the batch, whatever else is waiting; with none, ask, because going back to
+  the release before is a downgrade and needs an `epoch`.
 
 **Order.** Update a dependency before the packages that depend on it, and a parent together
 with the packages pinned to it. Leave a package alone while the dependency update it needs is

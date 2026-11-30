@@ -131,9 +131,19 @@ def listing(url):
 
 @functools.lru_cache(maxsize=None)
 def pypi_releases(project):
+    """The releases with files, and apart the yanked ones with the reason
+    given: never a target, but they can still be the current release."""
     data = json.loads(http_get(f"https://pypi.org/pypi/{project}/json"))
-    return tuple(v for v, files in data["releases"].items()
-                 if files and not all(f.get("yanked") for f in files))
+    entries, yanked = [], {}
+    for v, files in data["releases"].items():
+        if not files:
+            continue
+        if all(f.get("yanked") for f in files):
+            yanked[v] = next((f["yanked_reason"] for f in files
+                              if f.get("yanked_reason")), "")
+        else:
+            entries.append(v)
+    return tuple(entries), yanked
 
 
 def github_api(path):
@@ -298,12 +308,13 @@ def probe(recipe):
         return dict(res, **probe_commit(remote, gh, pin))
 
     m = re.search(r"#tag=([^&?]+)", url)
+    withdrawn = {}
     if gh:
         kind, entries = "github tags", git_tags(f"git@github.com:{gh[0]}/{gh[1]}.git")
     elif url.startswith("git+"):
         kind, entries = "git tags", git_tags(url[4:].split("#")[0])
     elif (p := re.search(r"(?:pypi\.org|pythonhosted\.org)/packages/source/./([^/]+)/", url)):
-        kind, entries = "pypi", pypi_releases(p[1])
+        kind, (entries, withdrawn) = "pypi", pypi_releases(p[1])
     elif (s := re.search(r"downloads\.sourceforge\.net/(?:project/)?([^/]+)/", url)
                or re.search(r"sourceforge\.net/projects/([^/]+)/files/", url)):
         kind = "sourceforge"
@@ -312,7 +323,14 @@ def probe(recipe):
         kind, entries = "listing", listing(url.rsplit("/", 1)[0] + "/")
     res["index"] = kind
 
-    current = m[1] if m else current_entry(entries, url)
+    current = m[1] if m else current_entry(tuple(entries) + tuple(withdrawn), url)
+    if current in withdrawn:
+        # Upstream withdrew the release we ship: sort the rest against it,
+        # and never let it pass as current.
+        entries = tuple(entries) + (current,)
+        reason = withdrawn[current]
+        res["notes"] = ["the current release was withdrawn"
+                        + (f": {reason}" if reason else "")]
     if current is None or current not in entries:
         return dict(res, status="error",
                     error=f"the current version is not in the {kind} index "
@@ -321,7 +339,7 @@ def probe(recipe):
     res.update(current=current, newer=newer, majors=majors,
                undetermined=undetermined, older=older, ignored=ignored,
                status="update" if newer else "major" if majors
-               else "review" if undetermined else "current")
+               else "review" if undetermined or current in withdrawn else "current")
     return res
 
 
@@ -376,6 +394,7 @@ def describe(r):
                          + (f"  (newest of {n} major versions)" if n > 1 else ""))
         if r["undetermined"]:
             lines.append("undetermined: " + ", ".join(r["undetermined"]))
+        lines += r.get("notes", [])
     if r.get("also_pinned"):
         lines.append("also pinned: " + ", ".join(f"{k}={v}" for k, v in
                                                  r["also_pinned"].items()))
