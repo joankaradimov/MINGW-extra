@@ -3,7 +3,7 @@
 _realname=jpype1
 pkgbase=mingw-w64-python-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-python-${_realname}")
-pkgver=1.8.0
+pkgver=1.8.1
 pkgrel=1
 # The JDBC drivers JPype's ivy.xml pins for its SQL tests
 _h2ver=1.4.200
@@ -44,7 +44,7 @@ source=("https://pypi.org/packages/source/${_realname::1}/${_realname}/${_realna
         "https://repo1.maven.org/maven2/org/hsqldb/hsqldb/${_hsqldbver}/hsqldb-${_hsqldbver}.jar")
 noextract=("h2-${_h2ver}.jar"
            "hsqldb-${_hsqldbver}.jar")
-sha256sums=('09a4d7043877121fe2295252906c7c127cc2d743e04e70b4b2052f99495d5d75'
+sha256sums=('d3b49ba73868eb16045d2870f23d50326caefad7782bb754a82a40738ca369ca'
             'a3377ec6ea7b488bb2d17a66759279ebc270025cc2199e4167ab1014ac8ae9e0'
             '397e9bb38e21f10d2c813e30d9029e085b24f59b55e7660f98dee80609992d90'
             '77887e4d89bddd78438836e130b826fe52043530743f1e3199ab5b2c4d807caf'
