@@ -21,7 +21,7 @@ Upstream: not submitted yet
  create mode 100644 source/asmc/test/src/x64-bin-avx-vex-r.asm
 
 diff --git a/source/asmc/src/codegen.asm b/source/asmc/src/codegen.asm
-index c722436..d559cb7 100644
+index 77da5d4..b170a02 100644
 --- a/source/asmc/src/codegen.asm
 +++ b/source/asmc/src/codegen.asm
 @@ -524,6 +524,7 @@ output_opc proc __ccall uses rdi rbx

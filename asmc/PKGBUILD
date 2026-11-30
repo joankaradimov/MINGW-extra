@@ -3,8 +3,8 @@
 _realname=asmc
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
-_commit=a351591e00e176ed665eb6f0a3bdbfd7b80e448a
-pkgver=2.40.07
+_commit=5f04f22425f35d4aa62c625d56d71c9280f33133
+pkgver=2.41.03
 pkgrel=1
 pkgdesc="Asmc Macro Assembler, compatible with MASM (mingw-w64)"
 arch=('any')
@@ -27,14 +27,12 @@ source=("${_realname}-${_commit}.tar.gz::https://github.com/nidud/asmc/archive/$
         '0002-keep-rex-r-in-the-two-byte-vex-prefix.patch'
         '0003-swap-to-the-store-form-only-when-just-rex-b-is-set.patch'
         '0004-build-against-ucrt.patch'
-        '0005-precompute-the-resource-keyword-hashes.patch'
         'test-asmc.asm')
-sha256sums=('e57ba2029a617ecea9d4881b21b23c19c46fcf4cbcda061cb04c92385e0ebfa1'
-            'ab10ef95b717562e8cd85891da681ca5be3bcd971891701ef60654ca5c6c21bf'
-            '998162e283ec8ed3dbc79c8396f8667829efc5b0521ed0f4ff774772afd3852c'
-            '84b068ecae46007bcc5335ff0b22ce9e9d3577b41187c1d8d388a09cb97f7547'
-            '2878ff717a89046fe2caa6feea1947d6e8984a93fdf7d5058d8b04b3f3cd79fb'
-            'dffdadd066c33612d91c9d3e091f921512cb2987a1efa27489f218644c9f6542'
+sha256sums=('955befd6c795ab1b8c1ed594e7585fbff47f78c2a9e61c0ad06043a1210f905d'
+            '512bf35bf3a418bb75d5fed4671e895044f9b516674de6778726e5baf853bdcb'
+            '9043506c23f03be05acc981d0fd07dcefc7db30f92376f0b596300aa4b3849d2'
+            'caab538757fc63f9b95eb73f0a249c196cb75a61c22b0d7a6d05ad610b3c12df'
+            '527d22d9de518e0327f1cc4540e16238bdd38442596b95f41df40b766ea271de'
             'fcca50c6f2f74da5adeb2d845fbbca0c1f4aa94b01c0b2ab5ff8b3e2ad91652f')
 
 prepare() {

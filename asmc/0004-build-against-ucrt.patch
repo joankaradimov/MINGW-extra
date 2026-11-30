@@ -35,11 +35,11 @@ index d800fa3..3534c20 100644
          .if ( [rbx].FILE._cnt > 0 )
              dec [rbx].FILE._cnt
 diff --git a/source/asmc/src/omf.asm b/source/asmc/src/omf.asm
-index b3b02dd..2a1c165 100644
+index 0b677fb..02250d8 100644
 --- a/source/asmc/src/omf.asm
 +++ b/source/asmc/src/omf.asm
 @@ -1325,6 +1325,25 @@ GetFileTimeStamp proc __ccall private uses rsi rdi filename:string_t
-     .return( statbuf.st_mtime )
+     .return( statbuf.st_mtime.tv_sec )
      endp
  
 +elseifdef _UCRT
