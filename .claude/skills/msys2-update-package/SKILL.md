@@ -119,6 +119,38 @@ held. A dependent only builds against the new release once it is installed: when
 dependency passes its isolated test, `pacman -U` it into the real root, the one install the
 skills allow (`msys2-dependencies`).
 
+**A package that builds itself.** A recipe with its own package in `makedepends`, such as a
+compiler or assembler written in its own language, is built by the release already published:
+CI installs that one and ignores the self-dependency when ordering builds. So the target has to
+be a release the published one can build. Find out first, by building the target with the
+installed package. When the new sources need something the old tool lacks (a header that
+refuses older versions, a new directive, a macro it cannot expand), the update goes through the
+releases in between, each built by the one before it:
+
+- Find the newest release the current one builds. The sources' version checks and the release
+  notes point at it, and a build settles it. Repeat from there, in as few steps as the builds
+  allow.
+- When no release gets past a wall, a bridge patch in that one step does by hand what the old
+  tool cannot, such as replacing a macro with the values it computes. Its `Upstream:` line says
+  it only exists to build that step with the previous one, and the next step drops it. Prove it
+  changes nothing: the step built with and without it gives identical output.
+- Each step is a full update (Phases 2 to 5): its own `pkgver`, `pkgrel=1` and patches, and its
+  own branch when the patches live on one. Install each step before building the next, since
+  that is what CI will have. Its `check()` should show the bootstrap still reaching a fixed
+  point (the built tool rebuilds itself identically). Whatever other packages here build with
+  it should come out the same as with the step before.
+- Save each step's recipe and patches outside the checkout and leave the target in the working
+  tree; the maintainer commits the steps in order.
+- CI builds the recipe at the pushed HEAD with whatever is published, so the steps go out one
+  push at a time, each once the repository's database lists the one before. Pushed together,
+  they skip to the target, built by the old release.
+- Once a step is published, compare it with the local build: its `.BUILDINFO` names the package
+  that built it, and the binaries should differ only in timestamps, checksums and toolchain
+  version strings.
+
+The recipe's comment says that it builds with itself, and how to start the chain over without a
+published package, for example from a prebuilt binary in the source tarball.
+
 **Stop and ask before editing** when the target is a held major or the application call is
 close; when the new release bundles a new library, changes its license, or drops Windows or
 GNU-toolchain support; when the recipe needs a rewrite rather than a bump (a new build system, a
@@ -307,16 +339,20 @@ Draft one commit message per package, or one for a parent and the packages pinne
 
 The subject is `<pkg>: Update to <version>`, or `<pkg>: Rebuild against <dep> <version>` for a
 dependent rebuilt for an ABI change. The subject and two or three bullets stay within 52
-columns; measure them (`awk '{print length}'`). The patch-by-patch detail belongs in the
-report, not the message. Say that a library and the dependents rebuilt for it must reach CI in
-one push, or the library is published first and the published dependents break. Do not commit:
-the maintainer commits by hand.
+columns; measure them (`awk '{print length}'`). Give no bullets when the subject says it all,
+and none that narrate the work, such as which step of how many: the patch-by-patch detail and
+the story belong in the report, not the message. Say that a library and the dependents rebuilt
+for it must reach CI in one push, or the library is published first and the published
+dependents break; and that the steps of a package that builds itself go one push each. Do not
+commit: the maintainer commits by hand.
 
 ## Checklist
 
 - [ ] target is the newest release in the current major; majors held unless the package is an
       application, with the reason stated
 - [ ] packages pinned to another moved with it, dependencies before dependents
+- [ ] a package that builds itself reaches the target from the published release, or goes
+      through steps, each verified and pushed once the one before is published
 - [ ] build-file diff and release notes read; nothing newly bundled, no license change
 - [ ] `pkgver`, `pkgrel=1`, commit pins and `also pinned` variables updated; `updpkgsums`
 - [ ] every patch kept, refreshed or retired, with `prepare()` printing no fuzz
