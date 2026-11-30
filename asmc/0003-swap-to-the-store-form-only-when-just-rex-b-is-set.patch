@@ -3,20 +3,25 @@ From: Joan Karadimov <joan.karadimov@gmail.com>
 Date: Mon, 5 Oct 2026 04:02:26 +0300
 Subject: [PATCH] Swap to the store form only when just REX.B is set
 
-A register move whose source needs REX.B is switched to its store form, so
-that it fits the two-byte VEX prefix. The test masked REX with 0x0B, which
-leaves out R, so a move that needs both was swapped too and lost B:
-vmovdqa xmm8,xmm10 came out as vmovdqa xmm0,xmm10.
+- A register move whose source needs REX.B is switched to its store
+  form, so that it fits the two-byte VEX prefix.
+- The check masked REX with 0x0B (W, X and B), which leaves out R. A
+  move that needs both R and B was swapped too and lost B:
+  vmovdqa xmm8,xmm10 came out as vmovdqa xmm0,xmm10.
+- Mask with 0x0F instead. A move that also needs R takes the three-byte
+  prefix either way, so the load form keeps both bits.
+- New test x64-bin-avx-swap.2 checks such moves against LLVM MC, along
+  with an R-only and a B-only one.
 
 Upstream: not submitted yet
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- source/asmc/src/codegen.asm | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+ source/asmc/src/codegen.asm                 |  2 +-
+ source/asmc/test/src/x64-bin-avx-swap.2.asm | 32 +++++++++++++++++++++
+ 2 files changed, 33 insertions(+), 1 deletion(-)
+ create mode 100644 source/asmc/test/src/x64-bin-avx-swap.2.asm
 
 diff --git a/source/asmc/src/codegen.asm b/source/asmc/src/codegen.asm
-index a014410..deb65fe 100644
+index d559cb7..f68f28e 100644
 --- a/source/asmc/src/codegen.asm
 +++ b/source/asmc/src/codegen.asm
 @@ -345,7 +345,7 @@ output_opc proc __ccall uses rdi rbx
@@ -24,7 +29,45 @@ index a014410..deb65fe 100644
              mov al,[rsi].Rex
              mov ah,[rsi].rm_byte
 -            and eax,0xC00B
-+            and eax,0xC00F  ; only REX.B: with REX.R too, the swap can't drop it
++            and eax,0xC00F
              .if ( eax == 0xC001 )
                  add rdi,instr_item
                  mov [rsi].pinstr,rdi
+diff --git a/source/asmc/test/src/x64-bin-avx-swap.2.asm b/source/asmc/test/src/x64-bin-avx-swap.2.asm
+new file mode 100644
+index 0000000..f9046be
+--- /dev/null
++++ b/source/asmc/test/src/x64-bin-avx-swap.2.asm
+@@ -0,0 +1,32 @@
++; X64-BIN-AVX-SWAP.2.ASM--
++;
++; A register move is switched to its store form only when just the source
++; needs REX.B. If the destination needs REX.R as well, the 3-byte VEX
++; prefix is needed anyway and the load form keeps both. Reference
++; encodings from LLVM MC. vmovq and vmovupd are left out: asmc sets the
++; ignored VEX.W in their 3-byte form, where LLVM MC leaves it clear.
++;
++testcase macro B, S
++ ifdef BIN
++  db B
++ else
++  S
++ endif
++ endm
++.code
++testcase <0xc4,0x41,0x7d,0x28,0xc2>, <vmovapd ymm8,ymm10>
++testcase <0xc4,0x41,0x7c,0x28,0xc2>, <vmovaps ymm8,ymm10>
++testcase <0xc4,0x41,0x7d,0x6f,0xc2>, <vmovdqa ymm8,ymm10>
++testcase <0xc4,0x41,0x7e,0x6f,0xc2>, <vmovdqu ymm8,ymm10>
++testcase <0xc4,0x41,0x7c,0x10,0xc2>, <vmovups ymm8,ymm10>
++testcase <0xc4,0x41,0x79,0x28,0xc2>, <vmovapd xmm8,xmm10>
++testcase <0xc4,0x41,0x78,0x28,0xc2>, <vmovaps xmm8,xmm10>
++testcase <0xc4,0x41,0x79,0x6f,0xc2>, <vmovdqa xmm8,xmm10>
++testcase <0xc4,0x41,0x7a,0x6f,0xc2>, <vmovdqu xmm8,xmm10>
++testcase <0xc4,0x41,0x78,0x10,0xc2>, <vmovups xmm8,xmm10>
++testcase <0xc4,0x41,0x4b,0x10,0xc2>, <vmovsd xmm8,xmm6,xmm10>
++testcase <0xc4,0x41,0x4a,0x10,0xc2>, <vmovss xmm8,xmm6,xmm10>
++; only REX.R: load form, only REX.B: store form
++testcase <0xc5,0x79,0x6f,0xc2>, <vmovdqa xmm8,xmm2>
++testcase <0xc5,0x79,0x7f,0xd2>, <vmovdqa xmm2,xmm10>
++end

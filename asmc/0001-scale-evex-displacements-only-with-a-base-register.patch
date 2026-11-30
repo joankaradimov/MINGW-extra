@@ -3,37 +3,77 @@ From: Joan Karadimov <joan.karadimov@gmail.com>
 Date: Mon, 5 Oct 2026 04:02:25 +0300
 Subject: [PATCH] Scale EVEX displacements only with a base register
 
-The EVEX disp8*N compression forced MOD_10 on every memory operand with a
-nonzero displacement and then tried to rescale it. A RIP-relative operand
-such as [table+256] has no base register, so it became [rbp+disp8], and its
-fixup was written over the next instruction. A displacement that carries a
-fixup must keep all 32 bits anyway. Rescale only [reg+disp] without one.
-
-Found assembling OpenJDK's SVML sources (libjsvml), which address their
-constant tables this way throughout.
+- EVEX stores an 8-bit displacement scaled by the operand size
+  (disp8*N). asmc set MOD_10 on every memory operand with a nonzero
+  displacement and then tried to rescale it.
+- An operand with no base register (RIP-relative, or [index*n+disp32])
+  uses MOD_00 and a disp32. MOD_10 made it rbp-based: [table+256] came
+  out as [rbp+disp8], and its fixup was written over the next
+  instruction.
+- A displacement that carries a fixup must keep all 32 bits anyway.
+- Now only [reg+disp] without a fixup is rescaled.
+- Found while assembling OpenJDK's SVML sources (libjsvml), which
+  address their constant tables this way throughout.
+- New test x64-bin-avx512-disp8 checks these forms against LLVM MC.
 
 Upstream: not submitted yet
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- source/asmc/src/codegen.asm | 6 +++++-
- 1 file changed, 5 insertions(+), 1 deletion(-)
+ source/asmc/src/codegen.asm                   |  2 +-
+ source/asmc/test/src/x64-bin-avx512-disp8.asm | 35 +++++++++++++++++++
+ 2 files changed, 36 insertions(+), 1 deletion(-)
+ create mode 100644 source/asmc/test/src/x64-bin-avx512-disp8.asm
 
 diff --git a/source/asmc/src/codegen.asm b/source/asmc/src/codegen.asm
-index 37cd9e1..ce8a133 100644
+index 37cd9e1..c722436 100644
 --- a/source/asmc/src/codegen.asm
 +++ b/source/asmc/src/codegen.asm
-@@ -803,8 +803,12 @@ output_opc proc __ccall uses rdi rbx
-                 mov edx,m_opid
+@@ -804,7 +804,7 @@ output_opc proc __ccall uses rdi rbx
  
                  ; the displacement in disp8 will be scaled in MOD_01
-+                ;
-+                ; Only a [reg+disp] operand without a fixup can be rescaled:
-+                ; with no base register (MOD_00: RIP-relative or [index*n+disp32])
-+                ; MOD_10 would make it rbp-based, and a fixup needs all 32 bits.
  
 -                .if ( eax && [rsi].opnd[rdx].data32l )
 +                .if ( eax && [rsi].opnd[rdx].data32l && ![rsi].opnd[rdx].InsFixup && [rsi].rm_byte & ( MOD_01 or MOD_10 ) )
  
                      or  [rsi].rm_byte,MOD_10 ; [reg+disp32]
                      and [rsi].rm_byte,not MOD_01
+diff --git a/source/asmc/test/src/x64-bin-avx512-disp8.asm b/source/asmc/test/src/x64-bin-avx512-disp8.asm
+new file mode 100644
+index 0000000..2519e90
+--- /dev/null
++++ b/source/asmc/test/src/x64-bin-avx512-disp8.asm
+@@ -0,0 +1,35 @@
++; X64-BIN-AVX512-DISP8.ASM--
++;
++; EVEX disp8*N compression applies only to [reg+disp] without a fixup.
++; With no base register (RIP-relative or [index*n+disp32]) the operand
++; must keep MOD_00 and its disp32, not become rbp-based, and a fixup
++; needs all 32 bits. Reference encodings from LLVM MC (linked at 0).
++;
++testcase macro B, S
++ ifdef BIN
++  db B
++ else
++  S
++ endif
++ endm
++.code
++; no base register
++testcase <0x62,0xf1,0xf5,0x48,0x58,0x04,0xc5,0x00,0x01,0x00,0x00>, <vaddpd zmm0,zmm1,[rax*8+256]>
++testcase <0x62,0xf1,0xf5,0x48,0x58,0x04,0xc5,0x40,0x00,0x00,0x00>, <vaddpd zmm0,zmm1,[rax*8+64]>
++testcase <0x62,0xf1,0xf5,0x48,0x58,0x04,0xc5,0x03,0x00,0x00,0x00>, <vaddpd zmm0,zmm1,[rax*8+3]>
++testcase <0x62,0xf1,0xf5,0x48,0x58,0x05,0x60,0x00,0x00,0x00>, <vaddpd zmm0,zmm1,zmmword ptr table>
++testcase <0x62,0xf1,0xf5,0x48,0x58,0x05,0x56,0x01,0x00,0x00>, <vaddpd zmm0,zmm1,zmmword ptr table[256]>
++testcase <0x62,0xf1,0xf5,0x48,0x58,0x05,0x8c,0x00,0x00,0x00>, <vaddpd zmm0,zmm1,zmmword ptr table[64]>
++testcase <0x62,0xf1,0xf5,0x48,0x58,0x05,0x45,0x00,0x00,0x00>, <vaddpd zmm0,zmm1,zmmword ptr table[3]>
++testcase <0x62,0xf1,0xfe,0x48,0x6f,0x15,0xb8,0x00,0x00,0x00>, <vmovdqu64 zmm2,zmmword ptr table[128]>
++testcase <0x62,0xf1,0x74,0x29,0x58,0x05,0x4e,0x00,0x00,0x00>, <vaddps ymm0{k1},ymm1,ymmword ptr table[32]>
++testcase <0x62,0xf1,0xf5,0x58,0x58,0x05,0x2c,0x00,0x00,0x00>, <vaddpd zmm0,zmm1,real8 bcst table[8]>
++; a displacement with a fixup
++testcase <0x62,0xf1,0xf5,0x48,0x58,0x80,0xcb,0x00,0x00,0x00>, <vaddpd zmm0,zmm1,table[rax+64]>
++testcase <0x62,0xf1,0xf5,0x48,0x58,0x04,0xc5,0xcb,0x00,0x00,0x00>, <vaddpd zmm0,zmm1,table[rax*8+64]>
++; [reg+disp] without a fixup is still scaled
++testcase <0x62,0xf1,0xf5,0x48,0x58,0x40,0x04>, <vaddpd zmm0,zmm1,[rax+256]>
++testcase <0x62,0xf1,0xf5,0x48,0x58,0x44,0xc8,0x04>, <vaddpd zmm0,zmm1,[rax+rcx*8+256]>
++table label zmmword
++db 64 dup(0)
++end

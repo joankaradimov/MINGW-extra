@@ -3,9 +3,9 @@
 _realname=asmc
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
-_commit=111696c2285ffee0a359d04f2d1283c3e50b42fe
-pkgver=2.39.17
-pkgrel=2
+_commit=216992125a16352f4c85dceff6b4792375ce929f
+pkgver=2.40.04
+pkgrel=1
 pkgdesc="Asmc Macro Assembler, compatible with MASM (mingw-w64)"
 arch=('any')
 mingw_arch=('ucrt64' 'clang64')
@@ -16,8 +16,10 @@ msys2_references=(
 )
 license=('spdx:GPL-2.0-or-later')
 # asmc is written in its own dialect, so it builds with the packaged asmc.
-# Without one, the bin/asmc64.exe in the tarball can start the chain over,
-# as it did for 2.39.17-1.
+# An update can only reach a release that asmc can assemble, so a long one
+# goes through the releases in between. Without a packaged asmc, the
+# bin/asmc64.exe in the tarball can start the chain over, as it did for
+# 2.39.17-1.
 makedepends=("${MINGW_PACKAGE_PREFIX}-asmc"
              "${MINGW_PACKAGE_PREFIX}-cc")
 source=("${_realname}-${_commit}.tar.gz::https://github.com/nidud/asmc/archive/${_commit}.tar.gz"
@@ -26,11 +28,11 @@ source=("${_realname}-${_commit}.tar.gz::https://github.com/nidud/asmc/archive/$
         '0003-swap-to-the-store-form-only-when-just-rex-b-is-set.patch'
         '0004-build-against-ucrt.patch'
         'test-asmc.asm')
-sha256sums=('fdbbe650d02a9114b75f66caced5154f7747816646c8ec9733e6699346e7b995'
-            'e2879dddc53bcfbdc1707d5d07bf76c56809d39904277d453a1ebd9d57a51cce'
-            '0186afabcda65fdc7db9f4c134409c8c454ccbc62644d3a612f99ab7ff064244'
-            '6dd46f24e712085e1ebbf2eff009ae3d71857faa8daa66b150e62506a025539f'
-            'a3e32641b7ffad7257527b93633f6bb3e83c3433a4223778efc2c562f276fd8b'
+sha256sums=('421312ca4e56e884041088c320e232a76942104e7d12ca446c4745ba48439995'
+            'ab10ef95b717562e8cd85891da681ca5be3bcd971891701ef60654ca5c6c21bf'
+            '998162e283ec8ed3dbc79c8396f8667829efc5b0521ed0f4ff774772afd3852c'
+            '84b068ecae46007bcc5335ff0b22ce9e9d3577b41187c1d8d388a09cb97f7547'
+            '2878ff717a89046fe2caa6feea1947d6e8984a93fdf7d5058d8b04b3f3cd79fb'
             'fcca50c6f2f74da5adeb2d845fbbca0c1f4aa94b01c0b2ab5ff8b3e2ad91652f')
 
 prepare() {

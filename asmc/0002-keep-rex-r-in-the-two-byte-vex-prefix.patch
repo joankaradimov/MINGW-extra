@@ -3,33 +3,88 @@ From: Joan Karadimov <joan.karadimov@gmail.com>
 Date: Mon, 5 Oct 2026 04:02:26 +0300
 Subject: [PATCH] Keep REX.R in the two-byte VEX prefix
 
-VX_RW1 marks instructions whose EVEX form needs W1, such as VADDPD, and
-output_opc() seeds it into bit 7 of the second VEX byte. That bit is W in
-the three-byte prefix but the inverted R in the two-byte one, which can only
-be set there, never cleared. Every high register in ModRM.reg lost its top
-bit: vaddpd xmm8,xmm3,xmm5 came out as vaddpd xmm0,xmm3,xmm5. Clear the bit
-before setting R; the two-byte form has no W.
+- VX_RW1 marks instructions whose EVEX form needs W1, such as VADDPD.
+  output_opc() seeds it into bit 7 of the second VEX byte.
+- That bit is W in the three-byte prefix but the inverted R in the
+  two-byte one, and the code there could only set it, never clear it.
+- So every high register in ModRM.reg lost its top bit:
+  vaddpd xmm8,xmm3,xmm5 came out as vaddpd xmm0,xmm3,xmm5.
+- Clear the bit before setting R; the two-byte form has no W.
+- New test x64-bin-avx-vex-r checks 35 such instructions against
+  LLVM MC.
 
 Upstream: not submitted yet
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- source/asmc/src/codegen.asm | 5 +++++
- 1 file changed, 5 insertions(+)
+ source/asmc/src/codegen.asm                |  1 +
+ source/asmc/test/src/x64-bin-avx-vex-r.asm | 50 ++++++++++++++++++++++
+ 2 files changed, 51 insertions(+)
+ create mode 100644 source/asmc/test/src/x64-bin-avx-vex-r.asm
 
 diff --git a/source/asmc/src/codegen.asm b/source/asmc/src/codegen.asm
-index ce8a133..a014410 100644
+index c722436..d559cb7 100644
 --- a/source/asmc/src/codegen.asm
 +++ b/source/asmc/src/codegen.asm
-@@ -524,6 +524,11 @@ output_opc proc __ccall uses rdi rbx
+@@ -524,6 +524,7 @@ output_opc proc __ccall uses rdi rbx
              and al,7
              shl al,5
              or  bl,al   ; P0.RXB
-+            ;
-+            ; bit 7 is R in the 2-byte form, not W: drop the VX_RW1 seed,
-+            ; which is meant for EVEX.W, or every REX.R would be lost
-+            ;
 +            and bh,0x7F
              .if ( ![rsi].Rex.R )
                  or bh,0x80
              .endif
+diff --git a/source/asmc/test/src/x64-bin-avx-vex-r.asm b/source/asmc/test/src/x64-bin-avx-vex-r.asm
+new file mode 100644
+index 0000000..d0c4640
+--- /dev/null
++++ b/source/asmc/test/src/x64-bin-avx-vex-r.asm
+@@ -0,0 +1,50 @@
++; X64-BIN-AVX-VEX-R.ASM--
++;
++; The 2-byte VEX prefix of instructions whose EVEX form is W1: bit 7 is
++; the inverted REX.R there, not W, so a high register in ModRM.reg must
++; keep its top bit. Reference encodings from LLVM MC.
++;
++testcase macro B, S
++ ifdef BIN
++  db B
++ else
++  S
++ endif
++ endm
++.code
++testcase <0xc5,0x61,0x58,0xc5>, <vaddpd xmm8,xmm3,xmm5>
++testcase <0xc5,0x65,0x58,0xfd>, <vaddpd ymm15,ymm3,ymm5>
++testcase <0xc5,0x61,0x5c,0xc5>, <vsubpd xmm8,xmm3,xmm5>
++testcase <0xc5,0x61,0x59,0xc5>, <vmulpd xmm8,xmm3,xmm5>
++testcase <0xc5,0x61,0x5e,0xc5>, <vdivpd xmm8,xmm3,xmm5>
++testcase <0xc5,0x61,0x5d,0xc5>, <vminpd xmm8,xmm3,xmm5>
++testcase <0xc5,0x61,0x5f,0xc5>, <vmaxpd xmm8,xmm3,xmm5>
++testcase <0xc5,0x79,0x51,0xc5>, <vsqrtpd xmm8,xmm5>
++testcase <0xc5,0x61,0x54,0xc5>, <vandpd xmm8,xmm3,xmm5>
++testcase <0xc5,0x61,0x55,0xc5>, <vandnpd xmm8,xmm3,xmm5>
++testcase <0xc5,0x61,0x56,0xc5>, <vorpd xmm8,xmm3,xmm5>
++testcase <0xc5,0x61,0x57,0xc5>, <vxorpd xmm8,xmm3,xmm5>
++testcase <0xc5,0x61,0x14,0xc5>, <vunpcklpd xmm8,xmm3,xmm5>
++testcase <0xc5,0x61,0x15,0xc5>, <vunpckhpd xmm8,xmm3,xmm5>
++testcase <0xc5,0x61,0xc6,0xc5,0x01>, <vshufpd xmm8,xmm3,xmm5,1>
++testcase <0xc5,0x63,0x58,0xc5>, <vaddsd xmm8,xmm3,xmm5>
++testcase <0xc5,0x63,0x59,0xc5>, <vmulsd xmm8,xmm3,xmm5>
++testcase <0xc5,0x63,0x5e,0xc5>, <vdivsd xmm8,xmm3,xmm5>
++testcase <0xc5,0x63,0x5d,0xc5>, <vminsd xmm8,xmm3,xmm5>
++testcase <0xc5,0x63,0x5f,0xc5>, <vmaxsd xmm8,xmm3,xmm5>
++testcase <0xc5,0x63,0x51,0xc5>, <vsqrtsd xmm8,xmm3,xmm5>
++testcase <0xc5,0x63,0x5a,0xc5>, <vcvtsd2ss xmm8,xmm3,xmm5>
++testcase <0xc5,0x79,0x2f,0xc5>, <vcomisd xmm8,xmm5>
++testcase <0xc5,0x79,0x2e,0xc5>, <vucomisd xmm8,xmm5>
++testcase <0xc5,0x7b,0x12,0xc5>, <vmovddup xmm8,xmm5>
++testcase <0xc5,0x7a,0x7e,0xc5>, <vmovq xmm8,xmm5>
++testcase <0xc5,0x79,0x10,0xc5>, <vmovupd xmm8,xmm5>
++testcase <0xc5,0x79,0x10,0x00>, <vmovupd xmm8,[rax]>
++testcase <0xc5,0x61,0x58,0x40,0x10>, <vaddpd xmm8,xmm3,[rax+16]>
++testcase <0xc5,0x61,0xd4,0xc5>, <vpaddq xmm8,xmm3,xmm5>
++testcase <0xc5,0x61,0xfb,0xc5>, <vpsubq xmm8,xmm3,xmm5>
++testcase <0xc5,0x61,0xf3,0xc5>, <vpsllq xmm8,xmm3,xmm5>
++testcase <0xc5,0x61,0xd3,0xc5>, <vpsrlq xmm8,xmm3,xmm5>
++testcase <0xc5,0x61,0x6c,0xc5>, <vpunpcklqdq xmm8,xmm3,xmm5>
++testcase <0xc5,0x61,0x6d,0xc5>, <vpunpckhqdq xmm8,xmm3,xmm5>
++end
