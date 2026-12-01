@@ -1,0 +1,137 @@
+# Maintainer: Joan Karadimov <joan.karadimov@gmail.com>
+
+_realname=trenchbroom
+pkgbase=mingw-w64-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
+pkgver=2026.2
+pkgrel=1
+pkgdesc="Level editor for Quake-engine based games (mingw-w64)"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64')
+url='https://trenchbroom.github.io/'
+license=('spdx:GPL-3.0-or-later AND OFL-1.1 AND CC-BY-4.0')
+msys2_repository_url='https://github.com/TrenchBroom/TrenchBroom'
+msys2_references=(
+  'aur: trenchbroom-git'
+)
+depends=("${MINGW_PACKAGE_PREFIX}-cc-libs"
+         "${MINGW_PACKAGE_PREFIX}-assimp"
+         "${MINGW_PACKAGE_PREFIX}-cpptrace"
+         "${MINGW_PACKAGE_PREFIX}-freeimage"
+         "${MINGW_PACKAGE_PREFIX}-freetype"
+         "${MINGW_PACKAGE_PREFIX}-miniz"
+         "${MINGW_PACKAGE_PREFIX}-qt6-base"
+         "${MINGW_PACKAGE_PREFIX}-qt6-svg"
+         "${MINGW_PACKAGE_PREFIX}-tinyxml2")
+makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
+             "${MINGW_PACKAGE_PREFIX}-cmake"
+             "${MINGW_PACKAGE_PREFIX}-ninja"
+             "${MINGW_PACKAGE_PREFIX}-compile-time-regular-expressions"
+             "${MINGW_PACKAGE_PREFIX}-fmt"
+             "${MINGW_PACKAGE_PREFIX}-stduuid")
+checkdepends=("${MINGW_PACKAGE_PREFIX}-catch")
+# pandoc renders the HTML manual at build time and is not installed. MSYS2 has
+# no GHC to build it with, so this is upstream's Windows release, pinned.
+_pandocver=3.14
+source=("${_realname}-${pkgver}.tar.gz::https://github.com/TrenchBroom/TrenchBroom/archive/refs/tags/v${pkgver}.tar.gz"
+        "https://github.com/jgm/pandoc/releases/download/${_pandocver}/pandoc-${_pandocver}-windows-x86_64.zip"
+        0001-use-vcpkg-only-when-its-submodule-is-checked-out.patch
+        0002-let-a-source-archive-build-pass-its-version-description.patch
+        0003-build-the-tests-only-when-build-testing-is-on.patch
+        0004-find-the-freetype-headers-under-freetype2.patch
+        0005-compile-the-resource-file-under-mingw.patch
+        0006-install-a-prefix-layout-under-mingw.patch
+        0007-add-an-option-to-switch-off-updates.patch
+        0008-include-the-standard-headers-that-are-used.patch
+        0009-link-tbgllib-with-freeimage.patch
+        0010-pass-the-ld64-only-linker-flag-only-on-apple.patch
+        0011-report-malformed-utf-8-paths-as-system-error-under-libc.patch
+        0012-create-test-symlinks-with-the-windows-api-under-libstdc.patch)
+sha256sums=('3989d4adc45bda543b42c0f3eacea5e75de90b1fd22704ab4f37466b728f3ab7'
+            '0144b96e8c7b023fd382ec5ef5bdc475e873f1019d6fa72502492df2c9a94a3b'
+            '20e53a394b8e4006bf20bf54fd6d04feebcd2446a9a9dee69a033d23e9203297'
+            'b84944c6ee767d72008c6f1b4ceb4db86281915fb91fb0777cd4e5a10af549b6'
+            '3e5ff53c1a0cb30bbfcf164cb964a7f817833b9f050aefbec04af4f0d6dbb006'
+            '26e42a2be1a1df1b763b1322f1a318687523e2e5c146b805b572a1424b2f2aff'
+            'b3772bab5dea81827905556edccc70449cabf12d89245f24520cd8e537858e1d'
+            '9c4093fdaf2c01cc65af79d25291f6271a44b8dab956748f7ad9c076417aeb8a'
+            'd668f74154577dddbaaee71a8e58a5c7a080cdd12a6281f05f277ce84c7fc682'
+            '4a339b71bd4fc19e65f165aa4284ad6fb6d6bb08804490d45ae750e2a0d494d8'
+            '1252effabdc0e3fb344752f7006b6f6cc842c7cf6dfe78ce6b24cbb76074dfce'
+            '5a471d418e4d991b9717a5b7acec64afda1c50543d729a2df93ec6c5bae5b30b'
+            '79d0c48b47ab87c936c522c49437930bc0dca127bbe176f2a35b487ceaaa60ff'
+            '658e6f82a9a3708d4c337c4a894600c751be67f15a462c345fb30828e68a3d50')
+
+apply_patch_with_msg() {
+  for _patch in "$@"; do
+    msg2 "Applying ${_patch}"
+    patch -Np1 -i "${srcdir}/${_patch}"
+  done
+}
+
+prepare() {
+  cd "TrenchBroom-${pkgver}"
+  rm -r vcpkg vcpkg-overlay-ports
+
+  apply_patch_with_msg \
+    0001-use-vcpkg-only-when-its-submodule-is-checked-out.patch \
+    0002-let-a-source-archive-build-pass-its-version-description.patch \
+    0003-build-the-tests-only-when-build-testing-is-on.patch \
+    0004-find-the-freetype-headers-under-freetype2.patch
+  patch -Np1 --binary -i "${srcdir}/0005-compile-the-resource-file-under-mingw.patch"
+  apply_patch_with_msg \
+    0006-install-a-prefix-layout-under-mingw.patch \
+    0007-add-an-option-to-switch-off-updates.patch \
+    0008-include-the-standard-headers-that-are-used.patch \
+    0009-link-tbgllib-with-freeimage.patch \
+    0010-pass-the-ld64-only-linker-flag-only-on-apple.patch \
+    0011-report-malformed-utf-8-paths-as-system-error-under-libc.patch \
+    0012-create-test-symlinks-with-the-windows-api-under-libstdc.patch
+}
+
+build() {
+  declare -a extra_config
+  if check_option "debug" "n"; then
+    extra_config+=("-DCMAKE_BUILD_TYPE=Release")
+  else
+    extra_config+=("-DCMAKE_BUILD_TYPE=Debug")
+  fi
+
+  # cmake/packages holds upstream's find scripts for FreeImage, FreeType and
+  # tinyxml2, which MSYS2 ships without CMake packages. Updates come from
+  # pacman, so the built-in updater, which would overwrite the prefix with
+  # upstream's MSVC build, is switched off.
+  MSYS2_ARG_CONV_EXCL="-DCMAKE_INSTALL_PREFIX=" \
+    cmake \
+      -GNinja \
+      -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}" \
+      "${extra_config[@]}" \
+      -DCMAKE_PREFIX_PATH="$(cygpath -m "${srcdir}/TrenchBroom-${pkgver}/cmake/packages")" \
+      -DPANDOC_PATH="$(cygpath -m "${srcdir}/pandoc-${_pandocver}/pandoc.exe")" \
+      -DTB_GIT_DESCRIBE="v${pkgver}" \
+      -DTB_SKIP_WINDEPLOYQT=ON \
+      -DTB_ENABLE_UPDATES=OFF \
+      -DBUILD_TESTING=OFF \
+      -S "TrenchBroom-${pkgver}" \
+      -B "build-${MSYSTEM}"
+
+  cmake --build "build-${MSYSTEM}"
+}
+
+check() {
+  cmake -DBUILD_TESTING=ON "build-${MSYSTEM}"
+  cmake --build "build-${MSYSTEM}"
+  QT_QPA_PLATFORM=offscreen ctest --test-dir "build-${MSYSTEM}" --output-on-failure
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install "build-${MSYSTEM}"
+
+  cd "TrenchBroom-${pkgver}"
+  install -Dm644 LICENSE.txt \
+    "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/LICENSE.txt"
+  install -Dm644 "app/TrenchBroom/resources/fonts/SIL Open Font License.txt" \
+    "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/fonts/SIL Open Font License.txt"
+  install -Dm644 app/TrenchBroom/resources/graphics/images/credits.md \
+    "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/images/credits.md"
+}

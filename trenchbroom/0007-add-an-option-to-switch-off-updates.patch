@@ -1,0 +1,67 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 1 Dec 2026 23:00:00 +0200
+Subject: [PATCH] Add an option to switch off updates
+
+On Windows the updater is enabled whenever the program is called
+TrenchBroom.exe, so a packaged copy would offer to overwrite its files in
+the prefix with upstream's MSVC release. TB_ENABLE_UPDATES=OFF disables
+it, the way a portable build already does, and skips the first-run
+question whether to check for updates automatically, which upstream asks
+even when the updater is disabled.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ lib/TbUiLib/CMakeLists.txt        | 5 +++++
+ lib/TbUiLib/src/AppController.cpp | 4 ++++
+ lib/TbUiLib/src/UpdateConfig.cpp  | 5 +++++
+ 3 files changed, 14 insertions(+)
+
+diff --git a/lib/TbUiLib/CMakeLists.txt b/lib/TbUiLib/CMakeLists.txt
+index ca016f1..92cadbc 100644
+--- a/lib/TbUiLib/CMakeLists.txt
++++ b/lib/TbUiLib/CMakeLists.txt
+@@ -486,6 +486,11 @@ target_sources(TbUiLib
+     ${CMAKE_CURRENT_SOURCE_DIR}/include/ui/WidgetState.h
+ )
+ 
++option(TB_ENABLE_UPDATES "Check for, download and install new releases" ON)
++if(NOT TB_ENABLE_UPDATES)
++  target_compile_definitions(TbUiLib PRIVATE TB_DISABLE_UPDATES)
++endif()
++
+ target_link_libraries(TbUiLib
+   PRIVATE
+     CompilerConfig
+diff --git a/lib/TbUiLib/src/AppController.cpp b/lib/TbUiLib/src/AppController.cpp
+index 9107bf5..31d160e 100644
+--- a/lib/TbUiLib/src/AppController.cpp
++++ b/lib/TbUiLib/src/AppController.cpp
+@@ -264,6 +264,10 @@ ActionManager& AppController::actionManager()
+ 
+ void AppController::askForAutoUpdates()
+ {
++#if defined(TB_DISABLE_UPDATES)
++  return;
++#endif
++
+   if (pref(Preferences::AskForAutoUpdates))
+   {
+     auto& prefs = PreferenceManager::instance();
+diff --git a/lib/TbUiLib/src/UpdateConfig.cpp b/lib/TbUiLib/src/UpdateConfig.cpp
+index dfbf79c..bef349f 100644
+--- a/lib/TbUiLib/src/UpdateConfig.cpp
++++ b/lib/TbUiLib/src/UpdateConfig.cpp
+@@ -47,6 +47,11 @@ namespace
+ 
+ bool shouldEnableUpdating()
+ {
++#if defined(TB_DISABLE_UPDATES)
++  // Installed by a package manager, which also updates it.
++  return false;
++#endif
++
+   if (SystemPaths::isPortable())
+   {
+     return false;

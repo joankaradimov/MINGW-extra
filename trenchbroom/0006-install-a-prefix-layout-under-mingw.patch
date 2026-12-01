@@ -1,0 +1,40 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 1 Dec 2026 23:00:00 +0200
+Subject: [PATCH] Install a prefix layout under MinGW
+
+The Windows install rules build a portable folder: everything in the
+prefix root, every DLL the program loads (GET_RUNTIME_DEPENDENCIES), Qt's
+plugins, and an update script that deletes the installed files. In a
+MinGW prefix the DLLs and plugins belong to their own packages. Install
+the program to bin and its resources to share/TrenchBroom, where
+SystemPaths already looks for them (next to bin, as in the AppImage).
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ app/TrenchBroom/CMakeLists.txt | 11 ++++++++++-
+ 1 file changed, 10 insertions(+), 1 deletion(-)
+
+diff --git a/app/TrenchBroom/CMakeLists.txt b/app/TrenchBroom/CMakeLists.txt
+index faafb34..9e58eb1 100644
+--- a/app/TrenchBroom/CMakeLists.txt
++++ b/app/TrenchBroom/CMakeLists.txt
+@@ -339,7 +339,16 @@ set(CPACK_PACKAGE_VENDOR "TrenchBroom")
+ set(CPACK_STRIP_FILES FALSE)
+ 
+ # Platform specific CPack configuration
+-if(WIN32)
++if(MINGW)
++    # A package for a MinGW prefix: the program in bin, its resources in
++    # share/TrenchBroom, where SystemPaths looks for them next to bin, and
++    # the libraries and Qt plugins from their own packages.
++    install(TARGETS TrenchBroom RUNTIME DESTINATION bin COMPONENT TrenchBroom)
++    foreach(TB_RESOURCE_SUBDIR defaults fonts games images manual shader stylesheets)
++        install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/${TB_RESOURCE_SUBDIR}"
++                DESTINATION share/TrenchBroom COMPONENT TrenchBroom)
++    endforeach()
++elseif(WIN32)
+     # Copy PDB files (msvc debug symbols)
+     if(COMPILER_IS_MSVC)
+         install(FILES

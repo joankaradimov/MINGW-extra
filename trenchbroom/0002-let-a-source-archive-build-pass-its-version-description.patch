@@ -1,0 +1,83 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 1 Dec 2026 23:00:00 +0200
+Subject: [PATCH] Let a source archive build pass its version description
+
+The version comes from git describe, at configure time and in two
+scripts that run during the build. A release archive has no history,
+and inside another checkout (a packaging repository) git describes that
+repository instead, so the program reports version 0.0 or a foreign
+commit. TB_GIT_DESCRIBE (for example v2026.2) now takes precedence in all
+three places, and git is required only without it.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ CMakeLists.txt                                    |  2 +-
+ app/TrenchBroom/cmake/AddVersionToManual.cmake.in |  1 +
+ cmake/Utils.cmake                                 | 14 +++++++++++---
+ lib/TbVersionLib/CMakeLists.txt                   |  1 +
+ 4 files changed, 14 insertions(+), 4 deletions(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index e3f629f..311398a 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -83,7 +83,7 @@ include(cmake/PrecompileHeaders.cmake)
+ # Find Git
+ find_package(Git)
+ 
+-if(NOT GIT_FOUND)
++if(NOT GIT_FOUND AND NOT TB_GIT_DESCRIBE)
+   message(FATAL_ERROR "Could not find git")
+ endif()
+ 
+diff --git a/app/TrenchBroom/cmake/AddVersionToManual.cmake.in b/app/TrenchBroom/cmake/AddVersionToManual.cmake.in
+index 6c028d6..f9e9685 100644
+--- a/app/TrenchBroom/cmake/AddVersionToManual.cmake.in
++++ b/app/TrenchBroom/cmake/AddVersionToManual.cmake.in
+@@ -1,5 +1,6 @@
+ include(@CMAKE_SOURCE_DIR@/cmake/Utils.cmake)
+ 
++set(TB_GIT_DESCRIBE "@TB_GIT_DESCRIBE@")
+ get_git_describe("@GIT_EXECUTABLE@" "@CMAKE_SOURCE_DIR@" GIT_DESCRIBE)
+ get_app_version(GIT_DESCRIBE APP_VERSION_YEAR APP_VERSION_NUMBER APP_VERSION_RC)
+ get_app_version_str(APP_VERSION_YEAR APP_VERSION_NUMBER APP_VERSION_RC APP_VERSION_STR)
+diff --git a/cmake/Utils.cmake b/cmake/Utils.cmake
+index bf1e25a..2c1874e 100644
+--- a/cmake/Utils.cmake
++++ b/cmake/Utils.cmake
+@@ -39,11 +39,19 @@ macro(GET_APP_VERSION GIT_DESCRIBE VERSION_YEAR VERSION_NUMBER VERSION_RC)
+ endmacro(GET_APP_VERSION)
+ 
+ macro(GET_GIT_DESCRIBE GIT SOURCE_DIR GIT_DESCRIBE)
++    # A source archive has no git history to describe; its builder passes the
++    # release tag in TB_GIT_DESCRIBE instead (e.g. -DTB_GIT_DESCRIBE=v2026.2).
++    if(TB_GIT_DESCRIBE)
++        set(${GIT_DESCRIBE} "${TB_GIT_DESCRIBE}")
++    endif()
++
+     # When building tags, GitHub Actions checks them out as lightweight tags even if the original tag was annotated.
+     # Pass --tags to enable git describe to match non-annotated tags.
+-    execute_process(COMMAND ${GIT} describe --dirty --tags WORKING_DIRECTORY ${SOURCE_DIR} OUTPUT_VARIABLE ${GIT_DESCRIBE} OUTPUT_STRIP_TRAILING_WHITESPACE)
+-    if(${GIT_DESCRIBE})
+-        message(STATUS "Using version description \"${${GIT_DESCRIBE}}\" from git describe")
++    if(NOT ${GIT_DESCRIBE})
++        execute_process(COMMAND ${GIT} describe --dirty --tags WORKING_DIRECTORY ${SOURCE_DIR} OUTPUT_VARIABLE ${GIT_DESCRIBE} OUTPUT_STRIP_TRAILING_WHITESPACE)
++        if(${GIT_DESCRIBE})
++            message(STATUS "Using version description \"${${GIT_DESCRIBE}}\" from git describe")
++        endif()
+     endif()
+ 
+     # On GitHub Actions, "git describe" will fail due to it being a shallow clone (for PR and branch builds),
+diff --git a/lib/TbVersionLib/CMakeLists.txt b/lib/TbVersionLib/CMakeLists.txt
+index d5c53b4..f9e4848 100644
+--- a/lib/TbVersionLib/CMakeLists.txt
++++ b/lib/TbVersionLib/CMakeLists.txt
+@@ -12,5 +12,6 @@ add_custom_target(TbVersionLib_GenerateVersion ${CMAKE_COMMAND}
+   -D SRC="${CMAKE_CURRENT_SOURCE_DIR}/include/version/Version.h.in"
+   -D DST="${CMAKE_CURRENT_BINARY_DIR}/generated/version/Version.h"
+   -D GIT_EXECUTABLE="${GIT_EXECUTABLE}"
++  -D TB_GIT_DESCRIBE="${TB_GIT_DESCRIBE}"
+   -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/GenerateVersion.cmake")
+ add_dependencies(TbVersionLib TbVersionLib_GenerateVersion)

@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 1 Dec 2026 23:00:00 +0200
+Subject: [PATCH] Link TbGlLib with FreeImage
+
+TextureBuffer.cpp calls FreeImage, but only TbMdlLib links it. ELF
+linkers and MSVC resolve that from anywhere on the command line; GNU ld
+on Windows resolves an import library only for archives that precede it,
+so DumpShortcuts and TbMdlLibTest failed to link.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ lib/TbGlLib/CMakeLists.txt | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/lib/TbGlLib/CMakeLists.txt b/lib/TbGlLib/CMakeLists.txt
+index 97c08b5..88289f6 100644
+--- a/lib/TbGlLib/CMakeLists.txt
++++ b/lib/TbGlLib/CMakeLists.txt
+@@ -53,6 +53,7 @@ target_link_libraries(TbGlLib
+   PRIVATE
+     CompilerConfig
+     PrecompileStdHeaders
++    freeimage::FreeImage
+     freetype
+   PUBLIC
+     fmt::fmt-header-only

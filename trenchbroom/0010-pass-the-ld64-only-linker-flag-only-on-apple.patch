@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 1 Dec 2026 23:00:00 +0200
+Subject: [PATCH] Pass the ld64-only linker flag only on Apple
+
+-no_warn_duplicate_libraries is an option of Apple's ld64, added for
+Xcode 15, but it is passed for every Clang from 15 on. lld on Windows
+rejects it and nothing links on CLANG64.
+
+Upstream: not submitted
+Applies-to: CLANG64
+---
+ cmake/CompilerConfig.cmake | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/cmake/CompilerConfig.cmake b/cmake/CompilerConfig.cmake
+index 93a1ddd..85cba74 100644
+--- a/cmake/CompilerConfig.cmake
++++ b/cmake/CompilerConfig.cmake
+@@ -4,7 +4,7 @@ add_library(CompilerConfig INTERFACE)
+ 
+ if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
+   # disable warning about duplicate libraries, see https://gitlab.kitware.com/cmake/cmake/-/issues/25297
+-  if (CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 15)
++  if (APPLE AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 15)
+     target_link_options(CompilerConfig INTERFACE LINKER:-no_warn_duplicate_libraries)
+   endif()
+ 

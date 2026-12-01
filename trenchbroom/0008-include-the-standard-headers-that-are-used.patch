@@ -1,0 +1,94 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 1 Dec 2026 23:00:00 +0200
+Subject: [PATCH] Include the standard headers that are used
+
+Several files use a standard name without including its header and
+compile only because another header happens to declare it there:
+int64_t in vm/scalar.h (missing on mingw-w64's libstdc++), and
+std::back_inserter, std::vector, std::abs and std::ranges::copy in
+KdLib, TbGlLib and TbUiLib (missing on libc++, CLANG64).
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ lib/KdLib/include/kd/ranges/zip_view.h | 1 +
+ lib/KdLib/include/kd/set_adapter.h     | 1 +
+ lib/KdLib/src/string_format.cpp        | 1 +
+ lib/TbGlLib/src/FontManager.cpp        | 1 +
+ lib/TbUiLib/include/ui/Action.h        | 1 +
+ lib/VmLib/include/vm/scalar.h          | 1 +
+ 6 files changed, 6 insertions(+)
+
+diff --git a/lib/KdLib/include/kd/ranges/zip_view.h b/lib/KdLib/include/kd/ranges/zip_view.h
+index 3481a9e..dff0da4 100644
+--- a/lib/KdLib/include/kd/ranges/zip_view.h
++++ b/lib/KdLib/include/kd/ranges/zip_view.h
+@@ -24,6 +24,7 @@
+ #include "detail/tuple_common_reference.h" // IWYU pragma: keep
+ 
+ #include <algorithm>
++#include <cstdlib>
+ #include <ranges>
+ #include <tuple>
+ 
+diff --git a/lib/KdLib/include/kd/set_adapter.h b/lib/KdLib/include/kd/set_adapter.h
+index 901ef2b..2e67ca5 100644
+--- a/lib/KdLib/include/kd/set_adapter.h
++++ b/lib/KdLib/include/kd/set_adapter.h
+@@ -27,6 +27,7 @@
+ #include <functional>
+ #include <iterator>
+ #include <memory>
++#include <vector>
+ 
+ // uncomment this to enable checking the invariant in debug builds
+ // #define KDL_SET_ADAPTER_DEBUG 1
+diff --git a/lib/KdLib/src/string_format.cpp b/lib/KdLib/src/string_format.cpp
+index d8b2b89..c649eb7 100644
+--- a/lib/KdLib/src/string_format.cpp
++++ b/lib/KdLib/src/string_format.cpp
+@@ -23,6 +23,7 @@
+ #include "kd/contracts.h"
+ 
+ #include <algorithm>
++#include <iterator>
+ #include <sstream>
+ 
+ namespace kdl
+diff --git a/lib/TbGlLib/src/FontManager.cpp b/lib/TbGlLib/src/FontManager.cpp
+index 9ee56c2..b14e596 100644
+--- a/lib/TbGlLib/src/FontManager.cpp
++++ b/lib/TbGlLib/src/FontManager.cpp
+@@ -25,6 +25,7 @@
+ 
+ #include "kd/ranges/as_rvalue_view.h"
+ 
++#include <algorithm>
+ #include <ranges>
+ #include <string>
+ 
+diff --git a/lib/TbUiLib/include/ui/Action.h b/lib/TbUiLib/include/ui/Action.h
+index 079ed5e..032010f 100644
+--- a/lib/TbUiLib/include/ui/Action.h
++++ b/lib/TbUiLib/include/ui/Action.h
+@@ -29,6 +29,7 @@
+ #include <filesystem>
+ #include <functional>
+ #include <optional>
++#include <vector>
+ 
+ namespace tb
+ {
+diff --git a/lib/VmLib/include/vm/scalar.h b/lib/VmLib/include/vm/scalar.h
+index 070ccef..158f5f0 100644
+--- a/lib/VmLib/include/vm/scalar.h
++++ b/lib/VmLib/include/vm/scalar.h
+@@ -26,6 +26,7 @@
+ #include <cassert>
+ #include <cmath>
+ #include <cstddef>
++#include <cstdint>
+ #include <limits>
+ #include <optional>
+ #include <tuple>

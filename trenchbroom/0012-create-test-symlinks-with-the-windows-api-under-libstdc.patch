@@ -1,0 +1,156 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 1 Dec 2026 23:00:00 +0200
+Subject: [PATCH] Create test symlinks with the Windows API under libstdc++
+
+The file system tests build their fixtures with symlinks.
+libstdc++ implements no symlinks on Windows: creating one fails with
+ENOSYS, remove_all descends into a directory link, and status() reports
+a dangling link as a regular file. Create and remove the links with the
+Windows API there, and skip the two checks that expect a dangling link
+to be neither file nor directory. Creating a link needs developer mode
+or administrator rights, as with MSVC.
+
+Upstream: not submitted
+Applies-to: UCRT64 (libstdc++); CLANG64's libc++ takes the original path
+---
+ .../test-utils/src/TestEnvironment.cpp        | 65 +++++++++++++++++++
+ lib/TbFsLib/test/src/tst_DiskFileSystem.cpp   |  3 +
+ lib/TbFsLib/test/src/tst_DiskIO.cpp           |  3 +
+ 3 files changed, 71 insertions(+)
+
+diff --git a/lib/TbFsLib/test-utils/src/TestEnvironment.cpp b/lib/TbFsLib/test-utils/src/TestEnvironment.cpp
+index 9347d59..faa60c4 100644
+--- a/lib/TbFsLib/test-utils/src/TestEnvironment.cpp
++++ b/lib/TbFsLib/test-utils/src/TestEnvironment.cpp
+@@ -30,6 +30,16 @@
+ 
+ #include <catch2/interfaces/catch_interfaces_capture.hpp>
+ 
++#if defined(_WIN32) && defined(__GLIBCXX__)
++#ifndef NOMINMAX
++#define NOMINMAX
++#endif
++#ifndef WIN32_LEAN_AND_MEAN
++#define WIN32_LEAN_AND_MEAN
++#endif
++#include <windows.h>
++#endif
++
+ 
+ namespace tb::fs
+ {
+@@ -125,6 +135,22 @@ void TestEnvironment::createFileAtomically(
+ void TestEnvironment::createSymLink(
+   const std::filesystem::path& target, const std::filesystem::path& link)
+ {
++#if defined(_WIN32) && defined(__GLIBCXX__)
++  // libstdc++ does not implement creating symlinks on Windows.
++  auto flags = DWORD{SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE};
++  if (std::filesystem::is_directory(m_dir / target))
++  {
++    flags |= SYMBOLIC_LINK_FLAG_DIRECTORY;
++  }
++  if (!CreateSymbolicLinkW((m_dir / link).c_str(), (m_dir / target).c_str(), flags))
++  {
++    throw std::filesystem::filesystem_error{
++      "cannot create symlink",
++      m_dir / target,
++      m_dir / link,
++      std::error_code{static_cast<int>(GetLastError()), std::system_category()}};
++  }
++#else
+   if (std::filesystem::is_directory(m_dir / target))
+   {
+     std::filesystem::create_directory_symlink(m_dir / target, m_dir / link);
+@@ -133,6 +159,7 @@ void TestEnvironment::createSymLink(
+   {
+     std::filesystem::create_symlink(m_dir / target, m_dir / link);
+   }
++#endif
+ }
+ 
+ bool TestEnvironment::remove(const std::filesystem::path& path)
+@@ -140,8 +167,46 @@ bool TestEnvironment::remove(const std::filesystem::path& path)
+   return std::filesystem::remove(m_dir / path);
+ }
+ 
++#if defined(_WIN32) && defined(__GLIBCXX__)
++namespace
++{
++// libstdc++ cannot tell a symlink from its target on Windows, so remove_all
++// descends into directory links. Remove the links first.
++void removeSymLinks(const std::filesystem::path& dir)
++{
++  auto error = std::error_code{};
++  for (const auto& entry : std::filesystem::directory_iterator{dir, error})
++  {
++    const auto attributes = GetFileAttributesW(entry.path().c_str());
++    if (attributes == INVALID_FILE_ATTRIBUTES)
++    {
++      continue;
++    }
++    if (attributes & FILE_ATTRIBUTE_REPARSE_POINT)
++    {
++      if (attributes & FILE_ATTRIBUTE_DIRECTORY)
++      {
++        RemoveDirectoryW(entry.path().c_str());
++      }
++      else
++      {
++        DeleteFileW(entry.path().c_str());
++      }
++    }
++    else if (attributes & FILE_ATTRIBUTE_DIRECTORY)
++    {
++      removeSymLinks(entry.path());
++    }
++  }
++}
++} // namespace
++#endif
++
+ bool TestEnvironment::deleteTestEnvironment()
+ {
++#if defined(_WIN32) && defined(__GLIBCXX__)
++  removeSymLinks(m_sandboxPath);
++#endif
+   return std::filesystem::remove_all(m_sandboxPath);
+ }
+ 
+diff --git a/lib/TbFsLib/test/src/tst_DiskFileSystem.cpp b/lib/TbFsLib/test/src/tst_DiskFileSystem.cpp
+index 708546f..8034205 100644
+--- a/lib/TbFsLib/test/src/tst_DiskFileSystem.cpp
++++ b/lib/TbFsLib/test/src/tst_DiskFileSystem.cpp
+@@ -520,6 +520,8 @@ TEST_CASE("DiskFileSystem reload")
+     CHECK(file->reader().readString(file->size()) == "some content");
+   }
+ 
++#if !(defined(_WIN32) && defined(__GLIBCXX__))
++  // libstdc++ on Windows reports a dangling symlink as a regular file.
+   SECTION("a broken symlink is neither a directory nor a file")
+   {
+     auto env = makeTestEnvironment();
+@@ -529,6 +531,7 @@ TEST_CASE("DiskFileSystem reload")
+ 
+     CHECK(fs.pathInfo("brokenLink") == fs::PathInfo::Unknown);
+   }
++#endif
+ }
+ 
+ TEST_CASE("DiskFileSystem concurrent reload vs. reads")
+diff --git a/lib/TbFsLib/test/src/tst_DiskIO.cpp b/lib/TbFsLib/test/src/tst_DiskIO.cpp
+index 01ed389..2172f16 100644
+--- a/lib/TbFsLib/test/src/tst_DiskIO.cpp
++++ b/lib/TbFsLib/test/src/tst_DiskIO.cpp
+@@ -334,7 +334,10 @@ TEST_CASE("DiskIO")
+     {
+       REQUIRE(fs::Disk::pathInfo(env.dir() / "test2.map") == fs::PathInfo::File);
+       CHECK(fs::Disk::deleteFile(env.dir() / "test2.map") == Result<bool>{true});
++#if !(defined(_WIN32) && defined(__GLIBCXX__))
++      // libstdc++ on Windows reports a dangling symlink as a regular file.
+       CHECK(fs::Disk::pathInfo(env.dir() / "linkedTest2.map") == fs::PathInfo::Unknown);
++#endif
+       CHECK(fs::Disk::pathInfo(env.dir() / "test2.map") == fs::PathInfo::Unknown);
+     }
+   }

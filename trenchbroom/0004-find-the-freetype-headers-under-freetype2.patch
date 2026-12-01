@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 1 Dec 2026 23:00:00 +0200
+Subject: [PATCH] Find the FreeType headers under freetype2
+
+FreeType installs ft2build.h in include/freetype2. The find script
+looked there only under /usr/include, so it failed in any other prefix,
+MSYS2's /ucrt64 included.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ cmake/packages/freetype-config.cmake | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/cmake/packages/freetype-config.cmake b/cmake/packages/freetype-config.cmake
+index ccacae6..f5ce937 100644
+--- a/cmake/packages/freetype-config.cmake
++++ b/cmake/packages/freetype-config.cmake
+@@ -9,6 +9,7 @@
+ 
+ find_path(freetype_INCLUDE_DIR
+   NAMES ft2build.h
++  PATH_SUFFIXES freetype2
+   PATHS
+   /usr/include
+   /usr/include/freetype2

@@ -1,0 +1,44 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 1 Dec 2026 23:00:00 +0200
+Subject: [PATCH] Compile the resource file under MinGW
+
+The MinGW branch enables the RC language but never adds TrenchBroom.rc
+to the sources, so the program was built without its icon, its version
+information and the manifest that sets its code page to UTF-8. Once it
+is compiled, windres rejects the FileVersion string value given as the
+number list 2026,2, which MSVC's rc accepts; it gets VERSION_STR.
+TrenchBroom.rc.in has CRLF line endings, so this patch needs --binary.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ app/TrenchBroom/CMakeLists.txt          | 1 +
+ app/TrenchBroom/cmake/TrenchBroom.rc.in | 2 +-
+ 2 files changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/app/TrenchBroom/CMakeLists.txt b/app/TrenchBroom/CMakeLists.txt
+index 3e11e8f..faafb34 100644
+--- a/app/TrenchBroom/CMakeLists.txt
++++ b/app/TrenchBroom/CMakeLists.txt
+@@ -101,6 +101,7 @@ if(WIN32)
+         set(CMAKE_RC_COMPILER_INIT windres)
+         enable_language(RC)
+         set(CMAKE_RC_COMPILE_OBJECT "<CMAKE_RC_COMPILER> <FLAGS> <DEFINES> -i <SOURCE> -o <OBJECT>")
++        set(APP_SOURCE ${APP_SOURCE} "${CMAKE_CURRENT_BINARY_DIR}/TrenchBroom.rc")
+     endif()
+ endif()
+ 
+diff --git a/app/TrenchBroom/cmake/TrenchBroom.rc.in b/app/TrenchBroom/cmake/TrenchBroom.rc.in
+index 6aa840e..cc25c43 100644
+--- a/app/TrenchBroom/cmake/TrenchBroom.rc.in
++++ b/app/TrenchBroom/cmake/TrenchBroom.rc.in
+@@ -26,7 +26,7 @@ BEGIN
+         BEGIN
+             VALUE "CompanyName", "TrenchBroom"
+             VALUE "FileDescription", "TrenchBroom Level Editor"
+-            VALUE "FileVersion", VERSION_WIN_RC
++            VALUE "FileVersion", VERSION_STR
+             VALUE "InternalName", "TrenchBroom.exe"
+             VALUE "LegalCopyright", "Copyright (C) 2010"
+             VALUE "OriginalFilename", "TrenchBroom.exe"

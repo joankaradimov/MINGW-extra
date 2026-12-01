@@ -1,0 +1,53 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 1 Dec 2026 23:00:00 +0200
+Subject: [PATCH] Report malformed UTF-8 paths as system_error under libc++
+
+Converting malformed UTF-8 to a path throws std::system_error with MSVC's
+library and libstdc++, which is what parse_utf8_path's callers catch, but
+a plain std::runtime_error ("locale not supported") with libc++. On
+CLANG64 a model whose texture path is not valid UTF-8 therefore escaped
+LoadAssimpModel's error handling, and two tests failed. Report it as
+std::system_error (illegal_byte_sequence) on every library.
+
+Upstream: not submitted
+Applies-to: all environments (changes behaviour on CLANG64 only)
+---
+ lib/KdLib/src/path_utils.cpp | 17 ++++++++++++++++-
+ 1 file changed, 16 insertions(+), 1 deletion(-)
+
+diff --git a/lib/KdLib/src/path_utils.cpp b/lib/KdLib/src/path_utils.cpp
+index 4f6fcba..d433b9b 100644
+--- a/lib/KdLib/src/path_utils.cpp
++++ b/lib/KdLib/src/path_utils.cpp
+@@ -24,6 +24,8 @@
+ 
+ #include <algorithm>
+ #include <numeric>
++#include <stdexcept>
++#include <system_error>
+ 
+ namespace kdl
+ {
+@@ -33,7 +35,20 @@ std::filesystem::path parse_utf8_path(std::string str, const bool convert_separa
+   str = detail::path_convert_separators(std::move(str), convert_separators);
+ 
+ #ifdef _WIN32
+-  return std::filesystem::path{std::u8string{str.begin(), str.end()}};
++  try
++  {
++    return std::filesystem::path{std::u8string{str.begin(), str.end()}};
++  }
++  catch (const std::system_error&)
++  {
++    throw;
++  }
++  catch (const std::runtime_error& e)
++  {
++    // libc++ reports malformed UTF-8 as a plain runtime_error
++    throw std::system_error{
++      std::make_error_code(std::errc::illegal_byte_sequence), e.what()};
++  }
+ #else
+   return std::filesystem::path{std::move(str)};
+ #endif
