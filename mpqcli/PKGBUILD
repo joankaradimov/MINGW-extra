@@ -83,6 +83,7 @@ build() {
       "${extra_config[@]}" \
       -DMPQCLI_BUILD_APP=ON \
       -DMPQCLI_BUILD_STATIC=OFF \
+      -DMPQCLI_BUILD_TESTING=OFF \
       -DGIT_COMMIT_HASH="${_commit}" \
       -B "build-${MSYSTEM}" \
       -S "${_realname}-${pkgver}"
@@ -96,6 +97,8 @@ check() {
 
   # Upstream's unit and functional tests. The six that read real Blizzard
   # patch archives skip: upstream never commits them.
+  "${MINGW_PREFIX}"/bin/cmake.exe -DMPQCLI_BUILD_TESTING=ON "build-${MSYSTEM}"
+  "${MINGW_PREFIX}"/bin/cmake.exe --build "build-${MSYSTEM}"
   "${MINGW_PREFIX}"/bin/ctest.exe --test-dir "build-${MSYSTEM}" --output-on-failure
 }
 
