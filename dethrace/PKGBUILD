@@ -3,7 +3,7 @@
 _realname=dethrace
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
-pkgver=0.10.1
+pkgver=0.11.0
 pkgrel=1
 pkgdesc="Reimplementation of the 1997 driving game Carmageddon (mingw-w64)"
 arch=('any')
@@ -25,14 +25,12 @@ makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
              "${MINGW_PACKAGE_PREFIX}-stb")
 # BRender is dethrace-labs' own fork of the engine, used by nothing else, so it
 # is built as part of the game.
-_brender_commit=44d27ffa026a0a3ea4dc0642315913bf5bc27e25
+_brender_commit=d874c6f7946ba7aaf492928b212e022c4cece1a4
 source=("${_realname}-${pkgver}.tar.gz::https://github.com/dethrace-labs/${_realname}/archive/v${pkgver}.tar.gz"
         "BRender-v1.3.2-${_brender_commit}.tar.gz::https://github.com/dethrace-labs/BRender-v1.3.2/archive/${_brender_commit}.tar.gz"
-        "0001-Use-GNUInstallDirs-in-CMakeLists.txt.patch"
         "0002-Add-DETHRACE_SYSTEM_LIBS-to-build-against-the-system.patch")
-sha256sums=('05040a0e3b40b82ca0e2856648969816bca846880d4ea0cb02446d91a5a12985'
-            '40f2291104a4503c4a6dea8db1c75c0101bdcc2545775f483a6ab38d64e592a4'
-            '178a9fa0546610746275e7e178567ad46bacca4c35c6e1203c482e23588343d1'
+sha256sums=('027d22f18438280cd8cc267b84f4cf44ffab34bac57ebd66c33afeaa1c7142c0'
+            'b525bf73d86af0489934b5f7a4f114fffcecf18453bbb76aa6b95ffbc4065f7a'
             'ac2e2bf665fa297b1e87188a6eaf7a5e12b2b249bca3544ca21cfc34fa8d5896')
 
 prepare() {
@@ -45,7 +43,6 @@ prepare() {
   # read instead of `git describe`, which a tarball cannot answer
   echo "${pkgver}" > VERSION
 
-  patch -Np1 -i "${srcdir}/0001-Use-GNUInstallDirs-in-CMakeLists.txt.patch"
   patch -Np1 -i "${srcdir}/0002-Add-DETHRACE_SYSTEM_LIBS-to-build-against-the-system.patch"
 }
 
@@ -64,7 +61,6 @@ build() {
       "${extra_config[@]}" \
       -DDETHRACE_INSTALL=ON \
       -DDETHRACE_SYSTEM_LIBS=ON \
-      -DBUILD_TESTS=ON \
       -B "build-${MSYSTEM}" \
       -S "${_realname}-${pkgver}"
 
@@ -72,7 +68,18 @@ build() {
 }
 
 check() {
-  "${MINGW_PREFIX}"/bin/ctest.exe --test-dir "build-${MSYSTEM}" --output-on-failure
+  # Upstream removed its unit tests in 0.11.0, and the game needs the
+  # Carmageddon data. Without it, --opengl ends startup right after the data
+  # probe, the furthest the game gets before it needs the data.
+  local _status=0
+  mkdir -p check-data
+  "build-${MSYSTEM}/${_realname}.exe" --platform sdl2 --opengl \
+    --dir "$(cygpath -m check-data)" > check.log 2>&1 || _status=$?
+  cat check.log
+  [[ ${_status} == 1 ]]
+  grep -q "^Dethrace version: ${pkgver}" check.log
+  grep -q 'Platform: sdl2' check.log
+  grep -q 'does not contain 3dfx assets' check.log
 }
 
 package() {
