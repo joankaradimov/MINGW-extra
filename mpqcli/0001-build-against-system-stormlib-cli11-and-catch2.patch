@@ -1,0 +1,172 @@
+Build against the system StormLib, CLI11 and Catch2 instead of the submodules
+
+mpqcli carries StormLib, CLI11 and Catch2 as git submodules and pulls them in
+with add_subdirectory(extern/...), so a build from a release tarball, where the
+extern/ directories are empty, stops at a FATAL_ERROR telling the user to run
+`git submodule update`. All three are packaged for MSYS2, and a second copy of
+StormLib compiled into this package would also ship a second build of the
+library chkdraft links.
+
+Switch them to find_package(). StormLib exports StormLib::storm, which carries
+its own include directory and the __STORMLIB_NO_STATIC_LINK__ definition, so
+the build-ordering edge on the in-tree target goes, as do the settings upstream
+makes on it for its bundled zlib and for ASan. Catch2's package configuration
+puts Catch.cmake on the module path itself. hash-library and subprocess.h stay
+submodule paths: neither is packaged, and the recipe fills them from the
+commits upstream pins.
+
+Two smaller things fall out of building outside a checkout of this project:
+
+  - `git rev-parse HEAD` runs in the source directory and, from an unpacked
+    tarball, git walks up out of it and answers with whatever repository
+    contains the build directory. `mpqcli version` then reports a commit of an
+    unrelated project. Let a GIT_COMMIT_HASH given on the command line win, so
+    a packager can pin the release commit.
+
+  - The project has no install rule. Add the obvious one, so `cmake --install`
+    places the binary.
+
+Upstream: not submitted yet
+Applies-to: all environments
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 3f78a0f..68ab8e8 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -71,62 +71,25 @@ if(MPQCLI_BUILD_STATIC)
+     set(BUILD_SHARED_LIBS OFF)
+ endif()
+ 
+-execute_process(
+-    COMMAND git rev-parse HEAD
+-    WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
+-    OUTPUT_STRIP_TRAILING_WHITESPACE
+-    OUTPUT_VARIABLE GIT_COMMIT_HASH
+-    RESULT_VARIABLE GIT_COMMIT_RESULT
+-    ERROR_QUIET
+-)
+-if(NOT GIT_COMMIT_RESULT EQUAL 0 OR NOT GIT_COMMIT_HASH)
+-    set(GIT_COMMIT_HASH "unknown")
++if(NOT DEFINED GIT_COMMIT_HASH)
++    execute_process(
++        COMMAND git rev-parse HEAD
++        WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
++        OUTPUT_STRIP_TRAILING_WHITESPACE
++        OUTPUT_VARIABLE GIT_COMMIT_HASH
++        RESULT_VARIABLE GIT_COMMIT_RESULT
++        ERROR_QUIET
++    )
+ endif()
+-
+-if (NOT EXISTS "${PROJECT_SOURCE_DIR}/extern/StormLib/CMakeLists.txt")
+-    message(FATAL_ERROR
+-"Missing dependency: StormLib
+-mpqcli requires the StormLib library.
+-It is provided as a submodule of this repository.
+-Did you forget to execute the following commands?
+-   git submodule init
+-   git submodule update")
++if(NOT GIT_COMMIT_HASH)
++    set(GIT_COMMIT_HASH "unknown")
+ endif()
+ 
+-# Use StormLib's bundled zlib, bzip2 and libtommath sources rather than system
+-# packages, so the musl Docker image, MSVC and a plain cmake -B build/dev all
+-# build with nothing installed beyond a compiler.
+-set(STORM_USE_BUNDLED_LIBRARIES ON CACHE BOOL "" FORCE)
+-
+-add_subdirectory(extern/StormLib)
+-mark_system(storm)
+-# GCC 15 defaults to C23, which drops the K&R function definitions in the bundled
+-# zlib. MSVC is left on its own default, which is not C23, so Windows is unchanged.
+-if(NOT MSVC)
+-    set_target_properties(storm PROPERTIES C_STANDARD 11)
+-endif()
+-# Two UBSan findings in StormLib, each check turned off on storm alone:
+-# - alignment: it writes the (attributes) file times through a ULONGLONG
+-#   pointer at a 4-byte offset, after the CRC32 array (SFileAttributes.cpp:300)
+-# - shift-base: its bundled bzip2 1.0.5 sets bit 31 with 1 << 31 on an int
+-#   (the SET_BH macro, bzip2/blocksort.c:205)
+-if(MPQCLI_ASAN AND NOT MSVC)
+-    target_compile_options(storm PRIVATE -fno-sanitize=alignment,shift-base)
+-endif()
++find_package(StormLib REQUIRED)
+ 
+ # Only app/ parses arguments, so the core never sees CLI11
+ if(MPQCLI_BUILD_APP)
+-    if (NOT EXISTS "${PROJECT_SOURCE_DIR}/extern/CLI11/CMakeLists.txt")
+-        message(FATAL_ERROR
+-"Missing dependency: CLI11
+-mpqcli requires the CLI11 library.
+-It is provided as a submodule of this repository.
+-Did you forget to execute the following commands?
+-   git submodule init
+-   git submodule update")
+-    endif()
+-
+-    add_subdirectory(extern/CLI11)
++    find_package(CLI11 CONFIG REQUIRED)
+ endif()
+ 
+ # CRC32 and MD5 for the add --update checks
+@@ -151,16 +114,6 @@ add_library(mpqcli::hash_library ALIAS mpqcli_hash_library)
+ # Catch2 runs every test layer, and subprocess.h lets the functional layer spawn
+ # the binary
+ if(MPQCLI_BUILD_TESTING)
+-    if (NOT EXISTS "${PROJECT_SOURCE_DIR}/extern/Catch2/CMakeLists.txt")
+-        message(FATAL_ERROR
+-"Missing dependency: Catch2
+-mpqcli tests require the Catch2 testing framework.
+-It is provided as a submodule of this repository.
+-Did you forget to execute the following commands?
+-   git submodule init
+-   git submodule update")
+-    endif()
+-
+     if (NOT EXISTS "${PROJECT_SOURCE_DIR}/extern/subprocess.h/subprocess.h")
+         message(FATAL_ERROR
+ "Missing dependency: subprocess.h
+@@ -177,10 +130,7 @@ Did you forget to execute the following commands?
+     # registers tests, or CTest finds none.
+     enable_testing()
+ 
+-    add_subdirectory(extern/Catch2)
+-    mark_system(Catch2)
+-
+-    list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/extern/Catch2/extras")
++    find_package(Catch2 3 REQUIRED)
+     include(Catch)
+ endif()
+ 
+diff --git a/app/CMakeLists.txt b/app/CMakeLists.txt
+index 4d1b294..0e8dff0 100644
+--- a/app/CMakeLists.txt
++++ b/app/CMakeLists.txt
+@@ -39,3 +39,6 @@ if(WIN32)
+ endif()
+ 
+ target_link_libraries(mpqcli PRIVATE mpqcli::core CLI11::CLI11 mpqcli::warnings)
++
++include(GNUInstallDirs)
++install(TARGETS mpqcli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 61ece65..60eaa1e 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -63,15 +63,13 @@ add_library(mpqcli_core STATIC
+     util/string.cpp
+ )
+ 
+-add_dependencies(mpqcli_core storm)
+-
+ # PUBLIC so app/ and the test binaries can include these headers by name
+ target_include_directories(mpqcli_core PUBLIC
+     "${CMAKE_CURRENT_SOURCE_DIR}"
+     "${PROJECT_BINARY_DIR}/include"
+ )
+ 
+-target_link_libraries(mpqcli_core PUBLIC storm mpqcli::hash_library)
++target_link_libraries(mpqcli_core PUBLIC StormLib::storm mpqcli::hash_library)
+ target_link_libraries(mpqcli_core PRIVATE mpqcli::warnings)
+ 
+ # Nothing outside this repository links the core. The alias is for the

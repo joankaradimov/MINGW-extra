@@ -1,160 +1,233 @@
 Pass native local paths to a UNICODE StormLib
 
 StormLib takes local file names as TCHAR strings, which on Windows are wide
-when it is built with UNICODE -- and this repository builds it that way from
-stormlib 9.40-3 on. Its CMake target then exports STORMLIB_UNICODE, and
-StormLib.h rejects a consumer compiled without UNICODE. mpqcli therefore
-builds with UNICODE and _UNICODE whenever the StormLib it finds is a UNICODE
-one, and exactly as before otherwise.
+when it is built with UNICODE, as this repository builds it. Its CMake target
+then exports STORMLIB_UNICODE, and StormLib.h rejects a consumer compiled
+without UNICODE. The core therefore builds with UNICODE and _UNICODE whenever
+the StormLib it links is a UNICODE one, and exactly as before otherwise; it is
+a PUBLIC definition, so the app and the unit tests follow.
 
-The seven places that hand StormLib a local path go through two helpers
-instead of passing std::string::c_str() straight through:
-
-  - StormArgPath() for paths typed on the command line. They reach main() in
-    the ANSI code page, so they are converted with CP_ACP -- what the ANSI
-    StormLib's CreateFileA did internally, so any path that opened before
-    still opens. std::filesystem::path cannot do this conversion portably:
-    built from a narrow string, libstdc++ decodes it as UTF-8 and libc++ as
-    ANSI.
-
-  - StormFsPath() for paths that already are std::filesystem::path objects
-    (the directory walk behind "add", the resolved destination of
-    "extract"). Those were flattened with u8string() and handed to the ANSI
-    API as if they were in the ANSI code page, which garbled any non-ASCII
-    name; a UNICODE build now passes the native wide path.
-
-Without a UNICODE StormLib -- other platforms, or an ANSI build on Windows --
-both helpers return exactly what was passed before.
+Upstream passes every local path as path.string().c_str(), which needs the
+ANSI StormLib. StormPath() in a new util/storm_path.h gives the path in the
+form StormLib takes: path.wstring() for the wide flavour, the path's native
+form, so no code page is involved; path.string() otherwise, as before. The
+eight places that hand StormLib a local path use it: opening, creating and
+compacting an archive, adding and extracting a file, the listfile that list
+and extract pass to SFileFindFirstFile, and the unit tests' raw-archive
+fixture.
 
 Upstream: not submitted yet
 Applies-to: all environments
 
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 60eaa1e..615248a 100644
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
-@@ -44,6 +44,14 @@
- # Link libraries
- target_link_libraries(mpqcli PRIVATE StormLib::storm CLI11::CLI11)
+@@ -70,6 +70,14 @@ target_include_directories(mpqcli_core PUBLIC
+ )
  
+ target_link_libraries(mpqcli_core PUBLIC StormLib::storm mpqcli::hash_library)
++
 +# StormLib takes local file names as TCHAR strings. A UNICODE build exports
 +# STORMLIB_UNICODE, and StormLib.h rejects a consumer compiled for the other
-+# flavour, so build for whichever one was found.
++# flavour, so everything that includes it follows the StormLib it links.
 +get_target_property(STORMLIB_DEFINITIONS StormLib::storm INTERFACE_COMPILE_DEFINITIONS)
-+if (WIN32 AND "STORMLIB_UNICODE" IN_LIST STORMLIB_DEFINITIONS)
-+    target_compile_definitions(mpqcli PRIVATE UNICODE _UNICODE)
++if(WIN32 AND "STORMLIB_UNICODE" IN_LIST STORMLIB_DEFINITIONS)
++    target_compile_definitions(mpqcli_core PUBLIC UNICODE _UNICODE)
 +endif()
-+
- # Install
- include(GNUInstallDirs)
- install(TARGETS mpqcli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
---- a/src/mpq.cpp
-+++ b/src/mpq.cpp
-@@ -18,11 +18,47 @@
+ target_link_libraries(mpqcli_core PRIVATE mpqcli::warnings)
+ 
+ # Nothing outside this repository links the core. The alias is for the
+diff --git a/src/mpq/add.cpp b/src/mpq/add.cpp
+index 6d301aa..df5178f 100644
+--- a/src/mpq/add.cpp
++++ b/src/mpq/add.cpp
+@@ -20,6 +20,7 @@
+ #include "util/format.h"
+ #include "util/locales.h"
+ #include "util/path.h"
++#include "util/storm_path.h"
  
  namespace fs = std::filesystem;
  
-+// StormLib takes local file names as TCHAR strings: wchar_t when it was built
-+// with UNICODE on Windows (StormPort.h then defines STORMLIB_WIDE_CHAR), char
-+// everywhere else.
+@@ -187,7 +188,7 @@ int AddFile(HANDLE archive, const fs::path &local_file, const std::string &archi
+     }
+ 
+     const auto add = [&]() {
+-        return SFileAddFileEx(archive, local_file.string().c_str(), archive_file_path.c_str(),
++        return SFileAddFileEx(archive, StormPath(local_file).c_str(), archive_file_path.c_str(),
+                               flags, compression, compression_next);
+     };
+ 
+diff --git a/src/mpq/archive.cpp b/src/mpq/archive.cpp
+index 22d0607..6124f57 100644
+--- a/src/mpq/archive.cpp
++++ b/src/mpq/archive.cpp
+@@ -8,6 +8,7 @@
+ #include <StormLib.h>
+ 
+ #include "errors.h"
++#include "util/storm_path.h"
+ #include "gamerules/rules.h"
+ #include "gamerules/settings.h"
+ 
+@@ -17,7 +18,7 @@ namespace mpqcli {
+ 
+ Archive Archive::Open(const fs::path &path, const DWORD flags) {
+     HANDLE handle = nullptr;
+-    if (!SFileOpenArchive(path.string().c_str(), 0, flags, &handle)) {
++    if (!SFileOpenArchive(StormPath(path).c_str(), 0, flags, &handle)) {
+         throw ArchiveOpenError(path, SErrGetLastError());
+     }
+     return Archive(handle);
+@@ -45,7 +46,7 @@ Archive Archive::Create(const fs::path &path, const uint32_t file_count,
+     create_info.dwMaxFileCount = file_count;
+ 
+     HANDLE handle = nullptr;
+-    if (!SFileCreateArchive2(path.string().c_str(), &create_info, &handle)) {
++    if (!SFileCreateArchive2(StormPath(path).c_str(), &create_info, &handle)) {
+         throw ArchiveCreateError(path, SErrGetLastError());
+     }
+     return Archive(handle);
+diff --git a/src/mpq/compact.cpp b/src/mpq/compact.cpp
+index 6f597f1..66edea6 100644
+--- a/src/mpq/compact.cpp
++++ b/src/mpq/compact.cpp
+@@ -8,15 +8,16 @@
+ #include <StormLib.h>
+ 
+ #include "errors.h"
++#include "util/storm_path.h"
+ 
+ namespace mpqcli {
+ 
+ void CompactMpqArchive(HANDLE archive, const std::optional<std::filesystem::path> &listfile_name,
+                        std::ostream &err) {
+     err << "[*] Compacting archive. This may take some time..." << std::endl;
+-    const std::string listfile_string =
+-        listfile_name.has_value() ? listfile_name->string() : std::string();
+-    const char *listfile = listfile_name.has_value() ? listfile_string.c_str() : nullptr;
++    const StormString listfile_string =
++        listfile_name.has_value() ? StormPath(*listfile_name) : StormString();
++    const auto *listfile = listfile_name.has_value() ? listfile_string.c_str() : nullptr;
+ 
+     if (!SFileCompactArchive(archive, listfile, false)) {
+         throw StormError("Failed to compact archive", SErrGetLastError());
+diff --git a/src/mpq/extract.cpp b/src/mpq/extract.cpp
+index facaabe..43f96b3 100644
+--- a/src/mpq/extract.cpp
++++ b/src/mpq/extract.cpp
+@@ -19,6 +19,7 @@
+ #include "util/format.h"
+ #include "util/locales.h"
+ #include "util/path.h"
++#include "util/storm_path.h"
+ #include "util/string.h"
+ 
+ namespace fs = std::filesystem;
+@@ -41,9 +42,9 @@ std::string ExtractedName(const std::string &file_name, bool flat) {
+ std::vector<ArchivedFile> ListArchivedFiles(HANDLE archive,
+                                             const std::optional<fs::path> &listfile_name,
+                                             const std::atomic<bool> &cancelled) {
+-    const std::string listfile_string =
+-        listfile_name.has_value() ? listfile_name->string() : std::string();
+-    const char *listfile = listfile_name.has_value() ? listfile_string.c_str() : nullptr;
++    const StormString listfile_string =
++        listfile_name.has_value() ? StormPath(*listfile_name) : StormString();
++    const auto *listfile = listfile_name.has_value() ? listfile_string.c_str() : nullptr;
+ 
+     SFILE_FIND_DATA find_data;
+     HANDLE find_handle = SFileFindFirstFile(archive, "*", &find_data, listfile);
+@@ -209,7 +210,7 @@ int ExtractFile(HANDLE archive, const fs::path &output, const std::string &file_
+         }
+     }
+ 
+-    std::string output_file_name{output_file_path_name.string()};
++    const auto output_file_name = StormPath(output_file_path_name);
+ 
+     if (SFileExtractFile(archive, stored_name.c_str(), output_file_name.c_str(), 0)) {
+         err << "[*] Extracted: " << file_name_string << std::endl;
+diff --git a/src/mpq/list.cpp b/src/mpq/list.cpp
+index d88de19..52548cc 100644
+--- a/src/mpq/list.cpp
++++ b/src/mpq/list.cpp
+@@ -18,15 +18,16 @@
+ #include "mpq/query.h"
+ #include "util/format.h"
+ #include "util/locales.h"
++#include "util/storm_path.h"
+ 
+ namespace mpqcli {
+ 
+ void ListFiles(HANDLE archive, const std::optional<std::filesystem::path> &listfile_name,
+                bool list_all, bool list_detailed, const std::vector<std::string> &properties,
+                std::ostream &out, std::ostream &err) {
+-    const std::string listfile_string =
+-        listfile_name.has_value() ? listfile_name->string() : std::string();
+-    const char *listfile = listfile_name.has_value() ? listfile_string.c_str() : nullptr;
++    const StormString listfile_string =
++        listfile_name.has_value() ? StormPath(*listfile_name) : StormString();
++    const auto *listfile = listfile_name.has_value() ? listfile_string.c_str() : nullptr;
+ 
+     SFILE_FIND_DATA find_data;
+     HANDLE find_handle = SFileFindFirstFile(archive, "*", &find_data, listfile);
+diff --git a/src/util/storm_path.h b/src/util/storm_path.h
+new file mode 100644
+index 0000000..3a50f63
+--- /dev/null
++++ b/src/util/storm_path.h
+@@ -0,0 +1,32 @@
++#ifndef UTIL_STORM_PATH_H
++#define UTIL_STORM_PATH_H
++
++#include <filesystem>
++#include <string>
++
++#include <StormLib.h>
++
++namespace mpqcli {
++
++/// A local path in the form StormLib takes it
++///
++/// StormLib takes local file names as TCHAR strings: wchar_t when it was built with
++/// UNICODE on Windows (StormPort.h then defines STORMLIB_WIDE_CHAR), char otherwise.
++/// The wide form is the path's native one, so no code page is involved.
 +#ifdef STORMLIB_WIDE_CHAR
 +using StormString = std::wstring;
 +
-+// Paths typed on the command line reach main() in the ANSI code page. Convert
-+// them the way the ANSI StormLib's CreateFileA did. std::filesystem cannot be
-+// used for this: constructed from a narrow string, libstdc++ decodes a path as
-+// UTF-8 and libc++ as ANSI.
-+static StormString StormArgPath(const std::string &path) {
-+    if (path.empty()) {
-+        return StormString();
-+    }
-+    const int length = static_cast<int>(path.size());
-+    const int size = MultiByteToWideChar(CP_ACP, 0, path.data(), length, nullptr, 0);
-+    StormString wide(static_cast<size_t>(size), L'\0');
-+    MultiByteToWideChar(CP_ACP, 0, path.data(), length, &wide[0], size);
-+    return wide;
-+}
-+
-+static StormString StormFsPath(const fs::path &path) {
++inline StormString StormPath(const std::filesystem::path &path) {
 +    return path.wstring();
 +}
 +#else
 +using StormString = std::string;
 +
-+static StormString StormArgPath(const std::string &path) {
-+    return path;
-+}
-+
-+static StormString StormFsPath(const fs::path &path) {
-+    return path.u8string();
++inline StormString StormPath(const std::filesystem::path &path) {
++    return path.string();
 +}
 +#endif
 +
- static const std::vector<std::string> special_mpq_files = {"(listfile)", "(signature)",
-                                                            "(attributes)"};
++} // namespace mpqcli
++
++#endif
+diff --git a/test/fixtures/raw_archive.h b/test/fixtures/raw_archive.h
+index af71c86..b606c9f 100644
+--- a/test/fixtures/raw_archive.h
++++ b/test/fixtures/raw_archive.h
+@@ -10,6 +10,8 @@
  
- bool OpenMpqArchive(const std::string &filename, HANDLE *archive, int32_t flags) {
--    if (!SFileOpenArchive(filename.c_str(), 0, flags, archive)) {
-+    if (!SFileOpenArchive(StormArgPath(filename).c_str(), 0, flags, archive)) {
-         const auto error = SErrGetLastError();
-         std::cerr << "[!] Failed to open MPQ archive: " << filename << ": (" << error << ") "
-                   << StormErrorString(error) << std::endl;
-@@ -70,7 +106,9 @@
-                  const std::optional<std::string> &listfile_name, LCID preferred_locale) {
-     SFileSetLocale(preferred_locale);
-     // Check if the user provided a listfile input
--    const char *listfile = listfile_name.has_value() ? listfile_name->c_str() : nullptr;
-+    const StormString listfile_path =
-+        listfile_name.has_value() ? StormArgPath(*listfile_name) : StormString();
-+    const auto *listfile = listfile_name.has_value() ? listfile_path.c_str() : nullptr;
+ #include <StormLib.h>
  
-     SFILE_FIND_DATA find_data;
-     HANDLE find_handle = SFileFindFirstFile(archive, "*", &find_data, listfile);
-@@ -133,7 +171,7 @@
-         return 1;
++#include "util/storm_path.h"
++
+ namespace mpqcli::testing {
+ 
+ /// Writes an archive holding each name under its locale, through StormLib directly
+@@ -23,7 +25,7 @@ inline void WriteRawArchive(const std::filesystem::path &path,
+     // Room for every entry and the (listfile)
+     const auto max_file_count = std::max<DWORD>(16, static_cast<DWORD>(entries.size()) + 1);
+     HANDLE archive = nullptr;
+-    if (!SFileCreateArchive(path.string().c_str(), MPQ_CREATE_LISTFILE | MPQ_CREATE_ARCHIVE_V1,
++    if (!SFileCreateArchive(StormPath(path).c_str(), MPQ_CREATE_LISTFILE | MPQ_CREATE_ARCHIVE_V1,
+                             max_file_count, &archive)) {
+         throw std::runtime_error("WriteRawArchive: cannot create " + path.string());
      }
- 
--    std::string output_file_name{resolved_output.u8string()};
-+    const StormString output_file_name = StormFsPath(resolved_output);
- 
-     if (SFileExtractFile(archive, file_name.c_str(), output_file_name.c_str(), 0)) {
-         std::cout << "[*] Extracted: " << file_name_string << std::endl;
-@@ -174,7 +212,8 @@
-     create_info.dwRawChunkSize = settings.raw_chunk_size;
-     create_info.dwMaxFileCount = file_count;
- 
--    const bool result = SFileCreateArchive2(output_archive_name.c_str(), &create_info, &archive);
-+    const bool result =
-+        SFileCreateArchive2(StormArgPath(output_archive_name).c_str(), &create_info, &archive);
- 
-     if (!result) {
-         const auto error = SErrGetLastError();
-@@ -329,7 +368,7 @@
-     }
- 
-     bool added_file =
--        SFileAddFileEx(archive, local_file.u8string().c_str(), archive_file_path.c_str(), flags,
-+        SFileAddFileEx(archive, StormFsPath(local_file).c_str(), archive_file_path.c_str(), flags,
-                        compression, compression_next);
- 
-     if (!added_file) {
-@@ -390,7 +429,9 @@
- int ListFiles(HANDLE archive, const std::optional<std::string> &listfile_name, bool list_all,
-               bool list_detailed, const std::vector<std::string> &properties) {
-     // Check if the user provided a listfile input
--    const char *listfile = listfile_name.has_value() ? listfile_name->c_str() : nullptr;
-+    const StormString listfile_path =
-+        listfile_name.has_value() ? StormArgPath(*listfile_name) : StormString();
-+    const auto *listfile = listfile_name.has_value() ? listfile_path.c_str() : nullptr;
- 
-     SFILE_FIND_DATA find_data;
-     HANDLE find_handle = SFileFindFirstFile(archive, "*", &find_data, listfile);
-@@ -658,7 +699,9 @@
- int CompactMpqArchive(HANDLE archive, const std::optional<std::string> &listfile_name) {
-     std::cout << "[*] Compacting archive. This may take some time..." << std::endl;
-     // Check if the user provided a listfile input
--    const char *listfile = listfile_name.has_value() ? listfile_name->c_str() : nullptr;
-+    const StormString listfile_path =
-+        listfile_name.has_value() ? StormArgPath(*listfile_name) : StormString();
-+    const auto *listfile = listfile_name.has_value() ? listfile_path.c_str() : nullptr;
- 
-     if (!SFileCompactArchive(archive, listfile, false)) {
-         const auto error = SErrGetLastError();

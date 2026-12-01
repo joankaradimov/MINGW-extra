@@ -3,8 +3,8 @@
 _realname=mpqcli
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
-pkgver=0.10.2
-pkgrel=4
+pkgver=0.13.3
+pkgrel=1
 pkgdesc="A command line tool to create, read and modify MPQ archives (mingw-w64)"
 arch=('any')
 # mingw32 is missing on purpose: the library side builds and passes there, but
@@ -12,44 +12,56 @@ arch=('any')
 # clangarm64 only -- so this would need CLI11 packaged for i686 first.
 mingw_arch=('ucrt64' 'clang64')
 url='https://github.com/TheGrayDot/mpqcli'
-license=('spdx:MIT')
+license=('spdx:MIT AND Zlib')
 msys2_repository_url='https://github.com/TheGrayDot/mpqcli'
-# The commit v0.10.2 was cut from. Upstream builds this into the binary with
+# The commit v0.13.3 was cut from. Upstream builds this into the binary with
 # `git rev-parse HEAD`, which from an unpacked tarball answers with whichever
 # repository happens to contain the build tree -- this one. Passing it
 # explicitly keeps `mpqcli version` honest and the build reproducible.
-_commit=4bd21908966bafbafc55c6dd293c68488684d212
+_commit=ec8d4de9e6d6f0bd7e8245c89741dfd26d4d462c
+# The commits upstream's submodules pin. hash-library (zlib license) has no
+# releases, no build system and no package, so its CRC32 and MD5 are compiled
+# in, as upstream does. subprocess.h only starts the binary in the functional
+# tests and is not installed.
+_hashlib_commit=d389d18112bcf7e4786ec5e8723f3658a7f433d7
+_subprocess_commit=8a4715c126433c0f55abe7c10431830864a18e74
 # stormlib 9.40-3 is the first UNICODE build; built against it, mpqcli passes
 # wide paths, which an older ANSI libStormLib.dll would misread. 9.40-4 is the
-# first whose 64-bit builds sign and verify weak signatures correctly.
+# first whose 64-bit builds sign and verify weak signatures correctly, and
+# 9.40-5 the first with SFileInfoMD5, which add --update reads.
 depends=("${MINGW_PACKAGE_PREFIX}-cc-libs"
-         "${MINGW_PACKAGE_PREFIX}-stormlib>=9.40-4")
+         "${MINGW_PACKAGE_PREFIX}-stormlib>=9.40-5")
 makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
              "${MINGW_PACKAGE_PREFIX}-cli11"
              "${MINGW_PACKAGE_PREFIX}-cmake"
              "${MINGW_PACKAGE_PREFIX}-ninja")
-checkdepends=("${MINGW_PACKAGE_PREFIX}-python-pytest")
+checkdepends=("${MINGW_PACKAGE_PREFIX}-catch")
 source=("${_realname}-${pkgver}.tar.gz::https://github.com/TheGrayDot/${_realname}/archive/v${pkgver}.tar.gz"
-        "0001-build-against-system-stormlib-and-cli11.patch"
+        "hash-library-${_hashlib_commit}.tar.gz::https://github.com/stbrumme/hash-library/archive/${_hashlib_commit}.tar.gz"
+        "subprocess.h-${_subprocess_commit}.tar.gz::https://github.com/sheredom/subprocess.h/archive/${_subprocess_commit}.tar.gz"
+        "0001-build-against-system-stormlib-cli11-and-catch2.patch"
         "0002-pass-native-local-paths-to-a-unicode-stormlib.patch"
-        "0003-keep-archive-names-as-paths-until-they-are-encoded.patch"
-        "0004-decode-archive-entry-names-as-utf-8-when-extracting.patch"
-        "0005-tests-expect-sizes-for-the-encoding-the-fixtures-use.patch")
-sha256sums=('68a678697fe778cd0c6cda4adf9fa7cb93f114ee1d68c81bd0164ca5d7eb6c1a'
-            'f841f0d0a509cb376924baf19a2cddbabbb3781d2894a88dba0e0d9a5d7f92c9'
-            '59760fd3fe0ce683abab2d855d40c1353656d08f13ad3e271f43f6987d17fcfd'
-            '912fe792339490ec4456405bea0509f23bb79db4f64e663900768a2798dcd1cf'
-            '984306c6d90be1e1da2b7a64942a372bb2cbf2ee0b33605524772e8281e55a2e'
-            '5ef6cec6faa5b1dcfc23e16913d9c4f598d7f13ce8150360d945d7194831a6fe')
+        "0003-embed-the-utf-8-manifest-with-a-resource-script.patch"
+        "0004-include-endian-h-only-off-windows-in-hash-library.patch")
+sha256sums=('3b80a48224656e1716c1281c8ddf49d6dc368171353196bbab3dfe44ed3a12ed'
+            '4a1be717e5b1836c8a4af1b58de54dafc69f0f8f9ffe01fa94fc6b90aa74ae11'
+            '31d267e8967c8cb124511129710a664de4d61dffa4d9193ba06545927a877ea0'
+            'd06dba1304ca3f9e853276cd25cc1cc0a37d266c26cbc57216b9f93fe657c511'
+            '89ed1d08a9bc1ef853246311c038c923f1ef025d2f82cca9ee7d7c4ac03bdf24'
+            'ee4f6d4be63e0e58548dcbe71fd42a47113904aed3ae9545d96e17247fa5813c'
+            'ce4dc8884f0db5da4f6f330054fcaf821c779b3571a9bbf229a9e13ee74f0546')
 
 prepare() {
   cd "${_realname}-${pkgver}"
 
-  patch -Np1 -i "${srcdir}/0001-build-against-system-stormlib-and-cli11.patch"
+  rmdir extern/hash-library extern/subprocess.h
+  cp -r "${srcdir}/hash-library-${_hashlib_commit}" extern/hash-library
+  cp -r "${srcdir}/subprocess.h-${_subprocess_commit}" extern/subprocess.h
+
+  patch -Np1 -i "${srcdir}/0001-build-against-system-stormlib-cli11-and-catch2.patch"
   patch -Np1 -i "${srcdir}/0002-pass-native-local-paths-to-a-unicode-stormlib.patch"
-  patch -Np1 -i "${srcdir}/0003-keep-archive-names-as-paths-until-they-are-encoded.patch"
-  patch -Np1 -i "${srcdir}/0004-decode-archive-entry-names-as-utf-8-when-extracting.patch"
-  patch -Np1 -i "${srcdir}/0005-tests-expect-sizes-for-the-encoding-the-fixtures-use.patch"
+  patch -Np1 -i "${srcdir}/0003-embed-the-utf-8-manifest-with-a-resource-script.patch"
+  patch -Np1 -i "${srcdir}/0004-include-endian-h-only-off-windows-in-hash-library.patch"
 }
 
 build() {
@@ -60,16 +72,17 @@ build() {
     extra_config+=("-DCMAKE_BUILD_TYPE=Debug")
   fi
 
-  # BUILD_STATIC stays OFF. It appends -static to the link line and restricts
-  # CMAKE_FIND_LIBRARY_SUFFIXES to .a, which would refuse the shared StormLib
-  # this package depends on and statically bind the C++ runtime besides.
+  # MPQCLI_BUILD_STATIC stays OFF. It appends -static to the link line and
+  # restricts CMAKE_FIND_LIBRARY_SUFFIXES to .a, which would refuse the shared
+  # StormLib this package depends on and statically bind the C++ runtime
+  # besides.
   MSYS2_ARG_CONV_EXCL="-DCMAKE_INSTALL_PREFIX=" \
     "${MINGW_PREFIX}"/bin/cmake.exe \
       -G Ninja \
       -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}" \
       "${extra_config[@]}" \
-      -DBUILD_MPQCLI=ON \
-      -DBUILD_STATIC=OFF \
+      -DMPQCLI_BUILD_APP=ON \
+      -DMPQCLI_BUILD_STATIC=OFF \
       -DGIT_COMMIT_HASH="${_commit}" \
       -B "build-${MSYSTEM}" \
       -S "${_realname}-${pkgver}"
@@ -78,14 +91,12 @@ build() {
 }
 
 check() {
-  # The suite runs the binary it finds under build/bin in the source tree. It
-  # expects a plain Windows Python: native path separators, which MSYS2's
-  # Python swaps for / unless MSYSTEM is empty, and UTF-8 mode for the
-  # non-ASCII text its fixtures write.
-  mkdir -p "${_realname}-${pkgver}/build/bin"
-  cp "build-${MSYSTEM}/bin/${_realname}.exe" "${_realname}-${pkgver}/build/bin/"
-  cd "${_realname}-${pkgver}"
-  MSYSTEM= PYTHONUTF8=1 "${MINGW_PREFIX}"/bin/python -m pytest test
+  # 0003: the UTF-8 code page comes from the embedded manifest.
+  grep -q -a '<activeCodePage[^<]*>UTF-8<' "build-${MSYSTEM}/bin/${_realname}.exe"
+
+  # Upstream's unit and functional tests. The six that read real Blizzard
+  # patch archives skip: upstream never commits them.
+  "${MINGW_PREFIX}"/bin/ctest.exe --test-dir "build-${MSYSTEM}" --output-on-failure
 }
 
 package() {
@@ -93,7 +104,7 @@ package() {
 
   # The completion scripts are compiled into the binary and only reachable
   # through the `completion` subcommand, so ask the freshly built executable
-  # for them rather than shipping a second copy from src/completion/.
+  # for them rather than shipping a second copy from completion/.
   local _mpqcli="${srcdir}/build-${MSYSTEM}/bin/${_realname}.exe"
   install -d "${pkgdir}${MINGW_PREFIX}/share/bash-completion/completions"
   "${_mpqcli}" completion bash \
@@ -101,7 +112,12 @@ package() {
   install -d "${pkgdir}${MINGW_PREFIX}/share/zsh/site-functions"
   "${_mpqcli}" completion zsh \
     > "${pkgdir}${MINGW_PREFIX}/share/zsh/site-functions/_${_realname}"
+  install -d "${pkgdir}${MINGW_PREFIX}/share/fish/vendor_completions.d"
+  "${_mpqcli}" completion fish \
+    > "${pkgdir}${MINGW_PREFIX}/share/fish/vendor_completions.d/${_realname}.fish"
 
   install -Dm644 "${_realname}-${pkgver}/LICENSE" \
     "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/LICENSE"
+  install -Dm644 "${_realname}-${pkgver}/extern/hash-library/LICENSE" \
+    "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/hash-library-LICENSE"
 }

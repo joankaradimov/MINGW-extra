@@ -1,0 +1,44 @@
+Embed the UTF-8 manifest with a resource script outside MSVC
+
+app/mpqcli.manifest sets the process code page to UTF-8, which is what makes
+argv, std::filesystem's narrow conversions and the console agree with the
+UTF-8 the core works in. CMake only hands a .manifest source to MSVC's linker;
+MinGW GCC and Clang ignore it, so their mpqcli.exe ran in the legacy ANSI code
+page, and libc++ read the core's UTF-8 names in it (0.10's 0003 and 0004 fixed
+two such places by hand). Embed the same manifest as resource 1 of type
+RT_MANIFEST through a resource script on every other Windows toolchain. GNU
+ld then drops the default manifest GCC links into every executable.
+
+Upstream: not submitted yet
+Applies-to: all environments
+
+diff --git a/app/CMakeLists.txt b/app/CMakeLists.txt
+index 0e8dff0..06a2f3f 100644
+--- a/app/CMakeLists.txt
++++ b/app/CMakeLists.txt
+@@ -33,9 +33,12 @@ add_executable(mpqcli
+     version.cpp
+ )
+ 
+-# MSVC merges a listed .manifest into the one its linker writes and embeds the result
+-if(WIN32)
++# MSVC merges a listed .manifest into the one its linker writes and embeds the result.
++# Other Windows toolchains ignore a .manifest source, so a resource script embeds it.
++if(MSVC)
+     target_sources(mpqcli PRIVATE mpqcli.manifest)
++elseif(WIN32)
++    target_sources(mpqcli PRIVATE mpqcli.rc)
+ endif()
+ 
+ target_link_libraries(mpqcli PRIVATE mpqcli::core CLI11::CLI11 mpqcli::warnings)
+diff --git a/app/mpqcli.rc b/app/mpqcli.rc
+new file mode 100644
+index 0000000..2ba2edd
+--- /dev/null
++++ b/app/mpqcli.rc
+@@ -0,0 +1,5 @@
++#include <winuser.h>
++
++// The manifest that makes UTF-8 the process code page, for toolchains without a
++// manifest step of their own
++CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "mpqcli.manifest"

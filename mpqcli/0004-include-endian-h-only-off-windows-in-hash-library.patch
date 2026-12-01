@@ -1,0 +1,35 @@
+Include endian.h only off Windows in hash-library
+
+The bundled hash-library includes <endian.h> whenever the compiler is not
+MSVC, and MinGW-w64 has no such header. The code only reads __BYTE_ORDER to
+detect big-endian targets and treats an undefined one as little-endian, which
+every Windows target is, so skip the include on Windows as MSVC does.
+
+This patches hash-library at the commit mpqcli's submodule pins, after
+prepare() has put it in extern/hash-library.
+
+Upstream: not submitted yet (stbrumme/hash-library has had no commits since 2021)
+Applies-to: all environments
+
+--- a/extern/hash-library/crc32.cpp
++++ b/extern/hash-library/crc32.cpp
+@@ -7,7 +7,7 @@
+ #include "crc32.h"
+ 
+ // big endian architectures need #define __BYTE_ORDER __BIG_ENDIAN
+-#ifndef _MSC_VER
++#if !defined(_MSC_VER) && !defined(_WIN32)
+ #include <endian.h>
+ #endif
+ 
+--- a/extern/hash-library/md5.cpp
++++ b/extern/hash-library/md5.cpp
+@@ -6,7 +6,7 @@
+ 
+ #include "md5.h"
+ 
+-#ifndef _MSC_VER
++#if !defined(_MSC_VER) && !defined(_WIN32)
+ #include <endian.h>
+ #endif
+ 
