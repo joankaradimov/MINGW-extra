@@ -1,0 +1,22 @@
+Key the test's MSVC flags on MSVC, not WIN32.
+
+/EHc and /Zc:hiddenFriend are cl.exe options; under MinGW GCC and Clang
+they are taken for file names and the test does not compile. Still the
+case on upstream's master.
+
+Upstream: not submitted
+Applies-to: all environments
+
+diff --git a/test/CMakeLists.txt b/test/CMakeLists.txt
+index 0d19a5c..ffa1ce5 100644
+--- a/test/CMakeLists.txt
++++ b/test/CMakeLists.txt
+@@ -7,7 +7,7 @@ if (UUID_USING_CXX20_SPAN)
+ else ()
+     set_target_properties(test_${PROJECT_NAME} PROPERTIES CXX_STANDARD 17)
+ endif ()
+-if (WIN32)
++if (MSVC)
+     target_compile_options(test_${PROJECT_NAME} PRIVATE /EHc /Zc:hiddenFriend)
+     target_compile_definitions(test_${PROJECT_NAME} PRIVATE _SCL_SECURE_NO_WARNINGS)
+ elseif (APPLE)

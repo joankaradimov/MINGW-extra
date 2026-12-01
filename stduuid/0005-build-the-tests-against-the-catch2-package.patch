@@ -1,0 +1,79 @@
+Build the tests against the Catch2 package instead of the bundled copy.
+
+The tests compile a bundled Catch 2.13.7, which uses std::nothrow
+without including <new>; libc++ does not provide it through the other
+headers, so the tests do not build on CLANG64. They use only TEST_CASE,
+REQUIRE and REQUIRE_NOTHROW, which Catch2 3 keeps, so take Catch2 from
+its package and drop the copy along with its main.cpp. Without the
+bundled header the tests need <algorithm> for std::generate themselves.
+Catch2 3 words its summary differently ("All tests passed"), so ctest
+goes by the exit code instead of matching Catch 2's text.
+
+Upstream: not submitted
+Applies-to: all environments
+
+diff --git a/test/CMakeLists.txt b/test/CMakeLists.txt
+index ffa1ce5..ba2caff 100644
+--- a/test/CMakeLists.txt
++++ b/test/CMakeLists.txt
+@@ -1,7 +1,7 @@
+ # Test target
+-add_executable(test_${PROJECT_NAME} main.cpp test_generators.cpp test_uuid.cpp)
+-target_include_directories(test_${PROJECT_NAME} PRIVATE ${PROJECT_SOURCE_DIR}/catch)
+-target_link_libraries(test_${PROJECT_NAME} PRIVATE ${PROJECT_NAME})
++find_package(Catch2 3 REQUIRED)
++add_executable(test_${PROJECT_NAME} test_generators.cpp test_uuid.cpp)
++target_link_libraries(test_${PROJECT_NAME} PRIVATE ${PROJECT_NAME} Catch2::Catch2WithMain)
+ if (UUID_USING_CXX20_SPAN)
+     set_target_properties(test_${PROJECT_NAME} PROPERTIES CXX_STANDARD 20)
+ else ()
+@@ -19,13 +19,7 @@ get_target_property(CURRENT_COMPILE_OPTIONS test_${PROJECT_NAME} COMPILE_OPTIONS
+ message(STATUS "** ${CMAKE_CXX_COMPILER_ID} flags: ${CURRENT_COMPILE_OPTIONS}")
+ 
+ # Tests
+-add_test(NAME "test_${PROJECT_NAME}" COMMAND "test_${PROJECT_NAME}" "-r compact")
+-set_tests_properties("test_${PROJECT_NAME}"
+-        PROPERTIES
+-        PASS_REGULAR_EXPRESSION "Passed all.*")
+-set_tests_properties("test_${PROJECT_NAME}"
+-        PROPERTIES
+-        FAIL_REGULAR_EXPRESSION "Failed \\d+ test cases")
++add_test(NAME "test_${PROJECT_NAME}" COMMAND "test_${PROJECT_NAME}")
+ set_tests_properties("test_${PROJECT_NAME}"
+         PROPERTIES
+         TIMEOUT 120)
+diff --git a/test/main.cpp b/test/main.cpp
+deleted file mode 100644
+index 178916e..0000000
+--- a/test/main.cpp
++++ /dev/null
+@@ -1,3 +0,0 @@
+-#define CATCH_CONFIG_MAIN
+-#include "catch.hpp"
+-
+diff --git a/test/test_generators.cpp b/test/test_generators.cpp
+index 9c796cc..fcfeab3 100644
+--- a/test/test_generators.cpp
++++ b/test/test_generators.cpp
+@@ -1,5 +1,7 @@
+ #include "uuid.h"
+-#include "catch.hpp"
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
+ 
+ #include <set>
+ #include <unordered_set>
+diff --git a/test/test_uuid.cpp b/test/test_uuid.cpp
+index ea98eb1..1658897 100644
+--- a/test/test_uuid.cpp
++++ b/test/test_uuid.cpp
+@@ -1,5 +1,7 @@
+ #include "uuid.h"
+-#include "catch.hpp"
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
+ 
+ #include <cstring>
+ #include <set>

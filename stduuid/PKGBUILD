@@ -1,0 +1,93 @@
+# Maintainer: Joan Karadimov <joan.karadimov@gmail.com>
+
+_realname=stduuid
+pkgbase=mingw-w64-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
+pkgver=1.2.3
+pkgrel=1
+pkgdesc="Header-only C++ library for universally unique identifiers (mingw-w64)"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64')
+url='https://github.com/mariusbancila/stduuid'
+license=('spdx:MIT')
+msys2_repository_url='https://github.com/mariusbancila/stduuid'
+msys2_references=(
+  'aur: stduuid'
+)
+makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
+             "${MINGW_PACKAGE_PREFIX}-cmake"
+             "${MINGW_PACKAGE_PREFIX}-ninja")
+checkdepends=("${MINGW_PACKAGE_PREFIX}-catch")
+source=("${_realname}-${pkgver}.tar.gz::https://github.com/mariusbancila/stduuid/archive/refs/tags/v${pkgver}.tar.gz"
+        0001-install-a-version-file-find-package-reads.patch
+        0002-install-the-header-under-stduuid.patch
+        0003-use-std-span-or-the-gsl-package.patch
+        0004-key-the-test-msvc-flags-on-msvc.patch
+        0005-build-the-tests-against-the-catch2-package.patch
+        test-stduuid.cmake
+        test-stduuid.cpp)
+sha256sums=('b1176597e789531c38481acbbed2a6894ad419aab0979c10410d59eb0ebf40d3'
+            '470eae048d9cdabf82c58f9be8b2b643648ddfc1bbe9e6d145992d57d11d66e4'
+            '81a01a9af4e6bf92e48fe773c811bdebc8677714b9b4473e8d90cbdb00231f27'
+            'c11baad123a7e3438c0311350de290f55f6fb6dca259c4ee3cbad80f06b986c8'
+            'b87bf81ac0bc2f8bbb34928cfa291bf890aa42e2d1f7a0953c65ee0ea52b7fdb'
+            'e33337a74deb112240860aaf76f1b68f619c64840e9638aba438bd70ec565151'
+            'a82b8d712a1554c70da1b1eec1352fd46bc809b55be839269b56f15f81bc758d'
+            'daed8294a35255efd8e9046777b12bb86e138d81201f16c1ae24bf22fe588a3b')
+
+prepare() {
+  cd "${_realname}-${pkgver}"
+  patch -Np1 -i "${srcdir}/0001-install-a-version-file-find-package-reads.patch"
+  patch -Np1 -i "${srcdir}/0002-install-the-header-under-stduuid.patch"
+  patch -Np1 -i "${srcdir}/0003-use-std-span-or-the-gsl-package.patch"
+  patch -Np1 -i "${srcdir}/0004-key-the-test-msvc-flags-on-msvc.patch"
+  patch -Np1 -i "${srcdir}/0005-build-the-tests-against-the-catch2-package.patch"
+  rm -r catch gsl
+}
+
+build() {
+  declare -a extra_config
+  if check_option "debug" "n"; then
+    extra_config+=("-DCMAKE_BUILD_TYPE=Release")
+  else
+    extra_config+=("-DCMAKE_BUILD_TYPE=Debug")
+  fi
+
+  MSYS2_ARG_CONV_EXCL="-DCMAKE_INSTALL_PREFIX=" \
+    cmake \
+      -GNinja \
+      -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}" \
+      "${extra_config[@]}" \
+      -DUUID_ENABLE_INSTALL=ON \
+      -DUUID_USING_CXX20_SPAN=ON \
+      -DUUID_BUILD_TESTS=OFF \
+      -S "${_realname}-${pkgver}" \
+      -B "build-${MSYSTEM}"
+
+  cmake --build "build-${MSYSTEM}"
+}
+
+check() {
+  cmake -DUUID_BUILD_TESTS=ON "build-${MSYSTEM}"
+  cmake --build "build-${MSYSTEM}"
+  ctest --test-dir "build-${MSYSTEM}" --output-on-failure
+
+  rm -rf "check-root-${MSYSTEM}" "check-consumer-${MSYSTEM}"
+  DESTDIR="${srcdir}/check-root-${MSYSTEM}" cmake --install "build-${MSYSTEM}"
+  mkdir "check-consumer-${MSYSTEM}"
+  cp test-stduuid.cpp "check-consumer-${MSYSTEM}/"
+  cp test-stduuid.cmake "check-consumer-${MSYSTEM}/CMakeLists.txt"
+  cmake \
+    -GNinja \
+    -Dstduuid_DIR="$(cygpath -m "${srcdir}/check-root-${MSYSTEM}${MINGW_PREFIX}/lib/cmake/stduuid")" \
+    -S "check-consumer-${MSYSTEM}" \
+    -B "check-consumer-${MSYSTEM}/build"
+  cmake --build "check-consumer-${MSYSTEM}/build"
+  "check-consumer-${MSYSTEM}/build/test-stduuid.exe"
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install "build-${MSYSTEM}"
+  install -Dm644 "${_realname}-${pkgver}/LICENSE" \
+    "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/LICENSE"
+}
