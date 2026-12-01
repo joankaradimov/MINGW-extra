@@ -214,18 +214,18 @@ _lint_one() {
 
   # --- check() --------------------------------------------------------------
   if [ -z "$_check" ]; then
-    err check "no check() -- fix: run upstream's tests (find them with msys2-new-package/survey.sh); with none, write a test of your own" msys2-pkgbuild
+    err check "no check() -- fix: run upstream's tests (find them with msys2-new-package/survey.sh); with none, write a test of your own" msys2-pkgbuild/check.md
   else
     local _cbody
     _cbody=$(sed '1,2d;$d' <<<"$_check" | grep -vE '^\s*(true|:);?\s*$' | grep -c .)
-    [ "$_cbody" -gt 0 ] || err check "check() does nothing" msys2-pkgbuild
+    [ "$_cbody" -gt 0 ] || err check "check() does nothing" msys2-pkgbuild/check.md
   fi
   if grep -qE -- '--target test(\s|"|$)' <<<"$_check" && [[ $_build == *cmake* ]] &&
      ! grep -qiE -- '-D[A-Z_]*TEST[A-Z_]*=(ON|1|TRUE)' <<<"$_build$_check"; then
-    warn check "check() runs the CMake test target, but no *TEST* option is switched on -- many projects build no tests by default; make sure ctest finds some" msys2-pkgbuild
+    warn check "check() runs the CMake test target, but no *TEST* option is switched on -- many projects build no tests by default; make sure ctest finds some" msys2-pkgbuild/check.md
   fi
   if [[ ${L[CHECKDEPENDS]-} == *[![:space:]]* ]] && grep -qiE -- '-D[A-Z_]*TEST[A-Z_]*=(ON|1|TRUE)' <<<"$_build"; then
-    warn test-switch "build() switches tests on, but CI builds with --nocheck and installs no checkdepends -- fix: switch them off in build() and on in check()" msys2-pkgbuild
+    warn test-switch "build() switches tests on, but CI builds with --nocheck and installs no checkdepends -- fix: switch them off in build() and on in check()" msys2-pkgbuild/check.md
   fi
 
   # --- package() ------------------------------------------------------------

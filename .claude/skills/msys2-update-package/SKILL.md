@@ -308,7 +308,7 @@ the changelog names the fix. Then build without it.
 
 ## Phase 5 — build and verify
 
-Done, as `msys2-packaging` defines it, UCRT64 first. A build that fails gets classified with
+Everything in `.claude/skills/msys2-packaging/done.md`, UCRT64 first. A build that fails gets classified with
 `msys2-patch-diagnose`, and a new patch follows `msys2-patch-author`. The isolated test is
 what catches a dependency MSYS2 has since dropped: a local build resolves against whatever is
 installed here, so it passes here and fails in CI, which installs from the repositories alone.
@@ -360,6 +360,6 @@ commit: the maintainer commits by hand.
 - [ ] `pkgver`, `pkgrel=1`, commit pins and `also pinned` variables updated; `updpkgsums`
 - [ ] every patch kept, refreshed or retired, with `prepare()` printing no fuzz
 - [ ] new behaviour in patched code tested on Windows; breakage fixed in new patches
-- [ ] done, as `msys2-packaging` defines it
+- [ ] everything in `.claude/skills/msys2-packaging/done.md`
 - [ ] file list compared with the published package; DLL renames and ABI changes followed up
 - [ ] report and commit messages handed over; nothing committed

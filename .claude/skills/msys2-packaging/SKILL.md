@@ -25,14 +25,9 @@ remembering the rules.
 `survey.sh` finds what a build will not complain about: bundled libraries that MSYS2 already
 packages, empty git submodules, the switch that turns on upstream's tests, and install rules
 that put files in the wrong place. `lint.sh` prints one line per broken rule, with the fix and
-the skill that explains it. Fix every `ERROR`. A `WARN` either gets fixed or gets a comment in
-the PKGBUILD saying why it stays.
+where it is explained.
 
-**Done** means, in every environment in `mingw_arch`: `lint.sh` prints no `ERROR`, `check()`
-passes, a build with `--nocheck` and none of the `checkdepends` installed succeeds as CI's
-will, the checks in `msys2-verify-package` pass, the isolated smoke test passes
-(`msys2-test-isolated`), and your report quotes the last `lint.sh` output. The other skills'
-checklists refer here rather than repeat it.
+**Done** is the checklist in `done.md` in this directory.
 
 ## The four laws of this repo
 

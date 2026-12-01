@@ -166,7 +166,7 @@ any of these. `survey.sh` does. Turn its report into PKGBUILD decisions before w
 | `not packaged` under bundled code | Check `pacman -Ss` first. If it really is missing, package it first (`msys2-dependencies`) or, if the user agrees, keep it bundled and name it in a comment. |
 | `EMPTY`, plus a `.gitmodules` entry | The tarball lacks the submodule. A fork maintained by the same project and used by nothing else is part of the source: add it to `source=()` pinned at the release's commit. Anything else is a dependency to package. |
 | a `FetchContent` or wrap download | A dependency. Take it from its package. |
-| a `*TEST*` option | Wire it up as `msys2-pkgbuild` says under `check()`. |
+| a `*TEST*` option | Wire it up as `.claude/skills/msys2-pkgbuild/check.md` says. |
 | an `INSTALL` option defaulting `OFF`, or `DESTINATION .` | Turn the option on; patch `.` to `GNUInstallDirs` (`CMAKE_INSTALL_BINDIR` and friends). Never copy files by hand in `package()`. Search upstream for an existing fix first: other distributions often carry one. |
 | no "or later" outside the license text | The GPL text says "any later version" in its own appendix; that is not a grant. Without one elsewhere, `GPL-3.0-only`. |
 
@@ -270,7 +270,7 @@ during a version bump, that header is the only thing standing between you and a 
 `lint.sh` checks the mechanical items on this list. The items it cannot check are marked
 *(by hand)*.
 
-- [ ] done, as `msys2-packaging` defines it
+- [ ] everything in `.claude/skills/msys2-packaging/done.md`
 - [ ] `survey.sh` was run, and every `FOUND` bundled library is taken from its package
       *(by hand)*
 - [ ] `msys2/MINGW-packages` checked (Phase 0a); if the package exists there, the reason for
