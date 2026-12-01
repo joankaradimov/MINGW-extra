@@ -4,7 +4,7 @@ _realname=ghidra
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
 pkgver=12.2
-pkgrel=2
+pkgrel=3
 _javaver=27
 _yajsw=13.18
 # The JNA releases that Ghidra and YAJSW bundle
@@ -82,6 +82,7 @@ source=("${_realname}-${pkgver}.tar.gz::https://github.com/NationalSecurityAgenc
         '0007-read-disk-images-through-hfsexplorers-java-stream.patch'
         '0009-give-the-mingw-toolchains-the-build-flags.patch'
         '0010-check-for-union-fields-that-dont-overlap-varnode.patch'
+        '0011-keep-ptrsub-off-pointers-to-functions.patch'
         'jffi-0001-do-not-depend-on-system-libffi-link-flags.patch'
         'jffi-0002-include-shlwapi-for-PathIsRelative.patch'
         'jffi-0003-fix-windows-testThreadedClosureVrV.patch'
@@ -128,6 +129,7 @@ sha256sums=('ade4fd6e277a10c82db4e75ff5acaeedb3113ef0c7d126ea2c8b38c37128f3c3'
             '8a3e4330ad7eef34378749d036f40d7b8cd3fb7552566fd5af8b9c09854e7007'
             'ca26f9720dbf7bc0d153735539d31088d8df5dd91a5bf14660daaa923fb266f3'
             '83cf41551c4b2ae06fb2eeb3c4cf7c09d4e879f6d249df9a80faac2f938fd709'
+            'e4f6443dd36148448dde033e7160c1f40fde860b3921b364d4cbb2c6d9e6f3ae'
             'e66138f8e156409151616cd1f095e89a58a18794b9309eb277c1b4f28f72184a'
             'fcb59ac839e4cfbe4710a53931fd563c3488e39b9c87af43584e5e82e08dfc0a'
             '859bda93f2d1bd013453a32687338c75d17950a05d832e8c46918fe8819a6263'

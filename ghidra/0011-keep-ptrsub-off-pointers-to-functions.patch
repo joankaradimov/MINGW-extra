@@ -1,0 +1,43 @@
+Keep PTRSUB off pointers to functions.
+
+12.2 lets TypePointer::isPtrsubMatching accept any pointer to a
+function (TypeCode::isOffsetValid, from 86f4dae "Handle TYPE_CODE in
+isPtrsubMatching"). RulePtrsubUndo and ActionSetCasts then keep a
+PTRSUB whose input points to code, and PrintC::opPtrsub, which has no
+TYPE_CODE case, aborts with "PTRSUB off of non structured pointer
+type". Without the override a pointer to code matches no PTRSUB, as in
+12.1.4. ARM Thumb's &function+1 (7cfdb50) goes through
+TypeSpacebase::isOffsetValid, which keeps its own TYPE_CODE case.
+
+Upstream: not submitted; master and patch still have the override
+Applies-to: all environments
+
+diff --git a/Ghidra/Features/Decompiler/src/decompile/cpp/type.hh b/Ghidra/Features/Decompiler/src/decompile/cpp/type.hh
+index b32741b..27ce046 100644
+--- a/Ghidra/Features/Decompiler/src/decompile/cpp/type.hh
++++ b/Ghidra/Features/Decompiler/src/decompile/cpp/type.hh
+@@ -805,7 +805,6 @@ public:
+   virtual int4 compareDependency(const Datatype &op) const;
+   virtual Datatype *clone(void) const { return new TypeCode(*this); }
+   virtual void encode(Encoder &encoder) const;
+-  virtual bool isOffsetValid(int8 off,int8 extra,int8 multiplier) const;
+ };
+ 
+ /// \brief Special Datatype object used to describe pointers that index into the symbol table
+diff --git a/Ghidra/Features/Decompiler/src/decompile/cpp/type.cc b/Ghidra/Features/Decompiler/src/decompile/cpp/type.cc
+index 6b22603..92d0dfe 100644
+--- a/Ghidra/Features/Decompiler/src/decompile/cpp/type.cc
++++ b/Ghidra/Features/Decompiler/src/decompile/cpp/type.cc
+@@ -3461,12 +3461,6 @@ void TypeCode::encode(Encoder &encoder) const
+   encoder.closeElement(ELEM_TYPE);
+ }
+ 
+-bool TypeCode::isOffsetValid(int8 off,int8 extra,int8 multiplier) const
+-
+-{
+-  return (extra >= 0);		// Valid for any non-negative offset
+-}
+-
+ /// \param decoder is the stream decoder
+ void TypeCode::decodeStub(Decoder &decoder)
+ 
