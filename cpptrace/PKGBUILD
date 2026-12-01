@@ -1,0 +1,75 @@
+# Maintainer: Joan Karadimov <joan.karadimov@gmail.com>
+
+_realname=cpptrace
+pkgbase=mingw-w64-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
+pkgver=1.0.4
+pkgrel=1
+pkgdesc="Portable, self-contained stack trace library for C++ (mingw-w64)"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64')
+url='https://github.com/jeremy-rifkin/cpptrace'
+license=('spdx:MIT')
+msys2_repository_url='https://github.com/jeremy-rifkin/cpptrace'
+msys2_references=(
+  'archlinux: cpptrace'
+)
+depends=("${MINGW_PACKAGE_PREFIX}-cc-libs"
+         "${MINGW_PACKAGE_PREFIX}-libdwarf"
+         "${MINGW_PACKAGE_PREFIX}-zstd")
+makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
+             "${MINGW_PACKAGE_PREFIX}-cmake"
+             "${MINGW_PACKAGE_PREFIX}-ninja"
+             "${MINGW_PACKAGE_PREFIX}-pkgconf")
+checkdepends=("${MINGW_PACKAGE_PREFIX}-gtest")
+source=("${_realname}-${pkgver}.tar.gz::https://github.com/jeremy-rifkin/cpptrace/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('5c9f5b301e903714a4d01f1057b9543fa540f7bfcc5e3f8bd1748e652e24f9ea')
+
+build() {
+  declare -a extra_config
+  if check_option "debug" "n"; then
+    extra_config+=("-DCMAKE_BUILD_TYPE=Release")
+  else
+    extra_config+=("-DCMAKE_BUILD_TYPE=Debug")
+  fi
+
+  # MSYS2's libdwarf installs only a pkg-config file, no CMake package.
+  MSYS2_ARG_CONV_EXCL="-DCMAKE_INSTALL_PREFIX=" \
+    cmake \
+      -GNinja \
+      -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}" \
+      "${extra_config[@]}" \
+      -DBUILD_SHARED_LIBS=ON \
+      -DCPPTRACE_USE_EXTERNAL_LIBDWARF=ON \
+      -DCPPTRACE_FIND_LIBDWARF_WITH_PKGCONFIG=ON \
+      -DCPPTRACE_USE_EXTERNAL_ZSTD=ON \
+      -DCPPTRACE_BUILD_TESTING=OFF \
+      -S "${_realname}-${pkgver}" \
+      -B "build-${MSYSTEM}"
+
+  cmake --build "build-${MSYSTEM}"
+}
+
+check() {
+  cmake -DCPPTRACE_BUILD_TESTING=ON -DCPPTRACE_USE_EXTERNAL_GTEST=ON "build-${MSYSTEM}"
+  cmake --build "build-${MSYSTEM}"
+  ctest --test-dir "build-${MSYSTEM}" --output-on-failure
+
+  rm -rf "check-root-${MSYSTEM}" "check-consumer-${MSYSTEM}"
+  DESTDIR="${srcdir}/check-root-${MSYSTEM}" cmake --install "build-${MSYSTEM}"
+  cmake \
+    -GNinja \
+    -DCMAKE_BUILD_TYPE=Debug \
+    -Dcpptrace_DIR="$(cygpath -m "${srcdir}/check-root-${MSYSTEM}${MINGW_PREFIX}/lib/cmake/cpptrace")" \
+    -S "${_realname}-${pkgver}/test/findpackage-integration" \
+    -B "check-consumer-${MSYSTEM}"
+  cmake --build "check-consumer-${MSYSTEM}"
+  "check-consumer-${MSYSTEM}/main.exe" 2>&1 | tee "check-consumer-${MSYSTEM}/trace.txt"
+  grep -q 'foo(int).*main\.cpp:8' "check-consumer-${MSYSTEM}/trace.txt"
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install "build-${MSYSTEM}"
+  install -Dm644 "${_realname}-${pkgver}/LICENSE" \
+    "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/LICENSE"
+}
