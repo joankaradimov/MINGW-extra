@@ -1,0 +1,29 @@
+From 0bb96c12f89033461ae2d2b8e16bab7592515c31 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Hana=20Dusi=CC=81kova=CC=81?= <hanicka@hanicka.net>
+Date: Sat, 11 Jul 2026 23:33:22 +0200
+Subject: [PATCH] fix version in cmakelists.txt
+
+Backported from upstream. The 3.11.0 tag still declares 3.9.0, so the
+installed ctre-config-version.cmake and ctre.pc report the wrong version
+and find_package(ctre 3.10) fails against it.
+
+Upstream: https://github.com/hanickadot/compile-time-regular-expressions/commit/0bb96c12f89033461ae2d2b8e16bab7592515c31
+Applies-to: all environments
+
+---
+ CMakeLists.txt | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 85a724bc..61a72470 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -19,7 +19,7 @@ endif()
+ # When updating to a newer version of CMake, see if we can use the following
+ project(ctre
+   HOMEPAGE_URL "https://compile-time.re"
+-  VERSION 3.9.0
++  VERSION 3.11.0
+   LANGUAGES CXX)
+ set(PROJECT_DESCRIPTION "Fast compile-time regular expressions with support for matching/searching/capturing during compile-time or runtime.")
+ 

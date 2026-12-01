@@ -1,0 +1,76 @@
+# Maintainer: Joan Karadimov <joan.karadimov@gmail.com>
+
+_realname=compile-time-regular-expressions
+pkgbase=mingw-w64-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
+pkgver=3.11.0
+pkgrel=1
+pkgdesc="Compile-time regular expressions for C++ (mingw-w64)"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64')
+url='https://compile-time.re/'
+license=('spdx:Apache-2.0 WITH LLVM-exception')
+msys2_repository_url='https://github.com/hanickadot/compile-time-regular-expressions'
+msys2_references=(
+  'archlinux: compile-time-regular-expressions'
+)
+makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
+             "${MINGW_PACKAGE_PREFIX}-cmake"
+             "${MINGW_PACKAGE_PREFIX}-ninja")
+source=("${_realname}-${pkgver}.tar.gz::https://github.com/hanickadot/compile-time-regular-expressions/archive/refs/tags/v${pkgver}.tar.gz"
+        0001-fix-version-in-cmakelists.patch
+        test-ctre.cmake
+        test-ctre.cpp)
+sha256sums=('7d4b30d0bdd8864a47cceb2ab8e7c4d1846f0ec62383f8c45122435d32f19530'
+            'b963ded5f8bf30501f724817038eb17710506dc57fbf5c7622ec2fc8a20ae57b'
+            '1d3accff96f7a50a6ffa29a89f47061691d22e43c94404629f2e47dfcb741915'
+            '9fd74e600057336e9300539c10cbde4153bb58856bd3aee5d1fcb12f405dc432')
+
+prepare() {
+  cd "${_realname}-${pkgver}"
+  patch -Np1 -i "${srcdir}/0001-fix-version-in-cmakelists.patch"
+}
+
+build() {
+  declare -a extra_config
+  if check_option "debug" "n"; then
+    extra_config+=("-DCMAKE_BUILD_TYPE=Release")
+  else
+    extra_config+=("-DCMAKE_BUILD_TYPE=Debug")
+  fi
+
+  MSYS2_ARG_CONV_EXCL="-DCMAKE_INSTALL_PREFIX=" \
+    cmake \
+      -GNinja \
+      -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}" \
+      "${extra_config[@]}" \
+      -DBUILD_TESTING=OFF \
+      -S "${_realname}-${pkgver}" \
+      -B "build-${MSYSTEM}"
+
+  cmake --build "build-${MSYSTEM}"
+}
+
+check() {
+  cmake -DBUILD_TESTING=ON "build-${MSYSTEM}"
+  cmake --build "build-${MSYSTEM}" --target ctre-test
+
+  rm -rf "check-root-${MSYSTEM}" "check-consumer-${MSYSTEM}"
+  DESTDIR="${srcdir}/check-root-${MSYSTEM}" cmake --install "build-${MSYSTEM}"
+  mkdir "check-consumer-${MSYSTEM}"
+  cp test-ctre.cpp "check-consumer-${MSYSTEM}/"
+  cp test-ctre.cmake "check-consumer-${MSYSTEM}/CMakeLists.txt"
+  cmake \
+    -GNinja \
+    -Dctre_DIR="$(cygpath -m "${srcdir}/check-root-${MSYSTEM}${MINGW_PREFIX}/lib/cmake/ctre")" \
+    -S "check-consumer-${MSYSTEM}" \
+    -B "check-consumer-${MSYSTEM}/build"
+  cmake --build "check-consumer-${MSYSTEM}/build"
+  "check-consumer-${MSYSTEM}/build/test-ctre.exe"
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install "build-${MSYSTEM}"
+  install -Dm644 "${_realname}-${pkgver}/LICENSE" \
+    "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/LICENSE"
+}
