@@ -4,7 +4,7 @@ _realname=dethrace
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
 pkgver=0.11.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Reimplementation of the 1997 driving game Carmageddon (mingw-w64)"
 arch=('any')
 mingw_arch=('ucrt64' 'clang64')
@@ -28,10 +28,12 @@ makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
 _brender_commit=d874c6f7946ba7aaf492928b212e022c4cece1a4
 source=("${_realname}-${pkgver}.tar.gz::https://github.com/dethrace-labs/${_realname}/archive/v${pkgver}.tar.gz"
         "BRender-v1.3.2-${_brender_commit}.tar.gz::https://github.com/dethrace-labs/BRender-v1.3.2/archive/${_brender_commit}.tar.gz"
-        "0002-Add-DETHRACE_SYSTEM_LIBS-to-build-against-the-system.patch")
+        "0002-Add-DETHRACE_SYSTEM_LIBS-to-build-against-the-system.patch"
+        "0005-Embed-a-UTF-8-code-page-manifest-under-MinGW.patch")
 sha256sums=('027d22f18438280cd8cc267b84f4cf44ffab34bac57ebd66c33afeaa1c7142c0'
             'b525bf73d86af0489934b5f7a4f114fffcecf18453bbb76aa6b95ffbc4065f7a'
-            'ac2e2bf665fa297b1e87188a6eaf7a5e12b2b249bca3544ca21cfc34fa8d5896')
+            'ac2e2bf665fa297b1e87188a6eaf7a5e12b2b249bca3544ca21cfc34fa8d5896'
+            '7b6b0d63248492fbe4163de969bbdb2520755a61152d926d067cdb439e1b31a6')
 
 prepare() {
   cd "${_realname}-${pkgver}"
@@ -44,6 +46,7 @@ prepare() {
   echo "${pkgver}" > VERSION
 
   patch -Np1 -i "${srcdir}/0002-Add-DETHRACE_SYSTEM_LIBS-to-build-against-the-system.patch"
+  patch -Np1 -i "${srcdir}/0005-Embed-a-UTF-8-code-page-manifest-under-MinGW.patch"
 }
 
 build() {
@@ -70,16 +73,32 @@ build() {
 check() {
   # Upstream removed its unit tests in 0.11.0, and the game needs the
   # Carmageddon data. Without it, --opengl ends startup right after the data
-  # probe, the furthest the game gets before it needs the data.
-  local _status=0
-  mkdir -p check-data
-  "build-${MSYSTEM}/${_realname}.exe" --platform sdl2 --opengl \
-    --dir "$(cygpath -m check-data)" > check.log 2>&1 || _status=$?
-  cat check.log
+  # probe, the furthest the game gets before it needs the data. It starts once
+  # with --dir and once with the default under %APPDATA%, kept in srcdir with
+  # USERPROFILE. No single-byte code page holds either path, so both need
+  # 0005's UTF-8 one.
+  local _exe="build-${MSYSTEM}/${_realname}.exe" _home _status
+  grep -q -a '<activeCodePage[^<]*>UTF-8<' "${_exe}"
+  mkdir -p check-データ check-ホーム/AppData/Roaming
+  _home="$(cygpath -w "${srcdir}/check-ホーム")"
+
+  _status=0
+  USERPROFILE="${_home}" "${_exe}" --platform sdl2 --opengl \
+    --dir "$(cygpath -m "${srcdir}/check-データ")" > check-dir.log 2>&1 || _status=$?
+  cat check-dir.log
   [[ ${_status} == 1 ]]
-  grep -q "^Dethrace version: ${pkgver}" check.log
-  grep -q 'Platform: sdl2' check.log
-  grep -q 'does not contain 3dfx assets' check.log
+  grep -q "^Dethrace version: ${pkgver}" check-dir.log
+  grep -q 'Platform: sdl2' check-dir.log
+  grep -q '^Using game directory: .*/check-データ' check-dir.log
+  grep -q 'does not contain 3dfx assets' check-dir.log
+
+  _status=0
+  USERPROFILE="${_home}" "${_exe}" --platform sdl2 --opengl \
+    > check-default.log 2>&1 || _status=$?
+  cat check-default.log
+  [[ ${_status} == 1 ]]
+  grep -q '^Using game directory: .*check-ホーム.AppData.Roaming/dethrace/' check-default.log
+  grep -q 'does not contain 3dfx assets' check-default.log
 }
 
 package() {

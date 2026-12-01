@@ -1,0 +1,70 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 1 Dec 2026 19:00:48 +0200
+Subject: [PATCH] Embed a UTF-8 code page manifest under MinGW
+
+dethrace takes char argv and opens files with the char Windows and CRT
+APIs, which read paths in the ANSI code page. A game directory with a
+character outside it, passed with --dir or found under %APPDATA%, made
+the game exit with 127 and no message. With UTF-8 as the process code
+page, Windows 10 1903 and later hand every path over intact.
+
+A MinGW build had no way to get there: GCC linked its default manifest
+(asInvoker and the supported OS list) and LLVM's toolchain none. The
+manifest keeps the default's content, so both environments embed the
+same one. MSVC links a manifest of its own, so the resource is MinGW's
+only.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ packaging/windows/dethrace.manifest | 27 +++++++++++++++++++++++++++
+ packaging/windows/dethrace.rc       |  6 ++++++
+ 2 files changed, 33 insertions(+)
+ create mode 100644 packaging/windows/dethrace.manifest
+
+diff --git a/packaging/windows/dethrace.manifest b/packaging/windows/dethrace.manifest
+new file mode 100644
+index 0000000..172da8f
+--- /dev/null
++++ b/packaging/windows/dethrace.manifest
+@@ -0,0 +1,27 @@
++<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
++<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
++  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
++    <security>
++      <requestedPrivileges>
++        <requestedExecutionLevel level="asInvoker"/>
++      </requestedPrivileges>
++    </security>
++  </trustInfo>
++  <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
++    <application>
++      <!-- Windows Vista, 7, 8, 8.1, 10 and later -->
++      <supportedOS Id="{e2011457-1546-43c5-a5fe-008deee3d3f0}"/>
++      <supportedOS Id="{35138b9a-5d96-4fbd-8e2d-a2440225f93a}"/>
++      <supportedOS Id="{4a2f28e3-53b9-4441-ba9c-d69d4a4a6e38}"/>
++      <supportedOS Id="{1f676c76-80e1-4239-95bb-83d0f6d0da78}"/>
++      <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"/>
++    </application>
++  </compatibility>
++  <!-- UTF-8 as the process code page, on Windows 10 1903 and later: argv and
++       the char file APIs then take any path. Older Windows ignores it. -->
++  <application xmlns="urn:schemas-microsoft-com:asm.v3">
++    <windowsSettings>
++      <activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage>
++    </windowsSettings>
++  </application>
++</assembly>
+diff --git a/packaging/windows/dethrace.rc b/packaging/windows/dethrace.rc
+index c1ca05f..02dfe14 100644
+--- a/packaging/windows/dethrace.rc
++++ b/packaging/windows/dethrace.rc
+@@ -1 +1,7 @@
+ IDI_ICON1               ICON    DISCARDABLE     "dethrace.ico"
++
++#ifdef __MINGW32__
++// MSVC links a manifest of its own; MinGW toolchains take this one
++#include <winuser.h>
++CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "dethrace.manifest"
++#endif
