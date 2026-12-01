@@ -308,15 +308,12 @@ the changelog names the fix. Then build without it.
 
 ## Phase 5 — build and verify
 
-The same "done" as a new package, for every environment in `mingw_arch`, UCRT64 first:
+Done, as `msys2-packaging` defines it, UCRT64 first. A build that fails gets classified with
+`msys2-patch-diagnose`, and a new patch follows `msys2-patch-author`. The isolated test is
+what catches a dependency MSYS2 has since dropped: a local build resolves against whatever is
+installed here, so it passes here and fails in CI, which installs from the repositories alone.
+On top of that:
 
-- `MINGW_ARCH=ucrt64 makepkg-mingw --cleanbuild --syncdeps --force`, with `check()` passing.
-  When it fails, classify the failure with `msys2-patch-diagnose`; a new patch follows
-  `msys2-patch-author`.
-- `lint.sh` with no `ERROR`, the checks in `msys2-verify-package`, and the smoke test in
-  `msys2-test-isolated` in every environment, not just UCRT64. A local build resolves its
-  dependencies against what is installed here, which can include packages MSYS2 has since
-  dropped. Such a build passes here and fails in CI, which installs from the repositories alone.
 - Compare with the published build: fetch only that file with `pacman -Swdd --noconfirm
   --cachedir <scratch>/old <pkgname>` and diff `bsdtar -tf` of old and new. Look for files that disappeared, `.pc` and
   CMake files, licenses, and above all **DLL names**. A renamed DLL breaks every package that
@@ -363,6 +360,6 @@ commit: the maintainer commits by hand.
 - [ ] `pkgver`, `pkgrel=1`, commit pins and `also pinned` variables updated; `updpkgsums`
 - [ ] every patch kept, refreshed or retired, with `prepare()` printing no fuzz
 - [ ] new behaviour in patched code tested on Windows; breakage fixed in new patches
-- [ ] every environment builds, `check()` passes, `lint.sh` clean, isolated test passes
+- [ ] done, as `msys2-packaging` defines it
 - [ ] file list compared with the published package; DLL renames and ABI changes followed up
 - [ ] report and commit messages handed over; nothing committed

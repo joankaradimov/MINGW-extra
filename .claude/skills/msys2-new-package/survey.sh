@@ -98,7 +98,7 @@ grep_build -E 'enable_testing\(|include\s*\(\s*CTest|add_test\s*\(|^\s*test\s*\(
 for _t in test tests testing t spec unittest unittests; do
   [ -d "$_t" ] && echo "  directory: $_t/"
 done
-echo "  -> check() needs these switched on in build(), e.g. -DBUILD_TESTS=ON, then ctest."
+echo "  -> wire the switch up as msys2-pkgbuild says under check()."
 echo "     Tests that need data you cannot ship may skip themselves; read how they decide."
 
 echo

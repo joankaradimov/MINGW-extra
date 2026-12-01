@@ -28,8 +28,11 @@ that put files in the wrong place. `lint.sh` prints one line per broken rule, wi
 the skill that explains it. Fix every `ERROR`. A `WARN` either gets fixed or gets a comment in
 the PKGBUILD saying why it stays.
 
-**Done** means: `lint.sh` prints no `ERROR`, `check()` passes, the isolated smoke test passes
-(`msys2-test-isolated`), and your report quotes the last `lint.sh` output.
+**Done** means, in every environment in `mingw_arch`: `lint.sh` prints no `ERROR`, `check()`
+passes, a build with `--nocheck` and none of the `checkdepends` installed succeeds as CI's
+will, the checks in `msys2-verify-package` pass, the isolated smoke test passes
+(`msys2-test-isolated`), and your report quotes the last `lint.sh` output. The other skills'
+checklists refer here rather than repeat it.
 
 ## The four laws of this repo
 

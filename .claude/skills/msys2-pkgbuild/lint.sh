@@ -54,6 +54,7 @@ _lint_one() {
     for l in "${license[@]-}"; do echo "LICENSE=$l"; done
     for d in "${depends[@]-}"; do echo "DEPENDS=$d"; done
     for d in "${makedepends[@]-}"; do echo "MAKEDEPENDS=$d"; done
+    for d in "${checkdepends[@]-}"; do echo "CHECKDEPENDS=$d"; done
     for s in "${source[@]-}"; do echo "SOURCE=$s"; done
     for s in "${sha256sums[@]-}"; do echo "SUM=$s"; done
     for f in prepare build check package $(declare -F | awk '{print $3}' | grep '^package_'); do
@@ -75,7 +76,7 @@ _lint_one() {
       *=*)
         _k=${_line%%=*}
         case "$_k" in
-          LICENSE|DEPENDS|MAKEDEPENDS|SOURCE|SUM) L[$_k]+="${_line#*=}"$'\n' ;;
+          LICENSE|DEPENDS|MAKEDEPENDS|CHECKDEPENDS|SOURCE|SUM) L[$_k]+="${_line#*=}"$'\n' ;;
           *) V[$_k]=${_line#*=} ;;
         esac ;;
     esac
@@ -220,8 +221,11 @@ _lint_one() {
     [ "$_cbody" -gt 0 ] || err check "check() does nothing" msys2-pkgbuild
   fi
   if grep -qE -- '--target test(\s|"|$)' <<<"$_check" && [[ $_build == *cmake* ]] &&
-     ! grep -qiE -- '-D[A-Z_]*TEST[A-Z_]*=(ON|1|TRUE)' <<<"$_build"; then
-    warn check "check() runs the CMake test target, but build() enables no *TEST* option -- many projects build no tests by default; make sure ctest finds some" msys2-pkgbuild
+     ! grep -qiE -- '-D[A-Z_]*TEST[A-Z_]*=(ON|1|TRUE)' <<<"$_build$_check"; then
+    warn check "check() runs the CMake test target, but no *TEST* option is switched on -- many projects build no tests by default; make sure ctest finds some" msys2-pkgbuild
+  fi
+  if [[ ${L[CHECKDEPENDS]-} == *[![:space:]]* ]] && grep -qiE -- '-D[A-Z_]*TEST[A-Z_]*=(ON|1|TRUE)' <<<"$_build"; then
+    warn test-switch "build() switches tests on, but CI builds with --nocheck and installs no checkdepends -- fix: switch them off in build() and on in check()" msys2-pkgbuild
   fi
 
   # --- package() ------------------------------------------------------------

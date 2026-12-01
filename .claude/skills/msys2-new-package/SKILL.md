@@ -166,7 +166,7 @@ any of these. `survey.sh` does. Turn its report into PKGBUILD decisions before w
 | `not packaged` under bundled code | Check `pacman -Ss` first. If it really is missing, package it first (`msys2-dependencies`) or, if the user agrees, keep it bundled and name it in a comment. |
 | `EMPTY`, plus a `.gitmodules` entry | The tarball lacks the submodule. A fork maintained by the same project and used by nothing else is part of the source: add it to `source=()` pinned at the release's commit. Anything else is a dependency to package. |
 | a `FetchContent` or wrap download | A dependency. Take it from its package. |
-| a `*TEST*` option defaulting `OFF` | Turn it on in `build()`, run the suite in `check()`. |
+| a `*TEST*` option | Wire it up as `msys2-pkgbuild` says under `check()`. |
 | an `INSTALL` option defaulting `OFF`, or `DESTINATION .` | Turn the option on; patch `.` to `GNUInstallDirs` (`CMAKE_INSTALL_BINDIR` and friends). Never copy files by hand in `package()`. Search upstream for an existing fix first: other distributions often carry one. |
 | no "or later" outside the license text | The GPL text says "any later version" in its own appendix; that is not a grant. Without one elsewhere, `GPL-3.0-only`. |
 
@@ -267,10 +267,10 @@ during a version bump, that header is the only thing standing between you and a 
 
 ## Checklist before committing
 
-`lint.sh` checks the mechanical items on this list. Run it last and quote its output in your
-report. The items it cannot check are marked *(by hand)*.
+`lint.sh` checks the mechanical items on this list. The items it cannot check are marked
+*(by hand)*.
 
-- [ ] `lint.sh` prints no `ERROR`; every `WARN` is fixed or explained in a PKGBUILD comment
+- [ ] done, as `msys2-packaging` defines it
 - [ ] `survey.sh` was run, and every `FOUND` bundled library is taken from its package
       *(by hand)*
 - [ ] `msys2/MINGW-packages` checked (Phase 0a); if the package exists there, the reason for
@@ -284,15 +284,12 @@ report. The items it cannot check are marked *(by hand)*.
       `${MINGW_PREFIX}/share/licenses/${_realname}/`
 - [ ] checksums real (`SKIP` only for VCS sources)
 - [ ] no `mv`/`rm`/`rename` fixups in `package()`
-- [ ] `check()` runs upstream's tests, or a test of the package's own where upstream has none,
-      and passes in every environment in `mingw_arch`
 - [ ] patches numbered `NNNN-description.patch` with provenance headers
 - [ ] split packages use the wrapper loop, not hardcoded `package_mingw-w64-*` names
 - [ ] comments explain this package's own decisions only: no verification notes, nothing that
       holds for every package
 - [ ] every `depends`/`makedepends` entry resolves with `pacman -Si`; any dependency packaged
       for this one is committed too
-- [ ] built, installed, and smoke-tested in at least UCRT64
 
 ## Sources
 

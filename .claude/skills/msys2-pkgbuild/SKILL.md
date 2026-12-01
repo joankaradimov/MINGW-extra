@@ -143,13 +143,17 @@ in the PKGBUILD.
 ## `check()`
 
 Every package has one. CI builds with `--nocheck`, so a local build is the only place a
-package's tests ever run.
+package's tests ever run, and CI never installs `checkdepends`: `build()` must succeed
+without them.
 
 - **Upstream's suite first:** ctest, `meson test`, `make check`, `waf test`, a test program,
-  a pytest suite. Switch on the option that builds it if upstream leaves it off. Many CMake
-  projects do (`BUILD_TESTS`, `BUILD_TESTING`, `<NAME>_BUILD_TESTS`); `survey.sh` lists
-  them. A `check()` that runs ctest without that switch passes with no tests at all. A suite
-  that needs the network is fine here.
+  a pytest suite. Many projects build theirs behind a switch (`BUILD_TESTS`, `BUILD_TESTING`,
+  `<NAME>_BUILD_TESTS`, `-Dtests`); `survey.sh` lists them. Turn it off in `build()`,
+  whatever its default, and on in `check()`: reconfigure the same build directory
+  (`cmake -D<NAME>=ON build-${MSYSTEM}`), build, then run the suite. Switched on in
+  `build()`, a suite that needs `checkdepends` breaks CI's configure; never switched on, it
+  passes with no tests at all. If the switch also changes what gets installed, build the
+  tests in a directory of their own. A suite that needs the network is fine here.
 - **Your own test where upstream has none,** or where its suite cannot run here, needing game
   data or paths on upstream's machine. Exercise what the package built: compile a consumer
   against the build tree and run it, or run the tool on real input. Ship the source beside
@@ -263,7 +267,7 @@ build() {
       -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}" \
       "${extra_config[@]}" \
       -DBUILD_{SHARED,STATIC}_LIBS=ON \
-      -DBUILD_TESTING=ON \
+      -DBUILD_TESTING=OFF \
       -S "${_realname}-${pkgver}" \
       -B "build-${MSYSTEM}"
 
@@ -271,7 +275,11 @@ build() {
 }
 
 # BUILD_TESTING is CTest's switch; replace it with the project's own (survey.sh lists it)
-check() { ctest --test-dir "build-${MSYSTEM}" --output-on-failure; }
+check() {
+  cmake -DBUILD_TESTING=ON "build-${MSYSTEM}"
+  cmake --build "build-${MSYSTEM}"
+  ctest --test-dir "build-${MSYSTEM}" --output-on-failure
+}
 
 package() {
   DESTDIR="${pkgdir}" cmake --install "build-${MSYSTEM}"
