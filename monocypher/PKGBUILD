@@ -1,0 +1,52 @@
+# Maintainer: Joan Karadimov <joan.karadimov@gmail.com>
+
+_realname=monocypher
+pkgbase=mingw-w64-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
+pkgver=4.0.3
+pkgrel=1
+pkgdesc="Easy to use, easy to deploy crypto library (mingw-w64)"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64' 'mingw32')
+url='https://monocypher.org/'
+license=('spdx:BSD-2-Clause OR CC0-1.0')
+msys2_repository_url='https://github.com/LoupVaillant/Monocypher'
+msys2_references=(
+  'aur: monocypher'
+)
+depends=($([[ ${MSYSTEM} == MINGW32 ]] && echo "${MINGW_PACKAGE_PREFIX}-cc-libs"))
+makedepends=("${MINGW_PACKAGE_PREFIX}-cc")
+source=("https://monocypher.org/download/${_realname}-${pkgver}.tar.gz"
+        0001-build-a-windows-dll.patch)
+noextract=("${_realname}-${pkgver}.tar.gz")
+sha256sums=('8cc9bc341a66249016db9bd70e9142d8d0aef9945973744b1ac05dbc55d8ee66'
+            '9f78660654b461edf6a40f0981e553d3ee65af557d693e7327941c5c53915699')
+
+prepare() {
+  # The documentation's alias symlinks come before their targets in the
+  # tarball; the second pass creates them.
+  rm -rf "${_realname}-${pkgver}"
+  tar -xzf "${_realname}-${pkgver}.tar.gz" 2>/dev/null \
+    || tar -xzf "${_realname}-${pkgver}.tar.gz"
+  cd "${_realname}-${pkgver}"
+  patch -Np1 -i "${srcdir}/0001-build-a-windows-dll.patch"
+}
+
+build() {
+  rm -rf "build-${MSYSTEM}"
+  cp -r "${_realname}-${pkgver}" "build-${MSYSTEM}"
+  cd "build-${MSYSTEM}"
+  make static-library dll
+}
+
+check() {
+  cd "build-${MSYSTEM}"
+  make test test-dll
+}
+
+package() {
+  cd "build-${MSYSTEM}"
+  make DESTDIR="${pkgdir}" PREFIX="${MINGW_PREFIX}" install-dll
+  install -Dm644 LICENCE.md \
+    "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/LICENCE.md"
+}
