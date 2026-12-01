@@ -1,0 +1,37 @@
+Expose file MD5 through SFileGetFileInfo
+
+A backport of upstream's 53f2902 (Johan Sjöblom, 2026-08-15), from after the
+9.40 release. It adds the SFileInfoMD5 info class, which reads a file's MD5
+from the (attributes) file the way SFileInfoCRC32 reads its CRC32. mpqcli 0.13
+uses it to decide what add --update replaces. The enum value goes after the
+last one, so no existing value moves.
+
+SFileGetFileInfo.cpp has CRLF line ends, so its hunk keeps them and the patch
+applies with --binary.
+
+Upstream: https://github.com/ladislav-zezula/StormLib/commit/53f29024c7f6cb79d020fcbf9a89fdd973d31aa1
+Applies-to: all environments
+
+--- a/src/SFileGetFileInfo.cpp
++++ b/src/SFileGetFileInfo.cpp
+@@ -461,6 +461,10 @@
+ 
+         case SFileInfoCRC32:
+             return GetInfo(pvFileInfo, cbFileInfo, &hf->pFileEntry->dwCrc32, sizeof(DWORD), pcbLengthNeeded);
++
++        case SFileInfoMD5:
++            return GetInfo(pvFileInfo, cbFileInfo, hf->pFileEntry->md5, MD5_DIGEST_SIZE, pcbLengthNeeded);
++
+         default:
+             // Invalid info class
+             return GetInfo_ReturnError(ERROR_INVALID_PARAMETER);
+--- a/src/StormLib.h
++++ b/src/StormLib.h
+@@ -498,6 +498,7 @@
+     SFileInfoEncryptionKey,                 // File encryption key
+     SFileInfoEncryptionKeyRaw,              // Unfixed value of the file key
+     SFileInfoCRC32,                         // CRC32 of the file
++    SFileInfoMD5,                           // MD5 of the file, from (attributes). 0 if not present (BYTE [MD5_DIGEST_SIZE])
+ 
+     SFileInfoInvalid = 0xFFF,               // Invalid file info class
+ } SFileInfoClass;

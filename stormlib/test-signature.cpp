@@ -2,7 +2,7 @@
 // one with bzip2, signs the archive with the weak signature and reopens it.
 // The signature must verify, its RSA part must not be all zero (StormLib
 // accepts an all-zero weak signature as a blanked one), and both files must
-// read back intact.
+// read back intact, with the MD5 that (attributes) records for them (0005).
 #include <cstdio>
 #include <cstring>
 #include <initializer_list>
@@ -12,6 +12,9 @@
 static const char payload[] =
     "Stored in a signed MPQ archive, then read back and compared.\n";
 static const DWORD payload_size = sizeof(payload) - 1;
+static const unsigned char payload_md5[MD5_DIGEST_SIZE] = {
+    0xe0, 0x84, 0x7e, 0xff, 0x01, 0x1a, 0xde, 0xfc,
+    0xa6, 0x03, 0x4d, 0x00, 0x15, 0x4d, 0xe5, 0x4c};
 
 static bool add(HANDLE mpq, const char *name, DWORD compression)
 {
@@ -32,6 +35,18 @@ static bool read_back(HANDLE mpq, const char *name, void *buffer, DWORD size)
     return ok;
 }
 
+static bool md5_recorded(HANDLE mpq, const char *name)
+{
+    HANDLE file;
+    unsigned char md5[MD5_DIGEST_SIZE] = {};
+    if (!SFileOpenFileEx(mpq, name, SFILE_OPEN_FROM_MPQ, &file))
+        return false;
+    bool ok = SFileGetFileInfo(file, SFileInfoMD5, md5, sizeof(md5), NULL) &&
+              memcmp(md5, payload_md5, sizeof(md5)) == 0;
+    SFileCloseFile(file);
+    return ok;
+}
+
 int main()
 {
     const wchar_t *path = L"signed-ärchive.mpq";
@@ -41,7 +56,7 @@ int main()
 
     DeleteFileW(path);
     if (!SFileCreateArchive(path, MPQ_CREATE_ARCHIVE_V1 | MPQ_CREATE_LISTFILE |
-                                  MPQ_CREATE_SIGNATURE, 16, &mpq))
+                                  MPQ_CREATE_ATTRIBUTES | MPQ_CREATE_SIGNATURE, 16, &mpq))
         return fprintf(stderr, "creating the archive: error %lu\n", GetLastError()), 1;
     if (!add(mpq, "zlib.txt", MPQ_COMPRESSION_ZLIB) ||
         !add(mpq, "bzip2.txt", MPQ_COMPRESSION_BZIP2))
@@ -69,9 +84,11 @@ int main()
         if (!read_back(mpq, name, buffer, payload_size) ||
             memcmp(buffer, payload, payload_size) != 0)
             return fprintf(stderr, "%s did not read back intact\n", name), 1;
+        if (!md5_recorded(mpq, name))
+            return fprintf(stderr, "%s: SFileInfoMD5 gave no or the wrong MD5\n", name), 1;
     }
 
     SFileCloseArchive(mpq);
-    puts("signed archive verified; zlib and bzip2 files read back intact");
+    puts("signed archive verified; zlib and bzip2 files read back intact, MD5s recorded");
     return 0;
 }

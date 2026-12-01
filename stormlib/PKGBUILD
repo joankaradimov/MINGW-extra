@@ -5,7 +5,7 @@ _upstreamname=StormLib
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
 pkgver=9.40
-pkgrel=4
+pkgrel=5
 pkgdesc="A C/C++ API to read and write MPQ files, with support for merged archives and patch MPQs (mingw-w64)"
 arch=('any')
 mingw_arch=('ucrt64' 'clang64' 'mingw32')
@@ -26,13 +26,15 @@ source=("${_realname}-${pkgver}.tar.gz::https://github.com/ladislav-zezula/${_up
         "0002-install-a-complete-cmake-package-config.patch"
         "0003-export-the-unicode-flavour-and-detect-mismatches.patch"
         "0004-use-28-bit-libtommath-digits-on-64-bit-windows.patch"
+        "0005-expose-file-md5-through-sfilegetfileinfo.patch"
         "test-signature.cpp")
 sha256sums=('f80b08bae168888702a4251312d6c2279f487673df611c2b5ef4f395e810c3b1'
             '07ac07ae5596a06bd0424612da8ab636041cf17ed0128f4a4bcc714c8b8e10c4'
             '100e3d552c28770c6690572445063ce0c19eb06503d354bd4285549329132bd0'
             '54d1f8c6765564df37b9942d05cb8ec18a9e4a3c4f9ceb21aa2d0fb095322c78'
             '2d5e65cf371032e51bc6f0dc2abae890c1070e8c8edd6158d6ee42164c085a3f'
-            '126deb02de0f29a4e4a689c2e32827b4df72a0de53c88ec2c053f10314bdc24a')
+            'a1bf534473702526cee47f0acc52d92599c851b7c4b7118028eada380012752b'
+            '046071bf1a75c14cedc37795d13dfd38c86f1fe3b675c5b01ef1ae21ec53225c')
 
 prepare() {
   cd "${_upstreamname}-${pkgver}"
@@ -41,6 +43,7 @@ prepare() {
   patch -Np1 -i "${srcdir}/0002-install-a-complete-cmake-package-config.patch"
   patch -Np1 -i "${srcdir}/0003-export-the-unicode-flavour-and-detect-mismatches.patch"
   patch -Np1 -i "${srcdir}/0004-use-28-bit-libtommath-digits-on-64-bit-windows.patch"
+  patch -Np1 --binary -i "${srcdir}/0005-expose-file-md5-through-sfilegetfileinfo.patch"
 }
 
 build() {
