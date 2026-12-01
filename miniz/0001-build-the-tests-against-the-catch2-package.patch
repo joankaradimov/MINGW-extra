@@ -1,0 +1,36 @@
+Build the tests against the Catch2 package instead of the bundled copy.
+
+Upstream compiles tests/catch_amalgamated.cpp (Catch2 3.4.0) into its test
+program; MSYS2 ships Catch2 3, so take it from there and drop the copy.
+tests/main.cpp has CRLF line endings, so this patch needs --binary.
+
+Upstream: not submitted
+Applies-to: all environments
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -314,11 +314,12 @@
+   set(CMAKE_CXX_STANDARD 20)
+   set(CMAKE_CXX_STANDARD_REQUIRED YES)
+ 
+-  add_executable(catch_tests tests/main.cpp tests/catch_amalgamated.cpp)
++  find_package(Catch2 3 REQUIRED)
++  add_executable(catch_tests tests/main.cpp)
+   if(BUILD_NO_STDIO)
+     target_compile_definitions(catch_tests PRIVATE -DMINIZ_NO_STDIO)
+   endif()
+-  target_link_libraries(catch_tests miniz)
++  target_link_libraries(catch_tests miniz Catch2::Catch2WithMain)
+ 
+   enable_testing()
+ 
+diff --git a/tests/main.cpp b/tests/main.cpp
+--- a/tests/main.cpp
++++ b/tests/main.cpp
+@@ -1,4 +1,4 @@
+-#include "catch_amalgamated.hpp"
++#include <catch2/catch_all.hpp>
+ #include "../miniz.h"
+ #include "miniz_zip.h"
+ #include <assert.h>
