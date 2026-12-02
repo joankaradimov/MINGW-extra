@@ -1,0 +1,27 @@
+Link MSYS2's crc32c instead of the copy bundled in external/crc32c.
+
+digest compiles Google's crc32c from its own copy of the sources, with no
+flag to use a system library.  MSYS2 packages crc32c, and Data.Digest.CRC32C
+only calls crc32c_value and crc32c_extend from its public header.  The
+have_* flags tune the bundled copy only and stay off.  Applies to
+digest.cabal with its CRLF line endings removed, as pandoc's prepare() does.
+
+Upstream: not submitted
+Applies-to: all environments
+
+--- a/digest.cabal
++++ b/digest.cabal
+@@ -96,11 +96,8 @@
+     , bytestring  >=0.10 && <0.13
+ 
+   includes:           zlib.h
+-  include-dirs:       include external/crc32c/include
+-  cxx-options:        -std=c++11
+-  cxx-sources:
+-    external/crc32c/src/crc32c.cc
+-    external/crc32c/src/crc32c_portable.cc
++  -- MSYS2 packages crc32c.
++  extra-libraries:    crc32c
+ 
+   if flag(have_builtin_prefetch)
+     cxx-options: -DHAVE_BUILTIN_PREFETCH
