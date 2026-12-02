@@ -14,7 +14,10 @@ msys2_repository_url='https://github.com/LoupVaillant/Monocypher'
 msys2_references=(
   'aur: monocypher'
 )
-depends=($([[ ${MSYSTEM} == MINGW32 ]] && echo "${MINGW_PACKAGE_PREFIX}-cc-libs"))
+depends=()
+if [[ ${MSYSTEM} == MINGW32 ]]; then
+  depends+=("${MINGW_PACKAGE_PREFIX}-cc-libs")
+fi
 makedepends=("${MINGW_PACKAGE_PREFIX}-cc")
 source=("https://monocypher.org/download/${_realname}-${pkgver}.tar.gz"
         0001-build-a-windows-dll.patch)
