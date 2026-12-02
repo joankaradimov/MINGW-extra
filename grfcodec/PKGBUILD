@@ -1,0 +1,103 @@
+# Maintainer: Joan Karadimov <joan.karadimov@gmail.com>
+
+_realname=grfcodec
+pkgbase=mingw-w64-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
+pkgver=6.2.0
+pkgrel=1
+_nmlver=0.9.0
+pkgdesc="Tools to decode, encode and check Transport Tycoon Deluxe and OpenTTD GRF files (mingw-w64)"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64')
+url='https://github.com/OpenTTD/grfcodec'
+msys2_repository_url='https://github.com/OpenTTD/grfcodec'
+msys2_references=(
+  'aur: grfcodec'
+)
+license=('spdx:GPL-2.0-only AND GPL-2.0-or-later AND Zlib')
+depends=("${MINGW_PACKAGE_PREFIX}-cc-libs"
+         "${MINGW_PACKAGE_PREFIX}-libpng")
+makedepends=("${MINGW_PACKAGE_PREFIX}-boost"
+             "${MINGW_PACKAGE_PREFIX}-cc"
+             "${MINGW_PACKAGE_PREFIX}-cmake"
+             "${MINGW_PACKAGE_PREFIX}-ninja")
+source=("https://github.com/OpenTTD/grfcodec/releases/download/${pkgver}/${_realname}-${pkgver}-source.tar.xz"
+        "https://pypi.org/packages/source/n/nml/nml-${_nmlver}.tar.gz"
+        0001-make-static-linking-with-mingw-optional.patch
+        0002-write-the-nforenum-data-files-without-fmemopen.patch
+        0003-fix-the-action-4-data-for-nforenum.patch
+        0004-keep-action-0-property-lengths-in-a-vector.patch)
+sha256sums=('cc4eaf7c50335bf15d96c7859e6dfcf2689394068bd4e9031ab10c0838b67fc7'
+            '2d42134e68881f5f1ec2a0dd26eb1e93466ee733de8a99fcd6848e85cabdf2ba'
+            '6481a1ed6e5a3888fbd9ab30d284b8a517b06165b49b740032610a3176e3348c'
+            '37df620cd8eef8a384ee9f4244898d51c9ca8f33824dd3539685e3b635838fcb'
+            'a732d5b87b6a1b35fc9d618f54e3f42fe2240c47c93d368944ec3b88bc834bee'
+            '06c604202b517c475486d2177c334ac6e89690c60cc9cf719295a7fad9d9c034')
+
+prepare() {
+  cd "${_realname}-${pkgver}"
+  patch -Np1 -i "${srcdir}/0001-make-static-linking-with-mingw-optional.patch"
+  patch -Np1 -i "${srcdir}/0002-write-the-nforenum-data-files-without-fmemopen.patch"
+  patch -Np1 -i "${srcdir}/0003-fix-the-action-4-data-for-nforenum.patch"
+  patch -Np1 -i "${srcdir}/0004-keep-action-0-property-lengths-in-a-vector.patch"
+}
+
+build() {
+  declare -a extra_config
+  if check_option "debug" "n"; then
+    extra_config+=("-DCMAKE_BUILD_TYPE=Release")
+  else
+    extra_config+=("-DCMAKE_BUILD_TYPE=Debug")
+  fi
+
+  MSYS2_ARG_CONV_EXCL="-DCMAKE_INSTALL_PREFIX=" \
+    cmake \
+      -GNinja \
+      -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}" \
+      "${extra_config[@]}" \
+      -DOPTION_STATIC_MINGW=OFF \
+      -S "${_realname}-${pkgver}" \
+      -B "build-${MSYSTEM}"
+
+  cmake --build "build-${MSYSTEM}"
+}
+
+check() {
+  local _bin="${srcdir}/build-${MSYSTEM}" _grf
+  rm -rf "${srcdir}/test" && mkdir -p "${srcdir}/test/data"
+  cd "${srcdir}/test"
+
+  for _grf in 006_vehicle example_station example_roadtype_and_tramtype; do
+    mkdir -p "${_grf}"/{orig,enc,dec,strip}
+    cp "${srcdir}/nml-${_nmlver}/regression/expected/${_grf}.grf" "${_grf}/orig/"
+    (cd "${_grf}/orig" && "${_bin}/grfcodec" -d "${_grf}.grf")
+    cp -r "${_grf}/orig/sprites" "${_grf}/enc/"
+    (cd "${_grf}/enc" && "${_bin}/grfcodec" -e -g 2 -s "${_grf}.grf")
+    cp "${_grf}/enc/${_grf}.grf" "${_grf}/dec/"
+    (cd "${_grf}/dec" && "${_bin}/grfcodec" -d "${_grf}.grf")
+    diff -r "${_grf}/orig/sprites" "${_grf}/dec/sprites"
+    [[ "$("${_bin}/grfid" "${_grf}/orig/${_grf}.grf")" == \
+       "$("${_bin}/grfid" "${_grf}/enc/${_grf}.grf")" ]]
+
+    # nforenum predates some of NML's actions and reports errors (4) in its
+    # output; 5 and up mean it could not parse, read or load its data.
+    "${_bin}/nforenum" --data=data "${_grf}/enc/sprites/${_grf}.nfo" || (( $? <= 4 ))
+  done
+
+  _grf=006_vehicle
+  "${_bin}/grfstrip" "${_grf}/enc/${_grf}.grf" "${_grf}/strip/${_grf}.grf" 8bpp normal
+  (cd "${_grf}/strip" && "${_bin}/grfcodec" -d "${_grf}.grf")
+  local _kept=$(grep -cE ' 8bpp .* normal$' "${_grf}/orig/sprites/${_grf}.nfo")
+  (( _kept > 0 ))
+  (( $(grep -cE ' (8|32)bpp ' "${_grf}/orig/sprites/${_grf}.nfo") > _kept ))
+  (( $(grep -cE ' (8|32)bpp ' "${_grf}/strip/sprites/${_grf}.nfo") == _kept ))
+  (( $(grep -cE ' 8bpp .* normal$' "${_grf}/strip/sprites/${_grf}.nfo") == _kept ))
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install "build-${MSYSTEM}"
+  install -Dm644 "${_realname}-${pkgver}/COPYING" \
+    "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/COPYING"
+  sed -n '/^  Copyright/,/^  ghost@/p' "${_realname}-${pkgver}/src/md5.cpp" \
+    | install -Dm644 /dev/stdin "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/md5/LICENSE"
+}

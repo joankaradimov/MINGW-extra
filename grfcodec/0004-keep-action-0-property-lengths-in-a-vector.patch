@@ -1,0 +1,66 @@
+nforenum keeps the byte lengths of Action 0 properties in a
+std::basic_string<unsigned char>. libc++ 19 removed the generic
+std::char_traits, which only ever had to cover the character types, so
+on CLANG64 act0.cpp no longer compiles. The string is only used as a byte
+array; store it in a std::vector<unsigned char> instead.
+
+Upstream: not submitted
+Applies-to: all environments (needed on clang64)
+
+diff --git a/src/act0.cpp b/src/act0.cpp
+index 44a7e0b..f5400a5 100644
+--- a/src/act0.cpp
++++ b/src/act0.cpp
+@@ -19,6 +19,7 @@
+  * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+  */
+ 
++#include<algorithm>
+ #include<string>
+ #ifdef _MSC_VER
+ #pragma warning(disable:4702)//unreachable code
+@@ -95,7 +96,7 @@ A backslash is used to escape nulls that are not end-of-string characters
+ char FF is undef
+ */
+ 
+-typedef std::basic_string<uchar> ustring;
++typedef std::vector<uchar> ustring;
+ typedef std::vector<int> int_str;
+ 
+ class PropData:public auto_array<PropData>{
+@@ -103,7 +104,7 @@ public:
+ 	PropData(){}
+ 	void Init(FILE*,bool);
+ 	uchar GetData(uint)const;
+-	uint GetLength()const{return(uint)length.length();}
++	uint GetLength()const{return(uint)length.size();}
+ 	const PropData*GetVarLength(int)const;
+ 	uint GetValue(uint&,const int_str&)const;
+ 	uint maxfirst(int prop){return idRange[prop]&0xFF;}
+@@ -134,7 +135,7 @@ void Check0(PseudoSprite&str){
+ }
+ 
+ uchar PropData::GetData(unsigned int prop)const{
+-	return prop<length.length()?length[prop]:(uchar)0xFF;
++	return prop<length.size()?length[prop]:(uchar)0xFF;
+ }
+ 
+ const PropData*PropData::GetVarLength(int prop)const{
+@@ -198,15 +199,12 @@ void PropData::readString(FILE*pFile, bool withIDs){
+ 			else
+ 				idRange.push_back(0);
+ 		}
+-		length.append(1,(char)ch);
++		length.push_back((uchar)ch);
+ 	}while(true);
+ }
+ 
+ int PropData::CountFE(){
+-	int ret=0;
+-	size_t start=0;
+-	while((start=length.find_first_of((unsigned char)0xFE,start)+1)!=0)ret++;
+-	return ret;
++	return(int)std::count(length.begin(),length.end(),(uchar)0xFE);
+ }
+ 
+ class Prop08Tracking{

@@ -1,0 +1,26 @@
+Without fmemopen(), nforenum is meant to write its built-in data files to
+a .nforenum directory (--data, the working directory or the home
+directory) and read them from there. Since ff2d94dda0 ("Add guard for
+fmemopen use on macos") that path writes only when asked to, which
+myfopen() never does, so on Windows every data file stays missing and
+nforenum stops with "Failed to load data file".
+
+Write the files whenever fmemopen() is not available, as before that
+commit.
+
+Upstream: not submitted
+Applies-to: all environments
+
+diff --git a/src/data.cpp b/src/data.cpp
+index 74ce696..f2b34ef 100644
+--- a/src/data.cpp
++++ b/src/data.cpp
+@@ -1263,7 +1263,7 @@ FILE*_myfopen(files file, bool write){
+ #endif
+ 
+ #else
+-	(void)write;
++	write = true;
+ #endif /* WITH_FMEMOPEN */
+ 	if (write) {
+ 		pFile = tryopen(datafiles[file].name,"wb");
