@@ -1,0 +1,52 @@
+# Maintainer: Joan Karadimov <joan.karadimov@gmail.com>
+
+_realname=openttd-openmsx
+_setname=openmsx
+pkgbase=mingw-w64-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
+pkgver=0.4.2
+pkgrel=1
+_commit=8510c8d687ce61fd601b05cbcd9292986cc26ed8
+_commitdate=20211031
+pkgdesc="Free base music set for OpenTTD (mingw-w64)"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64')
+url='https://wiki.openttd.org/en/Basesets/OpenMSX'
+msys2_repository_url='https://github.com/OpenTTD/OpenMSX'
+msys2_references=(
+  'aur: openttd-openmsx'
+)
+license=('spdx:GPL-2.0-only')
+makedepends=("${MINGW_PACKAGE_PREFIX}-python")
+source=("https://cdn.openttd.org/openmsx-releases/${pkgver}/${_setname}-${pkgver}-source.tar.xz"
+        "https://cdn.openttd.org/openmsx-releases/${pkgver}/${_setname}-${pkgver}-all.zip")
+sha256sums=('0f5196f9045c9123ed9207930a73871811654e46e7de2d079be8f8ee501ba840'
+            '5a4277a2e62d87f2952ea5020dc20fb2f6ffafdccf9913fbf35ad45ee30ec762')
+
+prepare() {
+  cd "${_setname}-${pkgver}-source"
+  # findversion.sh takes the version from git, or from .ottdrev in a source
+  # bundle; this one has neither.
+  printf '%s\t%s\t0\t%s\t1\t1\n' "${pkgver}" "${_commitdate}" "${_commit}" > .ottdrev
+}
+
+# UNIX2DOS= keeps the text files in LF, as upstream releases them, whether or
+# not unix2dos happens to be installed.
+build() {
+  cd "${_setname}-${pkgver}-source"
+  make UNIX2DOS=
+}
+
+check() {
+  cd "${srcdir}/${_setname}-${pkgver}-source"
+  rm -rf "${srcdir}/release" && mkdir "${srcdir}/release"
+  tar -xf "${srcdir}/${_setname}-${pkgver}.tar" -C "${srcdir}/release"
+  # Upstream's own release, which this build reproduces byte for byte
+  diff -r "${srcdir}/release/${_setname}-${pkgver}" "${_setname}-${pkgver}"
+}
+
+package() {
+  cd "${_setname}-${pkgver}-source"
+  make install UNIX2DOS= INSTALL_DIR="${pkgdir}${MINGW_PREFIX}/share/openttd/baseset/${_setname}"
+  install -Dm644 docs/license.txt "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/license.txt"
+}
