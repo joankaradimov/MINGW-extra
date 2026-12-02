@@ -1,0 +1,65 @@
+# Maintainer: Joan Karadimov <joan.karadimov@gmail.com>
+
+_realname=openttd-opengfx
+_setname=opengfx
+pkgbase=mingw-w64-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
+pkgver=8.0
+pkgrel=1
+_commit=e68bd9b7cb60305aa98c687b6836e0e0b08e2847
+_commitdate=20260103
+pkgdesc="Free base graphics set for OpenTTD (mingw-w64)"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64')
+url='https://wiki.openttd.org/en/Basesets/OpenGFX'
+msys2_repository_url='https://github.com/OpenTTD/OpenGFX'
+msys2_references=(
+  'archlinux: openttd-opengfx'
+)
+license=('spdx:GPL-2.0-only')
+makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
+             "${MINGW_PACKAGE_PREFIX}-gimp"
+             "${MINGW_PACKAGE_PREFIX}-grfcodec"
+             "${MINGW_PACKAGE_PREFIX}-nml"
+             "${MINGW_PACKAGE_PREFIX}-python")
+source=("${_setname}-${pkgver}.tar.gz::https://github.com/OpenTTD/OpenGFX/archive/refs/tags/${pkgver}.tar.gz"
+        "https://cdn.openttd.org/opengfx-releases/${pkgver}/${_setname}-${pkgver}-all.zip")
+sha256sums=('0c3575cf70fb3ccaa2c2a8d3525598d10534a1f4401fa70a98814ecab5287e56'
+            '43a0c1dabf39cb865394f3a6cc36d4da5c10ecfaaf55652043104806810903be')
+
+prepare() {
+  cd "OpenGFX-${pkgver}"
+  # findversion.sh takes the version from git, or from .ottdrev in a source
+  # bundle; GitHub's tarball has neither.
+  printf '%s\t%s\t0\t%s\t1\t1\n' "${pkgver}" "${_commitdate}" "${_commit}" > .ottdrev
+}
+
+build() {
+  cd "OpenGFX-${pkgver}"
+  # GIMP's profile, kept out of the user's AppData
+  mkdir -p "${srcdir}/gimp-${MSYSTEM}"
+  GIMP3_DIRECTORY="$(cygpath -w "${srcdir}/gimp-${MSYSTEM}")" make bundle
+}
+
+check() {
+  cd "${srcdir}/OpenGFX-${pkgver}"
+  rm -rf "${srcdir}/release" && mkdir "${srcdir}/release"
+  tar -xf "${srcdir}/${_setname}-${pkgver}.tar" -C "${srcdir}/release"
+
+  # Upstream's own release, which this build reproduces byte for byte. Its
+  # description lines end in CRLF, which MSYS2's bash strips from the
+  # translations.
+  local _release="${srcdir}/release/${_setname}-${pkgver}" _grf
+  for _grf in "${_release}"/*.grf; do
+    cmp "${_grf}" "${_setname}-${pkgver}/${_grf##*/}"
+  done
+  grep -v '^description' "${_release}/${_setname}.obg" > "${srcdir}/release/release.obg"
+  grep -v '^description' "${_setname}-${pkgver}/${_setname}.obg" > "${srcdir}/release/build.obg"
+  cmp "${srcdir}/release/release.obg" "${srcdir}/release/build.obg"
+}
+
+package() {
+  cd "OpenGFX-${pkgver}"
+  make install INSTALL_DIR="${pkgdir}${MINGW_PREFIX}/share/openttd/baseset/${_setname}"
+  install -Dm644 LICENSE "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/LICENSE"
+}
