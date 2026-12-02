@@ -1,0 +1,19 @@
+catcodec.1 is installed straight into the man directory, where man does
+not look for it. Install it into man1, as grfcodec does with its pages.
+
+Upstream: not submitted
+Applies-to: all environments
+
+diff --git a/docs/CMakeLists.txt b/docs/CMakeLists.txt
+index 4e9a25a..41121e4 100644
+--- a/docs/CMakeLists.txt
++++ b/docs/CMakeLists.txt
+@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.16)
+ 
+ install(FILES
+ 	${CMAKE_CURRENT_SOURCE_DIR}/catcodec.1
+-	DESTINATION ${CMAKE_INSTALL_MANDIR}
++	DESTINATION ${CMAKE_INSTALL_MANDIR}/man1
+ )
+ 
+ install(FILES

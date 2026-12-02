@@ -1,0 +1,23 @@
+Every MinGW build searches only for static libraries and links with
+-static, -static-libgcc and -static-libstdc++, so the C++ runtime and
+every dependency end up inside each executable. Add OPTION_STATIC_MINGW,
+on by default, to turn that off.
+
+Upstream: not submitted
+Applies-to: all environments
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 2027f62..ed1c971 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -6,7 +6,9 @@ set(CMAKE_CXX_STANDARD 20)
+ set(CMAKE_CXX_STANDARD_REQUIRED)
+ set(CMAKE_CXX_EXTENSIONS NO)
+ 
+-if(MINGW)
++option(OPTION_STATIC_MINGW "Link statically with MinGW, so the executables run outside the MinGW environment" ON)
++
++if(MINGW AND OPTION_STATIC_MINGW)
+ 	# Force searching static libs, so the executables can run outside MinGW environment
+ 	set(CMAKE_FIND_LIBRARY_SUFFIXES ".a")
+ 

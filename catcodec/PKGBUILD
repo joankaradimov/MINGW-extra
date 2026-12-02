@@ -1,0 +1,81 @@
+# Maintainer: Joan Karadimov <joan.karadimov@gmail.com>
+
+_realname=catcodec
+pkgbase=mingw-w64-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
+pkgver=1.1
+pkgrel=1
+_opensfxver=1.0.3
+pkgdesc="Decoder and encoder for OpenTTD sample catalogues (mingw-w64)"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64')
+url='https://github.com/OpenTTD/catcodec'
+msys2_repository_url='https://github.com/OpenTTD/catcodec'
+msys2_references=(
+  'aur: catcodec'
+)
+license=('spdx:GPL-2.0-only')
+depends=("${MINGW_PACKAGE_PREFIX}-cc-libs")
+makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
+             "${MINGW_PACKAGE_PREFIX}-cmake"
+             "${MINGW_PACKAGE_PREFIX}-ninja")
+source=("https://github.com/OpenTTD/catcodec/releases/download/${pkgver}/${_realname}-${pkgver}-source.tar.xz"
+        "https://cdn.openttd.org/opensfx-releases/${_opensfxver}/opensfx-${_opensfxver}-all.zip"
+        0001-make-static-linking-with-mingw-optional.patch
+        0002-install-the-man-page-into-man1.patch)
+sha256sums=('24f0a634bcabf5f6fc88877b6abbb79686d86dfed0b2f1fb3955d2750d4a5fa6'
+            'e0a218b7dd9438e701503b0f84c25a97c1c11b7c2f025323fb19d6db16ef3759'
+            '2128f8f66ce7c920e1cd6b63974e1c3c20f58944d804022b50d21d989761423b'
+            '18e68c9d3142113b0825e33beb776815498905531af66516a0d7f5f488bf2918')
+
+prepare() {
+  cd "${_realname}-${pkgver}"
+  patch -Np1 -i "${srcdir}/0001-make-static-linking-with-mingw-optional.patch"
+  patch -Np1 -i "${srcdir}/0002-install-the-man-page-into-man1.patch"
+}
+
+build() {
+  declare -a extra_config
+  if check_option "debug" "n"; then
+    extra_config+=("-DCMAKE_BUILD_TYPE=Release")
+  else
+    extra_config+=("-DCMAKE_BUILD_TYPE=Debug")
+  fi
+
+  MSYS2_ARG_CONV_EXCL="-DCMAKE_INSTALL_PREFIX=" \
+    cmake \
+      -GNinja \
+      -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}" \
+      "${extra_config[@]}" \
+      -DOPTION_STATIC_MINGW=OFF \
+      -S "${_realname}-${pkgver}" \
+      -B "build-${MSYSTEM}"
+
+  cmake --build "build-${MSYSTEM}"
+}
+
+check() {
+  local _catcodec="${srcdir}/build-${MSYSTEM}/catcodec"
+  rm -rf "${srcdir}/test" && mkdir -p "${srcdir}/test"/{dec/src/wav,enc,redec/src/wav}
+  cd "${srcdir}/test"
+  tar -xf "${srcdir}/opensfx-${_opensfxver}.tar"
+  cp "opensfx-${_opensfxver}/opensfx.cat" dec/
+
+  (cd dec && "${_catcodec}" -d opensfx.cat)
+  cp -r dec/opensfx.sfo dec/src enc/
+  (cd enc && "${_catcodec}" -e opensfx.cat)
+  cp enc/opensfx.cat redec/
+  (cd redec && "${_catcodec}" -d opensfx.cat)
+
+  # catcodec rewrites the data chunk sizes that some of OpenSFX's samples
+  # get wrong, so the catalogue only round-trips from the second pass on.
+  cmp dec/opensfx.sfo redec/opensfx.sfo
+  diff -r dec/src redec/src
+  (( $(stat -c %s dec/opensfx.cat) == $(stat -c %s enc/opensfx.cat) ))
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install "build-${MSYSTEM}"
+  install -Dm644 "${_realname}-${pkgver}/COPYING" \
+    "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/COPYING"
+}
