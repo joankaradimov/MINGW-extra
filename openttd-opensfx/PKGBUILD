@@ -1,0 +1,69 @@
+# Maintainer: Joan Karadimov <joan.karadimov@gmail.com>
+
+_realname=openttd-opensfx
+_setname=opensfx
+pkgbase=mingw-w64-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
+pkgver=1.0.3
+pkgrel=1
+_commit=4332d7f216eece2e6417f284b00afb832126433d
+_commitdate=20211031
+pkgdesc="Free base sound set for OpenTTD (mingw-w64)"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64')
+url='https://wiki.openttd.org/en/Basesets/OpenSFX'
+msys2_repository_url='https://github.com/OpenTTD/OpenSFX'
+msys2_references=(
+  'archlinux: openttd-opensfx'
+)
+license=('spdx:CC-BY-SA-3.0 AND (GPL-2.0-or-later OR CDDL-1.1)')
+makedepends=("${MINGW_PACKAGE_PREFIX}-catcodec"
+             "${MINGW_PACKAGE_PREFIX}-python")
+source=("https://cdn.openttd.org/opensfx-releases/${pkgver}/${_setname}-${pkgver}-source.tar.xz"
+        "https://cdn.openttd.org/opensfx-releases/${pkgver}/${_setname}-${pkgver}-all.zip")
+sha256sums=('43cacb3ca2d86e5729d19c7fcf2533e1bb9c9a32a39f515cf6cbe665ec32635c'
+            'e0a218b7dd9438e701503b0f84c25a97c1c11b7c2f025323fb19d6db16ef3759')
+
+prepare() {
+  cd "${_setname}-${pkgver}-source"
+  # findversion.sh takes the version from git, or from .ottdrev in a source
+  # bundle; this one has neither.
+  printf '%s\t%s\t0\t%s\t1\t1\n' "${pkgver}" "${_commitdate}" "${_commit}" > .ottdrev
+}
+
+# UNIX2DOS= keeps readme.txt in LF, as upstream releases it, whether or not
+# unix2dos happens to be installed.
+build() {
+  cd "${_setname}-${pkgver}-source"
+  make UNIX2DOS=
+}
+
+check() {
+  cd "${srcdir}/${_setname}-${pkgver}-source"
+  rm -rf "${srcdir}/release" && mkdir -p "${srcdir}/release"/{decoded,built}/src/wav
+  tar -xf "${srcdir}/${_setname}-${pkgver}.tar" -C "${srcdir}/release"
+
+  # Upstream's own release, which was encoded with catcodec 1.0.5. catcodec
+  # 1.1 corrects the data chunk sizes that some of the samples get wrong, so
+  # compare the samples, not the catalogues.
+  local _release="${srcdir}/release/${_setname}-${pkgver}" _file
+  cp "${_release}/${_setname}.cat" "${srcdir}/release/decoded/"
+  cp "${_setname}-${pkgver}/${_setname}.cat" "${srcdir}/release/built/"
+  (cd "${srcdir}/release/decoded" && catcodec -d "${_setname}.cat")
+  (cd "${srcdir}/release/built" && catcodec -d "${_setname}.cat")
+  cmp "${srcdir}/release/decoded/${_setname}.sfo" "${srcdir}/release/built/${_setname}.sfo"
+  diff -r "${srcdir}/release/decoded/src" "${srcdir}/release/built/src"
+
+  for _file in changelog.txt license.txt readme.txt; do
+    cmp "${_release}/${_file}" "${_setname}-${pkgver}/${_file}"
+  done
+  grep -v "^description\|^${_setname}.cat =" "${_release}/${_setname}.obs" > "${srcdir}/release/release.obs"
+  grep -v "^description\|^${_setname}.cat =" "${_setname}-${pkgver}/${_setname}.obs" > "${srcdir}/release/build.obs"
+  cmp "${srcdir}/release/release.obs" "${srcdir}/release/build.obs"
+}
+
+package() {
+  cd "${_setname}-${pkgver}-source"
+  make install UNIX2DOS= INSTALL_DIR="${pkgdir}${MINGW_PREFIX}/share/openttd/baseset/${_setname}"
+  install -Dm644 docs/license.txt "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/license.txt"
+}
