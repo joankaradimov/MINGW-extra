@@ -1,0 +1,32 @@
+Every MinGW build searches only for static libraries and links with
+-static, so all dependencies end up inside openttd.exe. Add
+OPTION_STATIC_MINGW, on by default, to turn that off.
+
+Upstream: not submitted
+Applies-to: all environments
+
+diff --git a/cmake/Options.cmake b/cmake/Options.cmake
+index e08fe57..ad96073 100644
+--- a/cmake/Options.cmake
++++ b/cmake/Options.cmake
+@@ -64,6 +64,7 @@ function(set_options)
+     option(OPTION_USE_ASSERTS "Use assertions; leave enabled for nightlies, betas, and RCs" OFF)
+     option(OPTION_USE_NSIS "Use NSIS to create windows installer; enable only for stable releases" OFF)
+     option(OPTION_TOOLS_ONLY "Build only tools target" OFF)
++    option(OPTION_STATIC_MINGW "Link statically with MinGW, so the executable runs outside the MinGW environment" ON)
+     option(OPTION_DOCS_ONLY "Build only docs target" OFF)
+     option(OPTION_ALLOW_INVALID_SIGNATURE "Allow loading of content with invalid signatures" OFF)
+ 
+diff --git a/cmake/Static.cmake b/cmake/Static.cmake
+index 682527a..80e1e2f 100644
+--- a/cmake/Static.cmake
++++ b/cmake/Static.cmake
+@@ -3,7 +3,7 @@
+ # set_static()
+ #
+ function(set_static_if_needed)
+-     if(MINGW)
++     if(MINGW AND OPTION_STATIC_MINGW)
+         # Let exectutables run outside MinGW environment
+         # Force searching static libs
+         set(CMAKE_FIND_LIBRARY_SUFFIXES ".a" PARENT_SCOPE)

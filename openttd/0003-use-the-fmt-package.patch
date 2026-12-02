@@ -1,0 +1,455 @@
+Build against the fmt package instead of src/3rdparty/fmt (fmt 11.1.4),
+which prepare() removes. strgen and settingsgen compiled fmt's format.cc
+into themselves; they link fmt::fmt as well. fmt 12 removed
+fmt::localtime, so core/format.hpp gets a LocalTime() in its place.
+
+Upstream keeps its vendored libraries on purpose:
+https://github.com/OpenTTD/OpenTTD/issues/11403
+
+Upstream: not submitted
+Applies-to: all environments
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 2891bee..e3eb3b6 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -99,6 +99,8 @@ endif()
+ 
+ include(AddCustomXXXTimestamp)
+ 
++find_package(fmt REQUIRED)
++
+ if(OPTION_TOOLS_ONLY)
+     if(HOST_BINARY_DIR)
+         unset(HOST_BINARY_DIR CACHE)
+@@ -260,7 +262,6 @@ target_precompile_headers(openttd_lib
+     src/stdafx.h
+     src/core/format.hpp
+ )
+-set_source_files_properties(src/3rdparty/fmt/format.cc PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+ 
+ add_subdirectory(${CMAKE_SOURCE_DIR}/bin)
+ add_subdirectory(${CMAKE_SOURCE_DIR}/src)
+@@ -274,6 +275,7 @@ target_link_libraries(openttd_lib
+     openttd::settings
+     openttd::script_api
+     Threads::Threads
++    fmt::fmt
+ )
+ 
+ target_link_libraries(openttd
+diff --git a/src/3rdparty/CMakeLists.txt b/src/3rdparty/CMakeLists.txt
+index 4d17f02..ce79968 100644
+--- a/src/3rdparty/CMakeLists.txt
++++ b/src/3rdparty/CMakeLists.txt
+@@ -1,5 +1,4 @@
+ add_subdirectory(catch2)
+-add_subdirectory(fmt)
+ add_subdirectory(icu)
+ add_subdirectory(md5)
+ add_subdirectory(monocypher)
+diff --git a/src/3rdparty/icu/tests/test_srtest.cpp b/src/3rdparty/icu/tests/test_srtest.cpp
+index 6922fff..1d6d862 100644
+--- a/src/3rdparty/icu/tests/test_srtest.cpp
++++ b/src/3rdparty/icu/tests/test_srtest.cpp
+@@ -11,7 +11,7 @@
+ #include "../../../stdafx.h"
+ 
+ #include "../../../3rdparty/catch2/catch.hpp"
+-#include "../../../3rdparty/fmt/core.h"
++#include <fmt/core.h>
+ 
+ #include "../scriptrun.h"
+ 
+diff --git a/src/base_media_func.h b/src/base_media_func.h
+index 4ffa461..a4c4de9 100644
+--- a/src/base_media_func.h
++++ b/src/base_media_func.h
+@@ -15,7 +15,7 @@
+ #include "string_func.h"
+ #include "error_func.h"
+ #include "core/string_consumer.hpp"
+-#include "3rdparty/fmt/ranges.h"
++#include <fmt/ranges.h>
+ 
+ extern void CheckExternalFiles();
+ 
+diff --git a/src/console_cmds.cpp b/src/console_cmds.cpp
+index 230b386..3505565 100644
+--- a/src/console_cmds.cpp
++++ b/src/console_cmds.cpp
+@@ -42,7 +42,7 @@
+ #include "road.h"
+ #include "rail.h"
+ #include "game/game.hpp"
+-#include "3rdparty/fmt/chrono.h"
++#include <fmt/chrono.h>
+ #include "company_cmd.h"
+ #include "misc_cmd.h"
+ 
+@@ -1681,7 +1681,7 @@ static bool ConGetSysDate(std::span<std::string_view> argv)
+ 		return true;
+ 	}
+ 
+-	IConsolePrint(CC_DEFAULT, "System Date: {:%Y-%m-%d %H:%M:%S}", fmt::localtime(time(nullptr)));
++	IConsolePrint(CC_DEFAULT, "System Date: {:%Y-%m-%d %H:%M:%S}", LocalTime(time(nullptr)));
+ 	return true;
+ }
+ 
+diff --git a/src/core/format.hpp b/src/core/format.hpp
+index ddec877..7c3ff8f 100644
+--- a/src/core/format.hpp
++++ b/src/core/format.hpp
+@@ -10,7 +10,8 @@
+ #ifndef FORMAT_HPP
+ #define FORMAT_HPP
+ 
+-#include "../3rdparty/fmt/format.h"
++#include <fmt/format.h>
++#include <ctime>
+ #include "convertible_through_base.hpp"
+ 
+ template <typename E, typename Char> requires std::is_enum_v<E>
+@@ -51,4 +52,20 @@ void format_append(std::string &out, fmt::format_string<Args...> &&fmt, Args&&..
+ 	fmt::format_to(std::back_inserter(out), std::forward<decltype(fmt)>(fmt), std::forward<decltype(args)>(args)...);
+ }
+ 
++/**
++ * Convert a time to local time, for formatting with fmt/chrono.h.
++ * @param time The time to convert.
++ * @return The local time.
++ */
++inline std::tm LocalTime(std::time_t time)
++{
++	std::tm tm{};
++#ifdef _WIN32
++	localtime_s(&tm, &time);
++#else
++	localtime_r(&time, &tm);
++#endif
++	return tm;
++}
++
+ #endif /* FORMAT_HPP */
+diff --git a/src/core/strong_typedef_type.hpp b/src/core/strong_typedef_type.hpp
+index 222b0f8..bbdcede 100644
+--- a/src/core/strong_typedef_type.hpp
++++ b/src/core/strong_typedef_type.hpp
+@@ -10,7 +10,7 @@
+ #ifndef STRONG_TYPEDEF_TYPE_HPP
+ #define STRONG_TYPEDEF_TYPE_HPP
+ 
+-#include "../3rdparty/fmt/format.h"
++#include <fmt/format.h>
+ 
+ namespace StrongType {
+ 	/**
+diff --git a/src/crashlog.cpp b/src/crashlog.cpp
+index f214a34..657bf5c 100644
+--- a/src/crashlog.cpp
++++ b/src/crashlog.cpp
+@@ -24,8 +24,8 @@
+ #include "fileio_type.h"
+ 
+ #include "company_func.h"
+-#include "3rdparty/fmt/chrono.h"
+-#include "3rdparty/fmt/std.h"
++#include <fmt/chrono.h>
++#include <fmt/std.h>
+ #include "core/format.hpp"
+ 
+ #include "safeguards.h"
+diff --git a/src/debug.cpp b/src/debug.cpp
+index 6d1e2aa..d28fd51 100644
+--- a/src/debug.cpp
++++ b/src/debug.cpp
+@@ -20,7 +20,7 @@
+ #include "os/windows/win32.h"
+ #endif
+ 
+-#include "3rdparty/fmt/chrono.h"
++#include <fmt/chrono.h>
+ 
+ #include "network/network_admin.h"
+ 
+@@ -220,7 +220,7 @@ std::string GetLogPrefix(bool force)
+ {
+ 	std::string log_prefix;
+ 	if (force || _settings_client.gui.show_date_in_logs) {
+-		log_prefix = fmt::format("[{:%Y-%m-%d %H:%M:%S}] ", fmt::localtime(time(nullptr)));
++		log_prefix = fmt::format("[{:%Y-%m-%d %H:%M:%S}] ", LocalTime(time(nullptr)));
+ 	}
+ 	return log_prefix;
+ }
+diff --git a/src/error_func.h b/src/error_func.h
+index 0779b68..f570bc1 100644
+--- a/src/error_func.h
++++ b/src/error_func.h
+@@ -10,7 +10,7 @@
+ #ifndef ERROR_FUNC_H
+ #define ERROR_FUNC_H
+ 
+-#include "3rdparty/fmt/format.h"
++#include <fmt/format.h>
+ 
+ [[noreturn]] void UserErrorI(const std::string &str);
+ [[noreturn]] void FatalErrorI(const std::string &str);
+diff --git a/src/game/game_scanner.cpp b/src/game/game_scanner.cpp
+index 7cf7e4d..5fe8783 100644
+--- a/src/game/game_scanner.cpp
++++ b/src/game/game_scanner.cpp
+@@ -13,7 +13,7 @@
+ #include "game_info.hpp"
+ #include "game_scanner.hpp"
+ 
+-#include "../3rdparty/fmt/format.h"
++#include <fmt/format.h>
+ 
+ #include "../safeguards.h"
+ 
+diff --git a/src/network/core/os_abstraction.cpp b/src/network/core/os_abstraction.cpp
+index bbbec4a..4ff7467 100644
+--- a/src/network/core/os_abstraction.cpp
++++ b/src/network/core/os_abstraction.cpp
+@@ -19,7 +19,7 @@
+ #include "../../stdafx.h"
+ #include "os_abstraction.h"
+ #include "../../string_func.h"
+-#include "../../3rdparty/fmt/format.h"
++#include <fmt/format.h>
+ #include <mutex>
+ 
+ #include "../../safeguards.h"
+diff --git a/src/network/network_survey.cpp b/src/network/network_survey.cpp
+index 7fb511c..4308623 100644
+--- a/src/network/network_survey.cpp
++++ b/src/network/network_survey.cpp
+@@ -14,8 +14,8 @@
+ #include "network_func.h"
+ #include "../debug.h"
+ #include "../survey.h"
+-#include "../3rdparty/fmt/chrono.h"
+-#include "../3rdparty/fmt/std.h"
++#include <fmt/chrono.h>
++#include <fmt/std.h>
+ 
+ #include "../safeguards.h"
+ 
+diff --git a/src/newgrf_profiling.cpp b/src/newgrf_profiling.cpp
+index d46baf8..6eab5ed 100644
+--- a/src/newgrf_profiling.cpp
++++ b/src/newgrf_profiling.cpp
+@@ -14,7 +14,7 @@
+ #include "string_func.h"
+ #include "console_func.h"
+ #include "spritecache.h"
+-#include "3rdparty/fmt/chrono.h"
++#include <fmt/chrono.h>
+ #include "timer/timer.h"
+ #include "timer/timer_game_tick.h"
+ 
+@@ -151,7 +151,7 @@ void NewGRFProfiler::Abort()
+  */
+ std::string NewGRFProfiler::GetOutputFilename() const
+ {
+-	return fmt::format("{}grfprofile-{:%Y%m%d-%H%M}-{:08X}.csv", FiosGetScreenshotDir(), fmt::localtime(time(nullptr)), std::byteswap(this->grffile->grfid));
++	return fmt::format("{}grfprofile-{:%Y%m%d-%H%M}-{:08X}.csv", FiosGetScreenshotDir(), LocalTime(time(nullptr)), std::byteswap(this->grffile->grfid));
+ }
+ 
+ /* static */ uint32_t NewGRFProfiler::FinishAll()
+diff --git a/src/os/macosx/survey_osx.cpp b/src/os/macosx/survey_osx.cpp
+index 2050d29..263b2e6 100644
+--- a/src/os/macosx/survey_osx.cpp
++++ b/src/os/macosx/survey_osx.cpp
+@@ -9,7 +9,7 @@
+ 
+ #include "../../stdafx.h"
+ 
+-#include "../../3rdparty/fmt/format.h"
++#include <fmt/format.h>
+ #include "../../survey.h"
+ #include "macos.h"
+ 
+diff --git a/src/os/windows/library_loader_win.cpp b/src/os/windows/library_loader_win.cpp
+index 1f96284..52a05c0 100644
+--- a/src/os/windows/library_loader_win.cpp
++++ b/src/os/windows/library_loader_win.cpp
+@@ -12,7 +12,7 @@
+ #include <windows.h>
+ 
+ #include "../../library_loader.h"
+-#include "../../3rdparty/fmt/format.h"
++#include <fmt/format.h>
+ 
+ #include "../../safeguards.h"
+ 
+diff --git a/src/os/windows/survey_win.cpp b/src/os/windows/survey_win.cpp
+index 0689794..6f29930 100644
+--- a/src/os/windows/survey_win.cpp
++++ b/src/os/windows/survey_win.cpp
+@@ -9,7 +9,7 @@
+ 
+ #include "../../stdafx.h"
+ 
+-#include "../../3rdparty/fmt/format.h"
++#include <fmt/format.h>
+ #include "../../survey.h"
+ 
+ #include <thread>
+diff --git a/src/pathfinder/water_regions.cpp b/src/pathfinder/water_regions.cpp
+index e725401..c9a2e5b 100644
+--- a/src/pathfinder/water_regions.cpp
++++ b/src/pathfinder/water_regions.cpp
+@@ -18,7 +18,7 @@
+ #include "follow_track.hpp"
+ #include "../ship.h"
+ #include "../debug.h"
+-#include "../3rdparty/fmt/ranges.h"
++#include <fmt/ranges.h>
+ #include "../core/convertible_through_base.hpp"
+ #include "../safeguards.h"
+ 
+diff --git a/src/saveload/saveload_error.hpp b/src/saveload/saveload_error.hpp
+index d9ab1e8..83eaa80 100644
+--- a/src/saveload/saveload_error.hpp
++++ b/src/saveload/saveload_error.hpp
+@@ -10,7 +10,7 @@
+ #ifndef SAVELOAD_ERROR_HPP
+ #define SAVELOAD_ERROR_HPP
+ 
+-#include "../3rdparty/fmt/format.h"
++#include <fmt/format.h>
+ #include "../strings_type.h"
+ 
+ [[noreturn]] void SlError(StringID string, const std::string &extra_msg = {});
+diff --git a/src/screenshot_png.cpp b/src/screenshot_png.cpp
+index de14061..83dbe23 100644
+--- a/src/screenshot_png.cpp
++++ b/src/screenshot_png.cpp
+@@ -12,7 +12,7 @@
+ #include "debug.h"
+ #include "fileio_func.h"
+ #include "screenshot_type.h"
+-#include "3rdparty/fmt/ranges.h"
++#include <fmt/ranges.h>
+ 
+ #include <png.h>
+ 
+diff --git a/src/script/script_info.cpp b/src/script/script_info.cpp
+index 2864d4c..e7d5716 100644
+--- a/src/script/script_info.cpp
++++ b/src/script/script_info.cpp
+@@ -15,7 +15,7 @@
+ #include "script_info.hpp"
+ #include "script_scanner.hpp"
+ #include "../core/string_consumer.hpp"
+-#include "../3rdparty/fmt/format.h"
++#include <fmt/format.h>
+ 
+ #include "../safeguards.h"
+ 
+diff --git a/src/settingsgen/CMakeLists.txt b/src/settingsgen/CMakeLists.txt
+index 7f7c185..665520e 100644
+--- a/src/settingsgen/CMakeLists.txt
++++ b/src/settingsgen/CMakeLists.txt
+@@ -5,7 +5,6 @@ if (NOT HOST_BINARY_DIR)
+ 
+     set(sourcefiles
+             settingsgen.cpp
+-            ../3rdparty/fmt/format.cc
+             ../misc/getoptdata.cpp
+             ../error.cpp
+             ../ini_load.cpp
+@@ -17,6 +16,7 @@ if (NOT HOST_BINARY_DIR)
+     )
+     add_definitions(-DSETTINGSGEN)
+     add_executable(settingsgen ${sourcefiles})
++    target_link_libraries(settingsgen fmt::fmt)
+ 
+     export(TARGETS settingsgen FILE ${CMAKE_BINARY_DIR}/settingsgen.cmake)
+     add_dependencies(tools settingsgen)
+diff --git a/src/strgen/CMakeLists.txt b/src/strgen/CMakeLists.txt
+index 64d1905..419405c 100644
+--- a/src/strgen/CMakeLists.txt
++++ b/src/strgen/CMakeLists.txt
+@@ -8,7 +8,6 @@ if (NOT HOST_BINARY_DIR)
+     set(sourcefiles
+             strgen.cpp
+             strgen_base.cpp
+-            ../3rdparty/fmt/format.cc
+             ../misc/getoptdata.cpp
+             ../error.cpp
+             ../string.cpp
+@@ -19,6 +18,7 @@ if (NOT HOST_BINARY_DIR)
+     )
+     add_definitions(-DSTRGEN)
+     add_executable(strgen ${sourcefiles})
++    target_link_libraries(strgen fmt::fmt)
+ 
+     export(TARGETS strgen FILE ${CMAKE_BINARY_DIR}/strgen.cmake)
+     add_dependencies(tools strgen)
+diff --git a/src/strgen/strgen.cpp b/src/strgen/strgen.cpp
+index 30d5e16..540da8b 100644
+--- a/src/strgen/strgen.cpp
++++ b/src/strgen/strgen.cpp
+@@ -13,7 +13,7 @@
+ #include "../strings_type.h"
+ #include "../misc/getoptdata.h"
+ #include "../table/control_codes.h"
+-#include "../3rdparty/fmt/std.h"
++#include <fmt/std.h>
+ 
+ #include "strgen.h"
+ 
+diff --git a/src/strgen/strgen.h b/src/strgen/strgen.h
+index d659b90..ad882a0 100644
+--- a/src/strgen/strgen.h
++++ b/src/strgen/strgen.h
+@@ -13,7 +13,7 @@
+ #include "../core/string_consumer.hpp"
+ #include "../language.h"
+ #include "../string_type.h"
+-#include "../3rdparty/fmt/format.h"
++#include <fmt/format.h>
+ 
+ #include <unordered_map>
+ #include <array>
+diff --git a/src/strings.cpp b/src/strings.cpp
+index 955b5bd..d043e79 100644
+--- a/src/strings.cpp
++++ b/src/strings.cpp
+@@ -43,7 +43,7 @@
+ 
+ #include "table/strings.h"
+ #include "table/control_codes.h"
+-#include "3rdparty/fmt/std.h"
++#include <fmt/std.h>
+ 
+ #include "strings_internal.h"
+ 
+diff --git a/src/survey.cpp b/src/survey.cpp
+index ccc30c1..a9e37df 100644
+--- a/src/survey.cpp
++++ b/src/survey.cpp
+@@ -18,7 +18,7 @@
+ #include "timer/timer_game_tick.h"
+ #include "timer/timer_game_calendar.h"
+ #include "timer/timer_game_economy.h"
+-#include "3rdparty/fmt/ranges.h"
++#include <fmt/ranges.h>
+ 
+ #include "currency.h"
+ #include "fontcache.h"
+diff --git a/src/tests/test_script_admin.cpp b/src/tests/test_script_admin.cpp
+index 3df9f1c..4c6a114 100644
+--- a/src/tests/test_script_admin.cpp
++++ b/src/tests/test_script_admin.cpp
+@@ -17,7 +17,7 @@
+ #include "../script/script_instance.hpp"
+ #include "../script/squirrel.hpp"
+ 
+-#include "../3rdparty/fmt/format.h"
++#include <fmt/format.h>
+ #include "../3rdparty/nlohmann/json.hpp"
+ 
+ #include <squirrel.h>

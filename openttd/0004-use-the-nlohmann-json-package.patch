@@ -1,0 +1,129 @@
+Build against the nlohmann-json package instead of src/3rdparty/nlohmann
+(3.11.3, unmodified), which prepare() removes.
+
+Upstream: not submitted
+Applies-to: all environments
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index e3eb3b6..2661a2e 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -119,6 +119,8 @@ set(CMAKE_THREAD_PREFER_PTHREAD YES)
+ # Make sure we have Threads available.
+ find_package(Threads REQUIRED)
+ 
++find_package(nlohmann_json 3.11 REQUIRED)
++
+ find_package(ZLIB)
+ find_package(LibLZMA)
+ find_package(LZO)
+@@ -276,6 +278,7 @@ target_link_libraries(openttd_lib
+     openttd::script_api
+     Threads::Threads
+     fmt::fmt
++    nlohmann_json::nlohmann_json
+ )
+ 
+ target_link_libraries(openttd
+diff --git a/src/3rdparty/CMakeLists.txt b/src/3rdparty/CMakeLists.txt
+index ce79968..15e249b 100644
+--- a/src/3rdparty/CMakeLists.txt
++++ b/src/3rdparty/CMakeLists.txt
+@@ -3,6 +3,5 @@ add_subdirectory(icu)
+ add_subdirectory(md5)
+ add_subdirectory(monocypher)
+ add_subdirectory(squirrel)
+-add_subdirectory(nlohmann)
+ add_subdirectory(opengl)
+ add_subdirectory(openttd_social_integration_api)
+diff --git a/src/crashlog.h b/src/crashlog.h
+index 15ab345..4729134 100644
+--- a/src/crashlog.h
++++ b/src/crashlog.h
+@@ -10,7 +10,7 @@
+ #ifndef CRASHLOG_H
+ #define CRASHLOG_H
+ 
+-#include "3rdparty/nlohmann/json.hpp"
++#include <nlohmann/json.hpp>
+ 
+ /**
+  * Helper class for creating crash logs.
+diff --git a/src/genworld.cpp b/src/genworld.cpp
+index ce1e212..ab5f56b 100644
+--- a/src/genworld.cpp
++++ b/src/genworld.cpp
+@@ -12,7 +12,7 @@
+ #include "company_func.h"
+ #include "town_cmd.h"
+ #include "signs_cmd.h"
+-#include "3rdparty/nlohmann/json.hpp"
++#include <nlohmann/json.hpp>
+ #include "strings_func.h"
+ #include "genworld.h"
+ #include "gfxinit.h"
+diff --git a/src/script/api/script_admin.cpp b/src/script/api/script_admin.cpp
+index 6cc8f95..82edbbc 100644
+--- a/src/script/api/script_admin.cpp
++++ b/src/script/api/script_admin.cpp
+@@ -13,7 +13,7 @@
+ #include "../../network/network_admin.h"
+ #include "../script_instance.hpp"
+ #include "../../string_func.h"
+-#include "../../3rdparty/nlohmann/json.hpp"
++#include <nlohmann/json.hpp>
+ 
+ #include "../../safeguards.h"
+ 
+diff --git a/src/script/api/script_event_types.cpp b/src/script/api/script_event_types.cpp
+index 321c82c..65d436b 100644
+--- a/src/script/api/script_event_types.cpp
++++ b/src/script/api/script_event_types.cpp
+@@ -18,7 +18,7 @@
+ #include "../../string_func.h"
+ #include "../../economy_cmd.h"
+ #include "../../engine_cmd.h"
+-#include "../../3rdparty/nlohmann/json.hpp"
++#include <nlohmann/json.hpp>
+ 
+ #include "table/strings.h"
+ 
+diff --git a/src/signature.cpp b/src/signature.cpp
+index 081f798..230daaa 100644
+--- a/src/signature.cpp
++++ b/src/signature.cpp
+@@ -17,7 +17,7 @@
+ 
+ #include "3rdparty/monocypher/monocypher.h"
+ #include "3rdparty/monocypher/monocypher-ed25519.h"
+-#include "3rdparty/nlohmann/json.hpp"
++#include <nlohmann/json.hpp>
+ 
+ #include "safeguards.h"
+ 
+diff --git a/src/survey.h b/src/survey.h
+index 4b88185..d301a4d 100644
+--- a/src/survey.h
++++ b/src/survey.h
+@@ -10,7 +10,7 @@
+ #ifndef SURVEY_H
+ #define SURVEY_H
+ 
+-#include "3rdparty/nlohmann/json.hpp"
++#include <nlohmann/json.hpp>
+ 
+ std::string SurveyMemoryToText(uint64_t memory);
+ 
+diff --git a/src/tests/test_script_admin.cpp b/src/tests/test_script_admin.cpp
+index 4c6a114..937410a 100644
+--- a/src/tests/test_script_admin.cpp
++++ b/src/tests/test_script_admin.cpp
+@@ -18,7 +18,7 @@
+ #include "../script/squirrel.hpp"
+ 
+ #include <fmt/format.h>
+-#include "../3rdparty/nlohmann/json.hpp"
++#include <nlohmann/json.hpp>
+ 
+ #include <squirrel.h>
+ 

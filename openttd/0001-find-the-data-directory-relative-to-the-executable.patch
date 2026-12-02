@@ -1,0 +1,60 @@
+On Windows, OpenTTD looks for its data only beside the executable, in the
+working directory and in the documents folders; GLOBAL_DIR is ignored. An
+OPTION_INSTALL_FHS install puts the executable in bin/ and the data in
+share/openttd/, where it was never found.
+
+With OPTION_INSTALL_FHS, default GLOBAL_DIR on Windows to the data
+directory relative to the bindir, and search it as the installation
+directory, resolved against the executable's own path (GetModuleFileName,
+which unlike argv[0] does not depend on how the game was started).
+
+Upstream: not submitted
+Applies-to: all environments
+
+diff --git a/cmake/Options.cmake b/cmake/Options.cmake
+index da2d172..e08fe57 100644
+--- a/cmake/Options.cmake
++++ b/cmake/Options.cmake
+@@ -12,7 +12,12 @@ function(set_directory_options)
+     elseif(WIN32)
+         set(DEFAULT_PERSONAL_DIR "OpenTTD")
+         set(DEFAULT_SHARED_DIR "(not set)")
+-        set(DEFAULT_GLOBAL_DIR "(not set)")
++        if(OPTION_INSTALL_FHS)
++            # Relative to the directory of the executable.
++            file(RELATIVE_PATH DEFAULT_GLOBAL_DIR "${CMAKE_INSTALL_FULL_BINDIR}" "${CMAKE_INSTALL_FULL_DATADIR}/${BINARY_NAME}")
++        else()
++            set(DEFAULT_GLOBAL_DIR "(not set)")
++        endif()
+     elseif(UNIX)
+         set(DEFAULT_PERSONAL_DIR ".${BINARY_NAME}")
+         set(DEFAULT_SHARED_DIR "(not set)")
+diff --git a/src/os/windows/win32.cpp b/src/os/windows/win32.cpp
+index a51074f..b1240c6 100644
+--- a/src/os/windows/win32.cpp
++++ b/src/os/windows/win32.cpp
+@@ -309,6 +309,24 @@ void DetermineBasePaths(std::string_view exe)
+ 	}
+ 
+ 	_searchpaths[SP_INSTALLATION_DIR].clear();
++#ifdef GLOBAL_DATA_DIR
++	/* GLOBAL_DATA_DIR is relative to the directory of the executable. */
++	if (GetModuleFileName(nullptr, path, static_cast<DWORD>(std::size(path))) != 0) {
++		std::wstring data_dir(path);
++		auto pos = data_dir.find_last_of(L'\\');
++		if (pos != std::wstring::npos) {
++			data_dir.erase(pos + 1);
++			data_dir += OTTD2FS(GLOBAL_DATA_DIR);
++
++			wchar_t full_dir[MAX_PATH];
++			if (GetFullPathName(data_dir.c_str(), static_cast<DWORD>(std::size(full_dir)), full_dir, nullptr) != 0) {
++				std::string tmp(FS2OTTD(full_dir));
++				AppendPathSeparator(tmp);
++				_searchpaths[SP_INSTALLATION_DIR] = tmp;
++			}
++		}
++	}
++#endif
+ 	_searchpaths[SP_APPLICATION_BUNDLE_DIR].clear();
+ }
+ 

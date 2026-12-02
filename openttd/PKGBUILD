@@ -1,0 +1,114 @@
+# Maintainer: Joan Karadimov <joan.karadimov@gmail.com>
+
+_realname=openttd
+pkgbase=mingw-w64-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
+pkgver=15.3
+pkgrel=1
+_opengfxver=0.6.0
+pkgdesc="Open source simulation game based upon Transport Tycoon Deluxe (mingw-w64)"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64')
+url='https://www.openttd.org/'
+license=('spdx:GPL-2.0-only AND Zlib AND MIT')
+msys2_repository_url='https://github.com/OpenTTD/OpenTTD'
+msys2_references=(
+  'archlinux: openttd'
+)
+depends=("${MINGW_PACKAGE_PREFIX}-cc-libs"
+         "${MINGW_PACKAGE_PREFIX}-fmt"
+         "${MINGW_PACKAGE_PREFIX}-libpng"
+         "${MINGW_PACKAGE_PREFIX}-lzo2"
+         "${MINGW_PACKAGE_PREFIX}-monocypher"
+         "${MINGW_PACKAGE_PREFIX}-openttd-opengfx"
+         "${MINGW_PACKAGE_PREFIX}-opusfile"
+         "${MINGW_PACKAGE_PREFIX}-xz"
+         "${MINGW_PACKAGE_PREFIX}-zlib")
+optdepends=("${MINGW_PACKAGE_PREFIX}-openttd-openmsx: free base music set"
+            "${MINGW_PACKAGE_PREFIX}-openttd-opensfx: free base sound set")
+makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
+             "${MINGW_PACKAGE_PREFIX}-cmake"
+             "${MINGW_PACKAGE_PREFIX}-ninja"
+             "${MINGW_PACKAGE_PREFIX}-nlohmann-json"
+             "${MINGW_PACKAGE_PREFIX}-pkgconf")
+checkdepends=("${MINGW_PACKAGE_PREFIX}-catch")
+source=("https://cdn.openttd.org/openttd-releases/${pkgver}/${_realname}-${pkgver}-source.tar.xz"
+        "https://cdn.openttd.org/opengfx-releases/${_opengfxver}/opengfx-${_opengfxver}-all.zip"
+        0001-find-the-data-directory-relative-to-the-executable.patch
+        0002-make-static-linking-with-mingw-optional.patch
+        0003-use-the-fmt-package.patch
+        0004-use-the-nlohmann-json-package.patch
+        0005-use-the-monocypher-package.patch
+        0006-use-the-mingw-w64-opengl-headers.patch
+        0007-build-the-tests-against-the-catch2-package.patch)
+sha256sums=('5ea21eea7d59c78a42071924ac18c6bc0116088f2e96b14cfee9369175973be7'
+            'd419c0f5f22131de15f66ebefde464df3b34eb10e0645fe218c59cbc26c20774'
+            '32588e40b4615a7e5839510d30a9c2ff3944a8976fa446a4888697feff766fd0'
+            '7300e59ea96fdf930b967eb8101c110a75d48446ffb4f2e1c9001453a0f4f305'
+            '376f391714eb25e11590db32cf1601d6bffe8eeba5a9a606540730e109409dc8'
+            '42acd5a497a83ede9317a8daacc80e526528cdfe602ce6863608159e33f285ed'
+            '96f53becfaf530e9ce6f860a5275dee60ba79e04178687229193ff69346ba5c4'
+            'e265d39689ea249a581e289fea0eee59901f922bbc7cd404816b4122c855b1f1'
+            '189a61b4ecc82170ba47c3ece09895537bb7e1fa3eb332796e08382970ed8b63')
+
+prepare() {
+  cd "${_realname}-${pkgver}"
+  patch -Np1 -i "${srcdir}/0001-find-the-data-directory-relative-to-the-executable.patch"
+  patch -Np1 -i "${srcdir}/0002-make-static-linking-with-mingw-optional.patch"
+  patch -Np1 -i "${srcdir}/0003-use-the-fmt-package.patch"
+  patch -Np1 -i "${srcdir}/0004-use-the-nlohmann-json-package.patch"
+  patch -Np1 -i "${srcdir}/0005-use-the-monocypher-package.patch"
+  patch -Np1 -i "${srcdir}/0006-use-the-mingw-w64-opengl-headers.patch"
+  patch -Np1 -i "${srcdir}/0007-build-the-tests-against-the-catch2-package.patch"
+
+  # squirrel is OpenTTD's own fork of Squirrel 2, md5 an adaptation, and the
+  # social integration API OpenTTD's own header.
+  rm -r src/3rdparty/{catch2,fmt,monocypher,nlohmann,opengl} \
+    cmake/Catch.cmake cmake/CatchAddTests.cmake
+}
+
+build() {
+  declare -a extra_config
+  if check_option "debug" "n"; then
+    extra_config+=("-DCMAKE_BUILD_TYPE=Release")
+  else
+    extra_config+=("-DCMAKE_BUILD_TYPE=Debug")
+  fi
+
+  # MSYS2's fmt package hands out its static library unless asked.
+  MSYS2_ARG_CONV_EXCL="-DCMAKE_INSTALL_PREFIX=" \
+    cmake \
+      -GNinja \
+      -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}" \
+      "${extra_config[@]}" \
+      -DCMAKE_INSTALL_BINDIR=bin \
+      -DCMAKE_INSTALL_DATADIR=share \
+      -DOPTION_INSTALL_FHS=ON \
+      -DOPTION_STATIC_MINGW=OFF \
+      -Dfmt_SHARED_LIBS=ON \
+      -DBUILD_TESTING=OFF \
+      -S "${_realname}-${pkgver}" \
+      -B "build-${MSYSTEM}"
+
+  cmake --build "build-${MSYSTEM}"
+}
+
+check() {
+  cmake -DBUILD_TESTING=ON "build-${MSYSTEM}"
+  cmake --build "build-${MSYSTEM}"
+  # The regression tests need a base graphics set; OpenTTD searches the
+  # directory of the -c config file.
+  install -Dm644 "opengfx-${_opengfxver}.tar" \
+    "build-${MSYSTEM}/regression/baseset/opengfx-${_opengfxver}.tar"
+  ctest --test-dir "build-${MSYSTEM}" --output-on-failure
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install "build-${MSYSTEM}"
+  install -Dm644 "${_realname}-${pkgver}/COPYING.md" \
+    "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/COPYING.md"
+  install -Dm644 "${_realname}-${pkgver}/src/3rdparty/squirrel/COPYRIGHT" \
+    "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/squirrel/COPYRIGHT"
+  install -Dm644 "${_realname}-${pkgver}/src/3rdparty/openttd_social_integration_api/LICENSE" \
+    "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/openttd_social_integration_api/LICENSE"
+}

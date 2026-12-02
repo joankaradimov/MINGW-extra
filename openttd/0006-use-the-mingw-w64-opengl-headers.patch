@@ -1,0 +1,57 @@
+Take glext.h and wglext.h from the mingw-w64 headers instead of
+src/3rdparty/opengl, which prepare() removes.
+
+Upstream: not submitted
+Applies-to: all environments
+
+diff --git a/src/3rdparty/CMakeLists.txt b/src/3rdparty/CMakeLists.txt
+index eb7f16b..15226a7 100644
+--- a/src/3rdparty/CMakeLists.txt
++++ b/src/3rdparty/CMakeLists.txt
+@@ -2,5 +2,4 @@ add_subdirectory(catch2)
+ add_subdirectory(icu)
+ add_subdirectory(md5)
+ add_subdirectory(squirrel)
+-add_subdirectory(opengl)
+ add_subdirectory(openttd_social_integration_api)
+diff --git a/src/video/opengl.cpp b/src/video/opengl.cpp
+index 260b9a4..7f9170f 100644
+--- a/src/video/opengl.cpp
++++ b/src/video/opengl.cpp
+@@ -25,7 +25,7 @@
+ #else
+ #	include <GL/gl.h>
+ #endif
+-#include "../3rdparty/opengl/glext.h"
++#include <GL/glext.h>
+ 
+ #include "opengl.h"
+ #include "../core/geometry_func.hpp"
+diff --git a/src/video/sdl2_opengl_v.cpp b/src/video/sdl2_opengl_v.cpp
+index 15f5095..b0a08ce 100644
+--- a/src/video/sdl2_opengl_v.cpp
++++ b/src/video/sdl2_opengl_v.cpp
+@@ -27,7 +27,7 @@
+ #include <mutex>
+ #include <condition_variable>
+ #include <GL/gl.h>
+-#include "../3rdparty/opengl/glext.h"
++#include <GL/glext.h>
+ #include "opengl.h"
+ #ifdef __EMSCRIPTEN__
+ #	include <emscripten.h>
+diff --git a/src/video/win32_v.cpp b/src/video/win32_v.cpp
+index f7821e0..eb8d3f3 100644
+--- a/src/video/win32_v.cpp
++++ b/src/video/win32_v.cpp
+@@ -34,8 +34,8 @@
+ 
+ #ifdef WITH_OPENGL
+ #include <GL/gl.h>
+-#include "../3rdparty/opengl/glext.h"
+-#include "../3rdparty/opengl/wglext.h"
++#include <GL/glext.h>
++#include <GL/wglext.h>
+ #include "opengl.h"
+ #endif /* WITH_OPENGL */
+ 

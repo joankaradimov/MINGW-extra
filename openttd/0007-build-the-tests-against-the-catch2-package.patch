@@ -1,0 +1,322 @@
+src/3rdparty/catch2 is Catch2 2.13 and cmake/Catch.cmake its test
+discovery; prepare() removes both, and the tests build against the Catch2
+3 package instead: the session in test_main.cpp, the test macro,
+generator and range generator headers, and Catch2's own catch_discover_tests.
+
+openttd_test is built only with BUILD_TESTING, so that a build without the
+tests does not need Catch2.
+
+Upstream: not submitted
+Applies-to: all environments
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 00760aa..155c9cb 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -245,7 +245,10 @@ include(MSVCFilters)
+ 
+ add_library(openttd_lib OBJECT ${GENERATED_SOURCE_FILES})
+ add_executable(openttd WIN32)
+-add_executable(openttd_test)
++if(BUILD_TESTING)
++    find_package(Catch2 3 REQUIRED)
++    add_executable(openttd_test)
++endif()
+ set_target_properties(openttd PROPERTIES OUTPUT_NAME "${BINARY_NAME}")
+ # All other files are added via target_sources()
+ 
+@@ -258,7 +261,9 @@ if(MSVC)
+     if(VCPKG_TARGET_TRIPLET MATCHES "-static" AND NOT VCPKG_TARGET_TRIPLET MATCHES "-md")
+         set_property(TARGET openttd_lib PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+         set_property(TARGET openttd PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+-        set_property(TARGET openttd_test PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
++        if(BUILD_TESTING)
++            set_property(TARGET openttd_test PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
++        endif()
+      endif()
+ endif()
+ 
+@@ -291,13 +296,15 @@ target_link_libraries(openttd
+     openttd::basesets
+ )
+ 
+-target_link_libraries(openttd_test PRIVATE openttd_lib)
+-if(ANDROID)
+-    target_link_libraries(openttd_test PRIVATE log)
+-endif()
++if(BUILD_TESTING)
++    target_link_libraries(openttd_test PRIVATE openttd_lib Catch2::Catch2)
++    if(ANDROID)
++        target_link_libraries(openttd_test PRIVATE log)
++    endif()
+ 
+-include(Catch)
+-catch_discover_tests(openttd_test)
++    include(Catch)
++    catch_discover_tests(openttd_test)
++endif()
+ 
+ if(HAIKU)
+     target_link_libraries(openttd_lib "be" "network" "midi")
+diff --git a/cmake/SourceList.cmake b/cmake/SourceList.cmake
+index 6c9ebe9..5a7e9be 100644
+--- a/cmake/SourceList.cmake
++++ b/cmake/SourceList.cmake
+@@ -44,5 +44,8 @@ endfunction()
+ # For example: ADD_IF SDL_FOUND AND Allegro_FOUND
+ #
+ function(add_test_files)
++    if(NOT TARGET openttd_test)
++        return()
++    endif()
+     _add_files_tgt(openttd_test ${ARGV})
+ endfunction()
+diff --git a/src/3rdparty/CMakeLists.txt b/src/3rdparty/CMakeLists.txt
+index 15226a7..9d3d12f 100644
+--- a/src/3rdparty/CMakeLists.txt
++++ b/src/3rdparty/CMakeLists.txt
+@@ -1,4 +1,3 @@
+-add_subdirectory(catch2)
+ add_subdirectory(icu)
+ add_subdirectory(md5)
+ add_subdirectory(squirrel)
+diff --git a/src/3rdparty/icu/tests/test_srtest.cpp b/src/3rdparty/icu/tests/test_srtest.cpp
+index 1d6d862..04e7349 100644
+--- a/src/3rdparty/icu/tests/test_srtest.cpp
++++ b/src/3rdparty/icu/tests/test_srtest.cpp
+@@ -10,7 +10,7 @@
+ 
+ #include "../../../stdafx.h"
+ 
+-#include "../../../3rdparty/catch2/catch.hpp"
++#include <catch2/catch_test_macros.hpp>
+ #include <fmt/core.h>
+ 
+ #include "../scriptrun.h"
+diff --git a/src/tests/alternating_iterator.cpp b/src/tests/alternating_iterator.cpp
+index 4ed27c6..cbf4e7c 100644
+--- a/src/tests/alternating_iterator.cpp
++++ b/src/tests/alternating_iterator.cpp
+@@ -9,7 +9,7 @@
+ 
+ #include "../stdafx.h"
+ 
+-#include "../3rdparty/catch2/catch.hpp"
++#include <catch2/catch_test_macros.hpp>
+ 
+ #include "../misc/alternating_iterator.hpp"
+ 
+diff --git a/src/tests/bitmath_func.cpp b/src/tests/bitmath_func.cpp
+index 190647d..057ab78 100644
+--- a/src/tests/bitmath_func.cpp
++++ b/src/tests/bitmath_func.cpp
+@@ -9,7 +9,7 @@
+ 
+ #include "../stdafx.h"
+ 
+-#include "../3rdparty/catch2/catch.hpp"
++#include <catch2/catch_test_macros.hpp>
+ 
+ #include "../core/bitmath_func.hpp"
+ 
+diff --git a/src/tests/enum_over_optimisation.cpp b/src/tests/enum_over_optimisation.cpp
+index 5e694aa..6fc3f35 100644
+--- a/src/tests/enum_over_optimisation.cpp
++++ b/src/tests/enum_over_optimisation.cpp
+@@ -15,7 +15,7 @@
+ 
+ #include "../core/enum_type.hpp"
+ 
+-#include "../3rdparty/catch2/catch.hpp"
++#include <catch2/catch_test_macros.hpp>
+ 
+ #include "../safeguards.h"
+ 
+diff --git a/src/tests/flatset_type.cpp b/src/tests/flatset_type.cpp
+index 678949f..a731e89 100644
+--- a/src/tests/flatset_type.cpp
++++ b/src/tests/flatset_type.cpp
+@@ -11,7 +11,7 @@
+ 
+ #include <ranges>
+ 
+-#include "../3rdparty/catch2/catch.hpp"
++#include <catch2/catch_test_macros.hpp>
+ 
+ #include "../core/flatset_type.hpp"
+ 
+diff --git a/src/tests/history_func.cpp b/src/tests/history_func.cpp
+index 1165779..72d8e24 100644
+--- a/src/tests/history_func.cpp
++++ b/src/tests/history_func.cpp
+@@ -9,7 +9,7 @@
+ 
+ #include "../stdafx.h"
+ 
+-#include "../3rdparty/catch2/catch.hpp"
++#include <catch2/catch_test_macros.hpp>
+ 
+ #include "../misc/history_type.hpp"
+ #include "../misc/history_func.hpp"
+diff --git a/src/tests/landscape_partial_pixel_z.cpp b/src/tests/landscape_partial_pixel_z.cpp
+index 0265db7..708d29f 100644
+--- a/src/tests/landscape_partial_pixel_z.cpp
++++ b/src/tests/landscape_partial_pixel_z.cpp
+@@ -9,7 +9,7 @@
+ 
+ #include "../stdafx.h"
+ 
+-#include "../3rdparty/catch2/catch.hpp"
++#include <catch2/catch_test_macros.hpp>
+ 
+ #include "../landscape.h"
+ #include "../slope_func.h"
+diff --git a/src/tests/math_func.cpp b/src/tests/math_func.cpp
+index f209c89..ae1abd6 100644
+--- a/src/tests/math_func.cpp
++++ b/src/tests/math_func.cpp
+@@ -9,7 +9,7 @@
+ 
+ #include "../stdafx.h"
+ 
+-#include "../3rdparty/catch2/catch.hpp"
++#include <catch2/catch_test_macros.hpp>
+ 
+ #include "../core/math_func.hpp"
+ 
+diff --git a/src/tests/string_builder.cpp b/src/tests/string_builder.cpp
+index 23e4361..345bce8 100644
+--- a/src/tests/string_builder.cpp
++++ b/src/tests/string_builder.cpp
+@@ -8,7 +8,7 @@
+ /** @file string_builder.cpp Test functionality from core/string_builder. */
+ 
+ #include "../stdafx.h"
+-#include "../3rdparty/catch2/catch.hpp"
++#include <catch2/catch_test_macros.hpp>
+ #include "../core/string_builder.hpp"
+ #include "../safeguards.h"
+ 
+diff --git a/src/tests/string_consumer.cpp b/src/tests/string_consumer.cpp
+index 4282e6d..b218d46 100644
+--- a/src/tests/string_consumer.cpp
++++ b/src/tests/string_consumer.cpp
+@@ -11,7 +11,7 @@
+ 
+ #include <iostream>
+ 
+-#include "../3rdparty/catch2/catch.hpp"
++#include <catch2/catch_test_macros.hpp>
+ 
+ #include "../core/string_consumer.hpp"
+ 
+diff --git a/src/tests/string_func.cpp b/src/tests/string_func.cpp
+index 793e02b..655e9e8 100644
+--- a/src/tests/string_func.cpp
++++ b/src/tests/string_func.cpp
+@@ -9,7 +9,7 @@
+ 
+ #include "../stdafx.h"
+ 
+-#include "../3rdparty/catch2/catch.hpp"
++#include <catch2/catch_test_macros.hpp>
+ 
+ #include "../string_func.h"
+ #include "../strings_func.h"
+diff --git a/src/tests/string_inplace.cpp b/src/tests/string_inplace.cpp
+index 9d81a65..af58533 100644
+--- a/src/tests/string_inplace.cpp
++++ b/src/tests/string_inplace.cpp
+@@ -8,7 +8,7 @@
+ /** @file string_inplace.cpp Test functionality from core/string_inplace. */
+ 
+ #include "../stdafx.h"
+-#include "../3rdparty/catch2/catch.hpp"
++#include <catch2/catch_test_macros.hpp>
+ #include "../core/string_inplace.hpp"
+ #include "../safeguards.h"
+ 
+diff --git a/src/tests/test_main.cpp b/src/tests/test_main.cpp
+index 8348093..c7aeffb 100644
+--- a/src/tests/test_main.cpp
++++ b/src/tests/test_main.cpp
+@@ -9,6 +9,9 @@
+ 
+ #include "../stdafx.h"
+ 
+-#define CATCH_CONFIG_MAIN
+-#define DO_NOT_USE_WMAIN
+-#include "../3rdparty/catch2/catch.hpp"
++#include <catch2/catch_session.hpp>
++
++int main(int argc, char *argv[])
++{
++	return Catch::Session().run(argc, argv);
++}
+diff --git a/src/tests/test_network_crypto.cpp b/src/tests/test_network_crypto.cpp
+index 6679cd7..e5cc6ba 100644
+--- a/src/tests/test_network_crypto.cpp
++++ b/src/tests/test_network_crypto.cpp
+@@ -9,7 +9,7 @@
+ 
+ #include "../stdafx.h"
+ 
+-#include "../3rdparty/catch2/catch.hpp"
++#include <catch2/catch_test_macros.hpp>
+ 
+ #include "../core/format.hpp"
+ #include "../network/network_crypto_internal.h"
+diff --git a/src/tests/test_script_admin.cpp b/src/tests/test_script_admin.cpp
+index 937410a..cb0060c 100644
+--- a/src/tests/test_script_admin.cpp
++++ b/src/tests/test_script_admin.cpp
+@@ -9,7 +9,7 @@
+ 
+ #include "../stdafx.h"
+ 
+-#include "../3rdparty/catch2/catch.hpp"
++#include <catch2/catch_test_macros.hpp>
+ 
+ #include "../game/game_instance.hpp"
+ #include "../script/api/script_admin.hpp"
+diff --git a/src/tests/test_window_desc.cpp b/src/tests/test_window_desc.cpp
+index 73e8e0f..f693062 100644
+--- a/src/tests/test_window_desc.cpp
++++ b/src/tests/test_window_desc.cpp
+@@ -9,7 +9,9 @@
+ 
+ #include "../stdafx.h"
+ 
+-#include "../3rdparty/catch2/catch.hpp"
++#include <catch2/catch_test_macros.hpp>
++#include <catch2/generators/catch_generators.hpp>
++#include <catch2/generators/catch_generators_range.hpp>
+ 
+ #include "mock_environment.h"
+ 
+diff --git a/src/tests/tilearea.cpp b/src/tests/tilearea.cpp
+index 15facf5..6820465 100644
+--- a/src/tests/tilearea.cpp
++++ b/src/tests/tilearea.cpp
+@@ -9,7 +9,7 @@
+ 
+ #include "../stdafx.h"
+ 
+-#include "../3rdparty/catch2/catch.hpp"
++#include <catch2/catch_test_macros.hpp>
+ 
+ #include "../tilearea_type.h"
+ #include "../map_func.h"
+diff --git a/src/tests/utf8.cpp b/src/tests/utf8.cpp
+index 84bfb12..5d1a730 100644
+--- a/src/tests/utf8.cpp
++++ b/src/tests/utf8.cpp
+@@ -9,7 +9,7 @@
+ 
+ #include "../stdafx.h"
+ 
+-#include "../3rdparty/catch2/catch.hpp"
++#include <catch2/catch_test_macros.hpp>
+ 
+ #include "../core/utf8.hpp"
+ 

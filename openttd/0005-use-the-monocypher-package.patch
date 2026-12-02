@@ -1,0 +1,83 @@
+Build against the monocypher package, found through pkg-config, instead of
+src/3rdparty/monocypher, which prepare() removes. The copy is Monocypher
+4.0.2 compiled as C++ with its MIN and MAX macros renamed; 4.0.3 fixes a
+timing leak in EdDSA signatures.
+
+Upstream: not submitted
+Applies-to: all environments
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 2661a2e..00760aa 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -121,6 +121,9 @@ find_package(Threads REQUIRED)
+ 
+ find_package(nlohmann_json 3.11 REQUIRED)
+ 
++find_package(PkgConfig REQUIRED)
++pkg_check_modules(MONOCYPHER REQUIRED IMPORTED_TARGET monocypher>=4)
++
+ find_package(ZLIB)
+ find_package(LibLZMA)
+ find_package(LZO)
+@@ -279,6 +282,7 @@ target_link_libraries(openttd_lib
+     Threads::Threads
+     fmt::fmt
+     nlohmann_json::nlohmann_json
++    PkgConfig::MONOCYPHER
+ )
+ 
+ target_link_libraries(openttd
+diff --git a/src/3rdparty/CMakeLists.txt b/src/3rdparty/CMakeLists.txt
+index 15e249b..eb7f16b 100644
+--- a/src/3rdparty/CMakeLists.txt
++++ b/src/3rdparty/CMakeLists.txt
+@@ -1,7 +1,6 @@
+ add_subdirectory(catch2)
+ add_subdirectory(icu)
+ add_subdirectory(md5)
+-add_subdirectory(monocypher)
+ add_subdirectory(squirrel)
+ add_subdirectory(opengl)
+ add_subdirectory(openttd_social_integration_api)
+diff --git a/src/misc.cpp b/src/misc.cpp
+index ea215f3..5777306 100644
+--- a/src/misc.cpp
++++ b/src/misc.cpp
+@@ -32,7 +32,7 @@
+ #include "town_kdtree.h"
+ #include "viewport_kdtree.h"
+ #include "newgrf_profiling.h"
+-#include "3rdparty/monocypher/monocypher.h"
++#include <monocypher.h>
+ 
+ #include "safeguards.h"
+ 
+diff --git a/src/network/network_crypto.cpp b/src/network/network_crypto.cpp
+index 323ebc1..930f6a8 100644
+--- a/src/network/network_crypto.cpp
++++ b/src/network/network_crypto.cpp
+@@ -12,7 +12,7 @@
+ #include "network_crypto_internal.h"
+ #include "core/packet.h"
+ 
+-#include "../3rdparty/monocypher/monocypher.h"
++#include <monocypher.h>
+ #include "../core/random_func.hpp"
+ #include "../debug.h"
+ #include "../string_func.h"
+diff --git a/src/signature.cpp b/src/signature.cpp
+index 230daaa..6bc0702 100644
+--- a/src/signature.cpp
++++ b/src/signature.cpp
+@@ -15,8 +15,8 @@
+ #include "fileio_func.h"
+ #include "string_func.h"
+ 
+-#include "3rdparty/monocypher/monocypher.h"
+-#include "3rdparty/monocypher/monocypher-ed25519.h"
++#include <monocypher.h>
++#include <monocypher-ed25519.h>
+ #include <nlohmann/json.hpp>
+ 
+ #include "safeguards.h"
