@@ -1,0 +1,29 @@
+Link MSYS2's POSIX regex library instead of the bundled glibc copy.
+
+On Windows regex-posix always depends on regex-posix-clib, a copy of glibc's
+regex code, because the C runtime has none.  MSYS2 packages one in
+libsystre (TRE behind the POSIX API), so link that and keep the bundled copy
+for the _regex-posix-clib flag only.  cabal-install uses regex-posix for
+`cabal list <pattern>`.  Applies to Hackage revision 0 of regex-posix.cabal,
+which bootstrap.py puts in place of the tarball's copy.
+
+Upstream: not submitted
+Applies-to: all environments
+
+--- a/regex-posix.cabal
++++ b/regex-posix.cabal
+@@ -70,10 +70,13 @@
+   c-sources:        cbits/myfree.c
+   include-dirs:     cbits
+ 
+-  if flag(_regex-posix-clib) || os(windows)
++  if flag(_regex-posix-clib)
+     build-depends: regex-posix-clib == 2.7.*
+     -- Otherwise, use POSIX.2 regex implementation from @libc@.
+     -- However, Windows/msys2 doesn't provide a POSIX.2 regex impl in its @libc@.
++  if os(windows) && !flag(_regex-posix-clib)
++    -- MSYS2 provides one in libsystre.
++    extra-libraries: systre
+ 
+   default-language:
+       Haskell2010
