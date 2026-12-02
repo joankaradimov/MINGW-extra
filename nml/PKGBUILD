@@ -1,0 +1,62 @@
+# Maintainer: Joan Karadimov <joan.karadimov@gmail.com>
+
+_realname=nml
+pkgbase=mingw-w64-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
+pkgver=0.9.0
+pkgrel=1
+pkgdesc="NewGRF Meta Language compiler for OpenTTD (mingw-w64)"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64')
+url='https://github.com/OpenTTD/nml'
+msys2_repository_url='https://github.com/OpenTTD/nml'
+msys2_references=(
+  'aur: nml'
+  'purl: pkg:pypi/nml'
+)
+license=('spdx:GPL-2.0-or-later AND BSD-3-Clause')
+depends=("${MINGW_PACKAGE_PREFIX}-python"
+         "${MINGW_PACKAGE_PREFIX}-python-pillow")
+makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
+             "${MINGW_PACKAGE_PREFIX}-python-build"
+             "${MINGW_PACKAGE_PREFIX}-python-installer"
+             "${MINGW_PACKAGE_PREFIX}-python-setuptools")
+options=('!strip')
+source=("https://pypi.org/packages/source/${_realname::1}/${_realname}/${_realname}-${pkgver}.tar.gz")
+sha256sums=('2d42134e68881f5f1ec2a0dd26eb1e93466ee733de8a99fcd6848e85cabdf2ba')
+
+# nml/ply is PLY 2022.10.27, which its author publishes only to be copied into
+# projects. MSYS2's python-ply is 3.11, whose yacc writes parsetab.py beside
+# the calling module, inside the prefix.
+
+build() {
+  rm -rf "python-build-${MSYSTEM}"
+  cp -r "${_realname}-${pkgver}" "python-build-${MSYSTEM}" && cd "python-build-${MSYSTEM}"
+  "${MINGW_PREFIX}/bin/python" -m build --wheel --skip-dependency-check --no-isolation
+}
+
+check() {
+  cd "${srcdir}/python-build-${MSYSTEM}"
+  rm -rf _install _test regression/{output,nml_output,output2,.nmlcache}
+  "${MINGW_PREFIX}/bin/python" -m installer --prefix= --destdir=_install dist/*.whl
+
+  local _site=("${PWD}"/_install/lib/python*/site-packages)
+  mkdir _test
+  cat > _test/nmlc <<EOF
+#!/bin/sh
+PYTHONPATH='${_site[0]}' exec '${MINGW_PREFIX}/bin/python' -c 'from nml import main; main.run()' "\$@"
+EOF
+  chmod +x _test/nmlc
+
+  PYTHONPATH="${_site[0]}" "${MINGW_PREFIX}/bin/python" -c 'import nml_lz77'
+  make -C regression NMLC="${PWD}/_test/nmlc"
+}
+
+package() {
+  cd "${srcdir}/python-build-${MSYSTEM}"
+  MSYS2_ARG_CONV_EXCL="--prefix=" \
+    "${MINGW_PREFIX}/bin/python" -m installer --prefix=${MINGW_PREFIX} --destdir="${pkgdir}" dist/*.whl
+  install -Dm644 LICENSE -t "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}"
+  sed -n '/^# Copyright/,/^# OF THIS SOFTWARE/p' nml/ply/lex.py \
+    | install -Dm644 /dev/stdin "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/ply/LICENSE"
+}
