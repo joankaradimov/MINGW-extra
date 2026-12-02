@@ -1,0 +1,28 @@
+Link the system libffi statically on Windows.
+
+ghci's GHCi.FFI takes the addresses of libffi's ffi_type_* data with
+foreign import ccall "&...", which GHC compiles to 32-bit RIP-relative
+references.  Against libffi-8.dll the linker turns them into runtime pseudo
+relocations, and with ASLR the DLL loads more than 2 GB away from the
+executable: ghc.exe aborted at startup with "32 bit pseudo relocation ...
+out of range".  libffi.a keeps the data inside the image.
+
+Upstream: not submitted
+Applies-to: all environments
+
+diff --git a/rts/rts.cabal b/rts/rts.cabal
+index d8fbe93..db7313f 100644
+--- a/rts/rts.cabal
++++ b/rts/rts.cabal
+@@ -210,6 +210,11 @@ library
+       if flag(librt)
+          extra-libraries: rt
+       if flag(use-system-libffi)
++        if os(windows)
++         -- GHC code reaches ffi_type_* with 32-bit relocations, which
++         -- cannot span the distance to a DLL.
++         extra-libraries: :libffi.a
++        else
+          extra-libraries: ffi
+       if os(windows)
+          extra-libraries:

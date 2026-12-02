@@ -1,0 +1,32 @@
+Set the Windows FPU state without fesetenv.
+
+x86_init_fpu calls fesetenv(FE_PC53_ENV).  mingw-w64 14 moved
+__mingw_fe_dfl_env, which libmingwex's fesetenv needs, into CRT_fp10.o, the
+object that also defines _fpreset and fpreset, which RtsStartup.c overrides.
+Every program then failed to link: duplicate symbol _fpreset.  Set the same
+state directly: x87 control word 0x27f (53-bit precision, round to nearest,
+exceptions masked) and MXCSR 0x1f80.
+
+Upstream: not submitted; GHC's bundled mingw-w64 13 keeps the symbols apart
+Applies-to: all environments
+
+diff --git a/rts/RtsStartup.c b/rts/RtsStartup.c
+index e9a5b6d..856d0f9 100644
+--- a/rts/RtsStartup.c
++++ b/rts/RtsStartup.c
+@@ -98,7 +98,14 @@ x86_init_fpu ( void )
+     if we create a new OS thread then Windows will reset the FPU to double precision mode.
+     So we end up with a weird state where the main thread by default has a different precision
+     than any child threads. */
+-    fesetenv(FE_PC53_ENV);
++    /* What fesetenv(FE_PC53_ENV) does.  libmingwex's fesetenv pulls in
++       mingw-w64's own _fpreset, which would clash with the one below.  */
++    {
++        unsigned short x87_cw = 0x027f;
++        unsigned int mxcsr = 0x1f80;
++        __asm__ __volatile__ ("fldcw %0" : : "m" (x87_cw));
++        __asm__ __volatile__ ("ldmxcsr %0" : : "m" (mxcsr));
++    }
+ #elif X86_INIT_FPU
+   __volatile unsigned short int fpu_cw;
+ 

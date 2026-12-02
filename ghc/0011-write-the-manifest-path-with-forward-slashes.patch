@@ -1,0 +1,33 @@
+Write the manifest path into the .rc script with forward slashes.
+
+maybeCreateManifest embeds a manifest by writing `1 24 MOVEABLE PURE
+"<exe>.manifest"` and running windres on it.  GNU windres reads backslashes
+in a quoted string as escape sequences, so an executable linked to
+dist\build\testA\testA.exe failed with "can't open file
+`distuild<TAB>estA<TAB>estA.exe.manifest'", or with "unrecognized escape
+sequence".  Both GNU and LLVM windres take forward slashes.
+
+Upstream: not submitted
+Applies-to: all environments; only GNU windres (UCRT64) hits it
+
+diff --git a/compiler/GHC/Linker/Windows.hs b/compiler/GHC/Linker/Windows.hs
+index b09f68f..203a069 100644
+--- a/compiler/GHC/Linker/Windows.hs
++++ b/compiler/GHC/Linker/Windows.hs
+@@ -50,7 +50,7 @@ maybeCreateManifest logger tmpfs dflags exe_filename = do
+            newTempName logger tmpfs (tmpDir dflags) TFL_GhcSession (objectSuf dflags)
+ 
+          writeFile rc_filename $
+-             "1 24 MOVEABLE PURE \"" ++ manifest_filename ++ "\"\n"
++             "1 24 MOVEABLE PURE \"" ++ map slash manifest_filename ++ "\"\n"
+                -- magic numbers :-)
+ 
+          runWindres logger dflags $ map GHC.SysTools.Option $
+@@ -63,3 +63,7 @@ maybeCreateManifest logger tmpfs dflags exe_filename = do
+          removeFile manifest_filename
+ 
+          return [rc_obj_filename]
++  where
++    -- GNU windres reads backslashes in a quoted .rc string as escapes.
++    slash '\\' = '/'
++    slash c    = c

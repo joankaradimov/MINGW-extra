@@ -1,0 +1,27 @@
+Let real definitions replace BFD import symbols.
+
+Symbols from short import libraries are inserted as DUP_DISCARD | HIDDEN, so
+a definition from an object file replaces them.  BFD import symbols got only
+DUP_DISCARD: the import stayed, the RTS printed "Symbol type mismatch", and
+calls went through an indirection cell.  mingw-w64's libucrt.a defines _tzset
+and towctrans in objects of its own, next to import-only members with the
+same names, so every GHCi session printed the warning and getZonedTime
+crashed in GHCi.
+
+Upstream: not submitted
+Applies-to: all environments; only GNU import libraries (UCRT64) reach it
+
+diff --git a/rts/linker/PEi386.c b/rts/linker/PEi386.c
+index d310f12..1c4294b 100644
+--- a/rts/linker/PEi386.c
++++ b/rts/linker/PEi386.c
+@@ -2016,7 +2016,8 @@ ocGetNames_PEi386 ( ObjectCode* oc )
+           sname = strdup (sname);
+           addr  = strdup (addr);
+           type = has_code_section ? SYM_TYPE_CODE : SYM_TYPE_DATA;
+-          type |= SYM_TYPE_DUP_DISCARD;
++          /* HIDDEN, as for short imports: a definition replaces it.  */
++          type |= SYM_TYPE_DUP_DISCARD | SYM_TYPE_HIDDEN;
+           if (!ghciInsertSymbolTable(oc->fileName, symhash, sname,
+                                      addr, false, type, 0, oc)) {
+              releaseOcInfo (oc);

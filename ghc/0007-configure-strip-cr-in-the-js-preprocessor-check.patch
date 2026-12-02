@@ -1,0 +1,37 @@
+Strip CR as well in the JavaScript preprocessor check.
+
+MinGW GCC writes its preprocessed output with CRLF line endings.  The check
+compares that output with "// 1" after deleting only newlines, so the
+remaining CR stopped configure with "gcc must produce correct output -E -CC
+-Wno-unicode -nostdinc".  Clang writes LF.  configure is patched along with
+the m4 file, so the release tarball needs no autoreconf.
+
+Upstream: not submitted
+Applies-to: all environments; only GCC (UCRT64) hits it
+
+diff --git a/configure b/configure
+index fa2cb53..b0a0a67 100644
+--- a/configure
++++ b/configure
+@@ -8187,7 +8187,7 @@ EOT
+   if test $? -eq 0 ; then
+     # We trim \n due of difference between Emscripten CC and clang.
+     # Clang version preserves whitespace lines, but emcc removes.
+-    if test "$(cat ./conftest.pp.js | tr -d '\n')" = "// 1" ; then
++    if test "$(cat ./conftest.pp.js | tr -d '\r\n')" = "// 1" ; then
+       { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: yes" >&5
+ printf "%s\n" "yes" >&6; }
+     else
+diff --git a/m4/fp_js_cpp_cmd_with_args.m4 b/m4/fp_js_cpp_cmd_with_args.m4
+index 3c2e55b..ad21ada 100644
+--- a/m4/fp_js_cpp_cmd_with_args.m4
++++ b/m4/fp_js_cpp_cmd_with_args.m4
+@@ -69,7 +69,7 @@ EOT
+   if test $? -eq 0 ; then
+     # We trim \n due of difference between Emscripten CC and clang.
+     # Clang version preserves whitespace lines, but emcc removes.
+-    if test "$(cat ./conftest.pp.js | tr -d '\n')" = "// 1" ; then
++    if test "$(cat ./conftest.pp.js | tr -d '\r\n')" = "// 1" ; then
+       AC_MSG_RESULT([yes])
+     else
+       AC_MSG_RESULT([no])

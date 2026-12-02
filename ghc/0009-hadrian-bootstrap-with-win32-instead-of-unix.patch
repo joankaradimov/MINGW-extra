@@ -1,0 +1,32 @@
+Bootstrap Hadrian with Win32 instead of unix on GHC 9.12.4.
+
+The plans in hadrian/bootstrap are generated on Linux, where unix is one of
+the boot compiler's packages.  GHC on Windows ships Win32 instead, and time,
+directory, process and file-io depend on it, so bootstrap.py stopped with
+"ghc-pkg: cannot find package unix-2.8.8.0".  Win32-2.14.2.1 is the version
+GHC 9.12.4 ships.
+
+Upstream: not submitted
+Applies-to: all environments
+
+diff --git a/hadrian/bootstrap/plan-bootstrap-9_12_4.json b/hadrian/bootstrap/plan-bootstrap-9_12_4.json
+index e4fb090..588223c 100644
+--- a/hadrian/bootstrap/plan-bootstrap-9_12_4.json
++++ b/hadrian/bootstrap/plan-bootstrap-9_12_4.json
+@@ -77,12 +77,12 @@
+       "version": "1.5.5.0"
+     },
+     {
+-      "package": "time",
+-      "version": "1.14"
++      "package": "Win32",
++      "version": "2.14.2.1"
+     },
+     {
+-      "package": "unix",
+-      "version": "2.8.8.0"
++      "package": "time",
++      "version": "1.14"
+     },
+     {
+       "package": "file-io",

@@ -1,0 +1,27 @@
+Name the C type of _utime's argument struct _utimbuf on Windows.
+
+mingw-w64 declares _utime(const char *, struct _utimbuf *), with struct
+utimbuf a distinct type of the same layout.  Clang 23 and GCC 16 reject the
+incompatible pointer in the generated CAPI wrapper as an error; GHC's
+bundled toolchain (Clang 20, mingw-w64 13) lets it through.
+
+Upstream: not submitted
+Applies-to: all environments
+
+diff --git a/libraries/ghc-internal/src/GHC/Internal/System/Posix/Internals.hs b/libraries/ghc-internal/src/GHC/Internal/System/Posix/Internals.hs
+index 7fd0fe7..4fec733 100644
+--- a/libraries/ghc-internal/src/GHC/Internal/System/Posix/Internals.hs
++++ b/libraries/ghc-internal/src/GHC/Internal/System/Posix/Internals.hs
+@@ -97,7 +97,12 @@ data {-# CTYPE "struct stat" #-}  CStat
+ data {-# CTYPE "struct termios" #-} CTermios
+ data {-# CTYPE "struct tm" #-} CTm
+ data {-# CTYPE "struct tms" #-} CTms
++#if defined(mingw32_HOST_OS)
++-- mingw-w64 declares _utime(const char *, struct _utimbuf *).
++data {-# CTYPE "struct _utimbuf" #-} CUtimbuf
++#else
+ data {-# CTYPE "struct utimbuf" #-} CUtimbuf
++#endif
+ data {-# CTYPE "struct utsname" #-} CUtsname
+ 
+ type FD = CInt

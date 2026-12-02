@@ -1,0 +1,29 @@
+Keep the type of a BFD import symbol when loading its DLL.
+
+lookupSymbol_PEi386 stores an import symbol's type in *type, then passes the
+same pointer to the lookup of the library's _head_ symbol, which is data.
+Every function from a GNU (BFD, long-format) import library therefore came
+back as data, and the RTS linker gave an out-of-range call a non-executable
+indirection cell instead of a jump island.  GHCi and Template Haskell died
+with "Access violation in generated code when executing data" on the first
+call into libgmp-10.dll.  LLVM's short import libraries take another path,
+so GHC's bundled toolchain never reaches this code.
+
+Upstream: not submitted
+Applies-to: all environments; only GNU import libraries (UCRT64) reach it
+
+diff --git a/rts/linker/PEi386.c b/rts/linker/PEi386.c
+index da31f65..d310f12 100644
+--- a/rts/linker/PEi386.c
++++ b/rts/linker/PEi386.c
+@@ -2530,7 +2530,9 @@ SymbolAddr *lookupSymbol_PEi386(SymbolName *lbl, ObjectCode *dependent, SymType
+         if (pinfo && pinfo->owner && isSymbolImport (pinfo->owner, lbl))
+         {
+             /* See Note [BFD import library].  */
+-            HINSTANCE dllInstance = (HINSTANCE)lookupDependentSymbol(pinfo->value, dependent, type);
++            /* Not `type`: the _head_ symbol is data and would overwrite
++               the import's own type.  */
++            HINSTANCE dllInstance = (HINSTANCE)lookupDependentSymbol(pinfo->value, dependent, NULL);
+             if (!dllInstance && pinfo->value)
+                return pinfo->value;
+ 

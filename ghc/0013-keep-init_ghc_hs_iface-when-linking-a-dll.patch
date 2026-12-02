@@ -1,0 +1,29 @@
+Keep init_ghc_hs_iface when linking a DLL, as for an executable.
+
+The RTS calls init_ghc_hs_iface, which ghc-internal defines; an executable
+link passes -Wl,-u,init_ghc_hs_iface ahead of -lghc-internal so that the
+member is pulled in before the RTS archive asks for it.  linkDynLib did not.
+LLD resolves archives in any order, but GNU ld reads them once, front to
+back, and `ghc -shared` failed with "undefined reference to
+`init_ghc_hs_iface'" (shared001).
+
+Upstream: not submitted
+Applies-to: all environments; only GNU ld (UCRT64) needs it
+
+diff --git a/compiler/GHC/Linker/Dynamic.hs b/compiler/GHC/Linker/Dynamic.hs
+index 4c8c194..91523ac 100644
+--- a/compiler/GHC/Linker/Dynamic.hs
++++ b/compiler/GHC/Linker/Dynamic.hs
+@@ -135,6 +135,12 @@ linkDynLib logger tmpfs dflags0 unit_env o_files dep_packages
+                  ++ map Option (
+                     lib_path_opts
+                  ++ pkg_lib_path_opts
++                 -- See Note [RTS/ghc-internal interface]
++                 -- (-u<sym> must come before -lghc-internal...!)
++                 ++ [ concat [ "-Wl,-u,"
++                             , ['_' | platformLeadingUnderscore platform]
++                             , "init_ghc_hs_iface" ]
++                    | ghcInternalUnitId `elem` map unitId pkgs ]
+                  ++ pkg_link_opts
+                 ))
+         _ | os == OSDarwin -> do

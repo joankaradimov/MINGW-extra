@@ -1,0 +1,31 @@
+Do not copy the bundled toolchain into a distro-toolchain bindist.
+
+binary-dist-dir copies _build/mingw on every Windows host, but configure
+unpacks the bundled toolchain there only without --enable-distro-toolchain.
+With it, the copy failed: "cp: cannot stat '_build/mingw'".
+
+Upstream: not submitted
+Applies-to: all environments
+
+diff --git a/hadrian/src/Rules/BinaryDist.hs b/hadrian/src/Rules/BinaryDist.hs
+index af8fa5c..cfc46dc 100644
+--- a/hadrian/src/Rules/BinaryDist.hs
++++ b/hadrian/src/Rules/BinaryDist.hs
+@@ -15,6 +15,7 @@ import qualified System.Directory.Extra as IO
+ import Data.Either
+ import qualified Data.Set as Set
+ import Oracles.Flavour
++import Hadrian.Oracles.TextFile (lookupSystemConfig)
+ 
+ {-
+ Note [Binary distributions]
+@@ -251,7 +252,8 @@ bindistRules = do
+           copyFile ("libraries" -/- "prologue.txt") (bindistFilesDir -/- "docs-utils" -/- "prologue.txt")
+           copyFile ("libraries" -/- "gen_contents_index") (bindistFilesDir -/- "docs-utils" -/- "gen_contents_index" )
+ 
+-        when windowsHost $ do
++        distroMingw <- lookupSystemConfig "settings-use-distro-mingw"
++        when (windowsHost && distroMingw == "NO") $ do
+           copyDirectory (root -/- "mingw") bindistFilesDir
+           -- we use that opportunity to delete the .stamp file that we use
+           -- as a proxy for the whole mingw toolchain, there's no point in

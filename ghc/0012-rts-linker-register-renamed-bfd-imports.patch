@@ -1,0 +1,76 @@
+Register GNU imports whose name differs from the DLL export.
+
+A GNU (BFD) import object can define its symbol under another name than the
+one its DLL exports: mingw-w64's libucrt.a makes strdup an import of UCRT's
+_strdup.  The RTS linker registered only the export name from .idata$6, so
+GHCi and Template Haskell could not find strdup, stricmp and the like:
+"During interactive linking, GHCi couldn't find the following symbol:
+strdup" (T12497).  Register the object's own code symbol as well, and give
+GetProcAddress the export name.  Short import libraries take another path.
+
+Upstream: not submitted
+Applies-to: all environments; only GNU import libraries (UCRT64) reach it
+
+diff --git a/rts/linker/PEi386.c b/rts/linker/PEi386.c
+index 28fae6d..d859d21 100644
+--- a/rts/linker/PEi386.c
++++ b/rts/linker/PEi386.c
+@@ -1641,6 +1641,19 @@ ocVerifyImage_PEi386 ( ObjectCode* oc )
+    return true;
+ }
+ 
++/* A GNU import library can define an import under another name than the
++   one its DLL exports: mingw-w64 makes strdup an import of UCRT's _strdup.
++   This maps such names to the export names GetProcAddress needs.  */
++static StrHashTable *bfd_import_export_names = NULL;
++
++static const char *
++bfdImportExportName ( const SymbolName *lbl )
++{
++    const char *name = bfd_import_export_names
++        ? lookupStrHashTable (bfd_import_export_names, lbl) : NULL;
++    return name ? name : lbl;
++}
++
+ bool
+ ocGetNames_PEi386 ( ObjectCode* oc )
+ {
+@@ -2027,6 +2040,28 @@ ocGetNames_PEi386 ( ObjectCode* oc )
+           }
+           setImportSymbol (oc, sname);
+ 
++          /* The object's own code symbol, when it is not the export name.  */
++          for (uint32_t j = 0; j < info->numberOfSymbols; j++) {
++              COFF_symbol* code_sym = &oc->info->symbols[j];
++              uint32_t code_sec = getSymSectionNumber (info, code_sym);
++              if (getSymStorageClass (info, code_sym) == IMAGE_SYM_CLASS_EXTERNAL
++                  && code_sec > 0 && (int)code_sec <= oc->n_sections
++                  && (oc->sections[code_sec-1].info->props & IMAGE_SCN_CNT_CODE)) {
++                  SymbolName *alias
++                      = get_sym_name (getSymShortName (info, code_sym), oc);
++                  if (strcmp (alias, sname) != 0) {
++                      alias = strdup (alias);
++                      if (!bfd_import_export_names)
++                          bfd_import_export_names = allocStrHashTable ();
++                      insertStrHashTable (bfd_import_export_names, alias, sname);
++                      if (ghciInsertSymbolTable (oc->fileName, symhash, alias,
++                                                 addr, false, type, 0, oc))
++                          setImportSymbol (oc, alias);
++                  }
++              }
++              j += getSymNumberOfAuxSymbols (info, code_sym);
++          }
++
+           /* Don't process this oc any further. Just exit.  */
+           oc->n_symbols = 0;
+           oc->symbols   = NULL;
+@@ -2546,7 +2581,8 @@ SymbolAddr *lookupSymbol_PEi386(SymbolName *lbl, ObjectCode *dependent, SymType
+             IF_DEBUG(linker,
+                debugBelch("indexing import %s => %s using dll instance %p\n",
+                    lbl, (char*)pinfo->value, dllInstance));
+-            pinfo->value = GetProcAddress((HMODULE)dllInstance, lbl);
++            pinfo->value = GetProcAddress((HMODULE)dllInstance,
++                                          bfdImportExportName (lbl));
+             clearImportSymbol (pinfo->owner, lbl);
+             return pinfo->value;
+         } else {

@@ -1,0 +1,40 @@
+Allow the system GMP with --enable-distro-toolchain on Windows.
+
+configure forces the in-tree GMP on Windows "until we support dynamic
+linking".  With the distro toolchain, GMP comes from the distribution like
+the compiler does.  --with-intree-gmp still forces the bundled copy.
+configure is patched along with configure.ac, so the release tarball needs
+no autoreconf.
+
+Upstream: not submitted
+Applies-to: all environments
+
+diff --git a/configure b/configure
+index 6cbc89d..fa2cb53 100644
+--- a/configure
++++ b/configure
+@@ -6708,7 +6708,7 @@ fi
+ 
+ 
+ 
+-if test "$HostOS" = "mingw32"
++if test "$HostOS" = "mingw32" -a "$EnableDistroToolchain" = "NO"
+ then
+   GMP_FORCE_INTREE="YES"
+ fi
+diff --git a/configure.ac b/configure.ac
+index a0a4cb5..5cf2a6a 100644
+--- a/configure.ac
++++ b/configure.ac
+@@ -343,8 +343,9 @@ FP_ICONV
+ FP_GMP
+ FP_CURSES
+ 
+-dnl On Windows we force in-tree GMP build until we support dynamic linking
+-if test "$HostOS" = "mingw32"
++dnl On Windows we force in-tree GMP build until we support dynamic linking,
++dnl unless the GMP is to come from a distribution with its toolchain
++if test "$HostOS" = "mingw32" -a "$EnableDistroToolchain" = "NO"
+ then
+   GMP_FORCE_INTREE="YES"
+ fi

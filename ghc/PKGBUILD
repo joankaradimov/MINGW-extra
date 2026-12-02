@@ -1,0 +1,248 @@
+# Maintainer: Joan Karadimov <joan.karadimov@gmail.com>
+
+_realname=ghc
+pkgbase=mingw-w64-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
+pkgver=9.14.2
+pkgrel=1
+# Built with the upstream Windows binary of this release; 9.14 needs 9.10 or later.
+_bootver=9.12.4
+pkgdesc="The Glasgow Haskell Compiler (mingw-w64)"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64')
+url='https://www.haskell.org/ghc/'
+# libffi is linked statically into GHC's executables (0005).
+license=('spdx:BSD-3-Clause AND BSD-2-Clause AND MIT')
+msys2_repository_url='https://gitlab.haskell.org/ghc/ghc'
+msys2_references=(
+  'archlinux: ghc'
+)
+depends=("${MINGW_PACKAGE_PREFIX}-cc"
+         "${MINGW_PACKAGE_PREFIX}-gmp"
+         "${MINGW_PACKAGE_PREFIX}-libffi")
+makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
+             "${MINGW_PACKAGE_PREFIX}-python")
+checkdepends=('diffutils'
+              'make'
+              'perl')
+# configure's CFLAGS and LDFLAGS end up in the settings GHC uses for every compile.
+options=('!buildflags')
+source=("https://downloads.haskell.org/ghc/${pkgver}/ghc-${pkgver}-src.tar.xz"
+        "https://downloads.haskell.org/ghc/${pkgver}/ghc-${pkgver}-testsuite.tar.xz"
+        "https://downloads.haskell.org/ghc/${_bootver}/ghc-${_bootver}-x86_64-unknown-mingw32.tar.xz"
+        "ghc-launcher.c"
+        "0001-rts-linker-keep-the-type-of-bfd-import-symbols.patch"
+        "0002-rts-linker-let-definitions-replace-bfd-import-symbols.patch"
+        "0003-ghc-internal-name-struct-_utimbuf-for-_utime-on-windows.patch"
+        "0004-rts-set-the-fpu-state-without-fesetenv.patch"
+        "0005-rts-link-the-system-libffi-statically-on-windows.patch"
+        "0006-configure-allow-the-system-gmp-with-the-distro-toolchain.patch"
+        "0007-configure-strip-cr-in-the-js-preprocessor-check.patch"
+        "0008-hadrian-skip-the-bundled-toolchain-in-a-distro-bindist.patch"
+        "0009-hadrian-bootstrap-with-win32-instead-of-unix.patch"
+        "0010-rts-linker-resolve-pc64-relocations-from-the-field-end.patch"
+        "0011-write-the-manifest-path-with-forward-slashes.patch"
+        "0012-rts-linker-register-renamed-bfd-imports.patch"
+        "0013-keep-init_ghc_hs_iface-when-linking-a-dll.patch"
+        "0014-testsuite-ignore-archive-member-numbers-in-t11223.patch")
+noextract=()
+
+# Hadrian's dependencies, from hadrian/bootstrap/plan-bootstrap-9_12_4.json:
+# <package>-<version>:<Hackage revision of its .cabal file>
+_hadrian_deps=(
+  base16-bytestring-1.0.2.0:1
+  clock-0.8.4:0
+  cryptohash-sha256-0.11.102.1:6
+  extra-1.8:0
+  filepattern-0.1.3:0
+  hashable-1.5.0.0:1
+  heaps-0.4.1:0
+  js-dgtable-0.5.2:0
+  js-flot-0.8.3:0
+  js-jquery-3.3.1:0
+  primitive-0.9.0.0:2
+  splitmix-0.1.1:0
+  random-1.3.0:0
+  unordered-containers-0.2.20:4
+  utf8-string-1.0.2:0
+  shake-0.19.8:0
+)
+for _dep in "${_hadrian_deps[@]}"; do
+  source+=("https://hackage.haskell.org/package/${_dep%:*}/${_dep%:*}.tar.gz"
+           "${_dep%:*}-r${_dep##*:}.cabal::https://hackage.haskell.org/package/${_dep%:*}/revision/${_dep##*:}.cabal")
+  noextract+=("${_dep%:*}.tar.gz")
+done
+
+sha256sums=('1cefc8d44479043590e2a1d6d7693f71ba6a77fa99df0e0530717a0fe370c7b4'
+            '0a561c1f0113d0dd2f61e3633e2d1b5bfb47ad06e499bedf63810827dc1cfdda'
+            'd09e35ec9ed15685ede053a8589cb3d995dcbab3679edb439891591e9e91d672'
+            '5b6c32ca47aa722ba3fef194cbf789d99374c4a8138287411cc64c50f021328f'
+            '0dd4d6f6580df9a59339ea34846b8a81db4ab81dbe25ce3c7078af0a3484d3cd'
+            '6e9cac3dcc6f16ffe9a836e2e4067bbe04521b0de22a9f10a58b47aa93c25bef'
+            'ce11c538ef1e402ca31c21318d298423efb12c8c9bf5ca6056351d88e8853be7'
+            '39be9feff63263db15e136322a7291acaa618cc4d97ee5d5c4ca66a4c1f1c093'
+            'ac367166316e7b5d3ab07d045a85b8ab2ff5ff7539caa867a3ed13ea618b7119'
+            '05d386b6e75319d3cb9c1ce714dd762ed25d6def78628fa75e6d3a3f98a8798b'
+            'f5ab6b215a9e34d6a33781b285707ba7b2b00d8e6ea7665e41a8510809fedc0d'
+            '07045825abd377a423c775cabb4a1250ea845a1c16da7bce47005f9c3065a294'
+            'd3d5e28d9f78f3883576cdf11f6af7343d21b0f33a75137e174dae297462a707'
+            '467953751229cf60a5dc6a7f074c7dbe24feee00a5121cd8c856b21b92d37783'
+            '32b356c37412a31244dcd185c9282aabbac4ad893315765051cd359bf7726d25'
+            '7ade9fc2103867f20e525aed4cc6cafbee7ce85c9a56198e22faa2235fc7ea85'
+            'eb29cca6c137f8809468048c469ebe00630b007f6393d7e51e182d7ae8732005'
+            '00a9d19185c8689623554a9437954ac5a687100050627513482122cbd1a95263'
+            '1d5a91143ef0e22157536093ec8e59d226a68220ec89378d5dcaeea86472c784'
+            'a694e88f9ec9fc79f0b03f233d3fea592b68f70a34aac2ddb5bcaecb6562e2fd'
+            '6ae9898afe788a5e334cd5fad5d18a3c2e8e59fa09aaf7b957dbb38a4767df2e'
+            'b938655b00cf204ce69abfff946021bed111d2609a9f7a9c22e28a1a202e9115'
+            '73a7dc7163871a80837495039a099967b11f5c4fe70a118277842f7a713c6bf6'
+            '0e9de2ccce261e7a5b027e842f6f47f50eb0e6059a0de98a5479f75aa8164107'
+            '2fa4ce5eae50560bba80f1883913cf2ed52b3d87fd290dae27d838c94f5389a1'
+            '57d9200fbea2e88e05e0be35925511764827b1c86d3214106b0b610f331fc40c'
+            'cc445d439ea2f65cac7604d3578aa2c3a62e5a91dc989f4ce5b3390db9e59636'
+            '372c1733d83b90045eb29da9f010fed79bfef8771ce65eb126a1d83ecc54a9a2'
+            'e58b3a8e18da5f6cd7e937e5fd683e500bb1f8276b3768269759119ca0cddb6a'
+            '2f23146cbe0325029927b221647695a4c7d6e97548ff731110979e34361f58ef'
+            '8763a4663a2d0b3c912400a547d66ae11b46a954403b6747272148e950aa0382'
+            '74ce60a23b8ef247b8bca71eeb38289e82b3b5e83b2383600b2c838a68218068'
+            'e28dd65bee8083b17210134e22e01c6349dc33c3b7bd17705973cd014e9f20ac'
+            'f75cb4fa53c88c65794becdd48eb0d3b2b8abd89a3d5c19e87af91f5225c15e4'
+            '1ba2f2a6b8d85da76c41f526c98903cbb107f8642e506c072c1e7e3c20fe5e7a'
+            '4c1c447a9a2fba0adba6d30678302a30c32b9dfde9e7aa9e9156483e1545096d'
+            'e0e0681f0da1130ede4e03a051630ea439c458cb97216cdb01771ebdbe44069b'
+            '59ab6c79159549ef94b584abce8e6d3b336014c2cce1337b59a8f637e2856df5'
+            '696d4bd291c94d736142d6182117dca4258d3ef28bfefdb649ac8b5ecd0999c7'
+            'de20bf4eff1f972088854c8efda6eaca2d3147aff62232c3707f059152638759'
+            'd678c41a603a62032cf7e5f8336bb8222c93990e4b59c8b291b7ca26c7eb12c7'
+            '8f92088f1c51c8d4569279a07565f8aa6b534a6735615b2295d2961dec8f1783'
+            '6b5067e65625d777e31f151f5fcec351091d9de832183ca2a2a864e1cfd4f1b1'
+            'e5b7016e43a8f4822ebcf8cacaaa737beb62d370b988b5c69e95105d9f0fd582'
+            'd9cfb287cf00592d39dc9c3cac8b99627ea08f2c01798e70130fc39f7c90f11d'
+            '233cbcdda6c2698932bb391ce0935fb44f80c115621ee815a21ed33ac8ede422'
+            'ee48deada7600370728c4156cb002441de770d0121ae33a68139a9ed9c19b09a'
+            '79416292186feeaf1f60e49ac5a1ffae9bf1b120e040a74bf0e81ca7f1d31d3f'
+            '6384e33a26a2590bf33719e88881076b899ac4b5340c1c9271e4caa37e9d6535'
+            '03c8f06de478e07ad6fde95984c9206920106d0d8432ecb7ab825ef108d45382')
+
+apply_patch_with_msg() {
+  for _patch in "$@"; do
+    msg2 "Applying ${_patch}"
+    patch -Np1 -i "${srcdir}/${_patch}"
+  done
+}
+
+_hadrian() {
+  local _flavour=release
+  # GHC writes split sections on Windows as COMDATs in a syntax that only
+  # LLVM's assembler reads; GNU as stops at ",one_only,".
+  [[ ${MSYSTEM} == CLANG* ]] || _flavour+=+no_split_sections
+  hadrian/bootstrap/_build/bin/hadrian.exe -j"$(nproc)" \
+    --flavour="${_flavour}" --docs=none "$@"
+}
+
+prepare() {
+  cd "${_realname}-${pkgver}"
+
+  apply_patch_with_msg \
+    0001-rts-linker-keep-the-type-of-bfd-import-symbols.patch \
+    0002-rts-linker-let-definitions-replace-bfd-import-symbols.patch \
+    0003-ghc-internal-name-struct-_utimbuf-for-_utime-on-windows.patch \
+    0004-rts-set-the-fpu-state-without-fesetenv.patch \
+    0005-rts-link-the-system-libffi-statically-on-windows.patch \
+    0006-configure-allow-the-system-gmp-with-the-distro-toolchain.patch \
+    0007-configure-strip-cr-in-the-js-preprocessor-check.patch \
+    0008-hadrian-skip-the-bundled-toolchain-in-a-distro-bindist.patch \
+    0009-hadrian-bootstrap-with-win32-instead-of-unix.patch \
+    0010-rts-linker-resolve-pc64-relocations-from-the-field-end.patch \
+    0011-write-the-manifest-path-with-forward-slashes.patch \
+    0012-rts-linker-register-renamed-bfd-imports.patch \
+    0013-keep-init_ghc_hs_iface-when-linking-a-dll.patch \
+    0014-testsuite-ignore-archive-member-numbers-in-t11223.patch
+
+  # bootstrap.py downloads only what is missing here, and checks every file.
+  local _tarballs=hadrian/bootstrap/_build/tarballs _dep
+  mkdir -p "${_tarballs}"
+  for _dep in "${_hadrian_deps[@]}"; do
+    cp "${srcdir}/${_dep%:*}.tar.gz" "${_tarballs}/"
+    cp "${srcdir}/${_dep%:*}-r${_dep##*:}.cabal" "${_tarballs}/${_dep%-*}.cabal"
+  done
+}
+
+build() {
+  cd "${_realname}-${pkgver}"
+  local _boot
+  _boot="$(cygpath -m "${srcdir}/ghc-${_bootver}-x86_64-unknown-mingw32/bin/ghc.exe")"
+
+  (cd hadrian/bootstrap &&
+    python bootstrap.py -w "${_boot}" -d plan-bootstrap-9_12_4.json --no-archive)
+
+  local -a _toolchain
+  case "${MSYSTEM}" in
+    CLANG*)
+      _toolchain=(CC=clang CXX=clang++)
+      ;;
+    *)
+      # Without LD, configure turns object merging off, and GHC then writes
+      # each module's objects as an archive that GNU ar cannot flatten.
+      # A DLL GHC links would import libgcc_s_seh-1.dll, which GHCi cannot
+      # load: it searches the DLL's directory and the system, not PATH.
+      _toolchain=(CC=gcc CXX=g++ LD=ld CONF_GCC_LINKER_OPTS_STAGE2=-static-libgcc)
+      ;;
+  esac
+  # configure looks in /mingw64/bin first for the testsuite's Python.
+  ./configure \
+    GHC="${_boot}" \
+    PYTHON="${MINGW_PREFIX}/bin/python3" \
+    "${_toolchain[@]}" \
+    --enable-distro-toolchain \
+    --with-system-libffi
+
+  _hadrian binary-dist-dir
+
+  "${CC:-cc}" -O2 -municode -Wall -Wextra -DGHC_DIR="L\"ghc-${pkgver}\"" \
+    "${srcdir}/ghc-launcher.c" -o "${srcdir}/ghc-launcher.exe"
+}
+
+check() {
+  cd "${_realname}-${pkgver}"
+  # This prefix can hold native perl, diff and cmp; the testsuite's scripts
+  # expect MSYS's, which take the MSYS paths and spaces they are handed.
+  local _bin="${srcdir}/msys-bin" _tool
+  mkdir -p "${_bin}"
+  for _tool in diff cmp perl; do
+    printf '#!/bin/sh\nexec /usr/bin/%s "$@"\n' "${_tool}" > "${_bin}/${_tool}"
+  done
+
+  local -a _broken=()
+  # Its C half is compiled by GCC, which cannot keep the 32-byte stack
+  # alignment AVX arguments need on 64-bit Windows (GCC PR 54412).
+  [[ ${MSYSTEM} == CLANG* ]] || _broken+=(--broken-test=StackAlignment32)
+
+  # makepkg's MAKEFLAGS (-j, -Otarget) would reach the tests' own Makefiles,
+  # whose output order they change.  The driver reads GHC's UTF-8 output in
+  # the ANSI code page unless PYTHONUTF8 is set.
+  MAKEFLAGS= PATH="${_bin}:${PATH}" PYTHONUTF8=1 _hadrian test "${_broken[@]}"
+}
+
+package() {
+  cd "${_realname}-${pkgver}"
+  local _bindist="_build/bindist/ghc-${pkgver}-x86_64-unknown-mingw32"
+  local _root="${pkgdir}${MINGW_PREFIX}/lib/ghc-${pkgver}"
+
+  # A Windows binary distribution is installed by copying it: GHC finds its
+  # libraries at <exe>/../lib.  The launchers make the tools callable from
+  # bin/ without moving the executables away from that directory.
+  mkdir -p "${_root}" "${pkgdir}${MINGW_PREFIX}/bin"
+  cp -r "${_bindist}/bin" "${_bindist}/lib" "${_root}/"
+
+  local _exe _name
+  for _exe in "${_root}"/bin/*.exe; do
+    _name="${_exe##*/}"
+    case "${_name}" in
+      ghc-iserv*|ghc-toolchain-bin*|unlit*) continue ;;
+    esac
+    install -m755 "${srcdir}/ghc-launcher.exe" "${pkgdir}${MINGW_PREFIX}/bin/${_name}"
+  done
+
+  install -Dm644 LICENSE "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/LICENSE"
+}

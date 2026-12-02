@@ -1,0 +1,29 @@
+Resolve GNU's 64-bit PC-relative relocation from the end of the field.
+
+GNU as writes `.quad sym - .` in an info table (the constructor description,
+SRT and other relative offsets) as BFD's 64-bit PC-relative relocation, type
+14 in pe-x86-64 objects.  Like REL32, it is relative to the end of the field,
+so the in-place addend is 8 larger than the distance; GNU ld subtracts the
+field size, and the RTS linker did not.  Every such offset in an object
+loaded by GHCi or Template Haskell pointed 8 bytes too far: :print showed
+<Just> <IS> for Just 0, since the constructor descriptor read "rnal:..."
+instead of "ghc-internal:...", and loading a plugin ended with "scavenge_stack:
+weird activation record found on stack".  LLVM emits REL32 for these fields,
+so GHC's bundled toolchain never produces type 14.
+
+Upstream: not submitted
+Applies-to: all environments; only GNU as (UCRT64) emits the relocation
+
+diff --git a/rts/linker/PEi386.c b/rts/linker/PEi386.c
+index 1c4294b..28fae6d 100644
+--- a/rts/linker/PEi386.c
++++ b/rts/linker/PEi386.c
+@@ -2325,7 +2325,7 @@ ocResolve_PEi386 ( ObjectCode* oc )
+                    uint64_t A;
+                    checkProddableBlock(&oc->proddables, pP, 8);
+                    A = *(uint64_t*)pP;
+-                   *(uint64_t *)pP = S + A - (intptr_t)pP;
++                   *(uint64_t *)pP = S + A - (intptr_t)pP - 8;
+                    break;
+                }
+             case 4: /* R_X86_64_PC32 (ELF constant 2) - IMAGE_REL_AMD64_REL32 (PE constant 4) */

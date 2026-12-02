@@ -1,0 +1,23 @@
+Ignore the archive member number in T11223's duplicate-symbol message.
+
+The RTS linker names the member that first defined a symbol as
+libbar_link_lib_3.a(#3:bar_link_lib_3.o).  The number is the member's
+position, which depends on the archiver: llvm-ar's archive has it third,
+GNU ar's second.  Normalise it away in both the expected and actual output.
+
+Upstream: not submitted
+Applies-to: all environments; only GNU ar (UCRT64) changes the number
+
+diff --git a/testsuite/tests/rts/linker/T11223/all.T b/testsuite/tests/rts/linker/T11223/all.T
+index 02f649d..ca06dcf 100644
+--- a/testsuite/tests/rts/linker/T11223/all.T
++++ b/testsuite/tests/rts/linker/T11223/all.T
+@@ -5,6 +5,8 @@ import re
+ # Python normalization functions
+ #--------------------------------------
+ def normalise_duplicate_errmsg( msg ):
++     # The member number depends on the archiver: llvm-ar and GNU ar differ.
++     msg = re.sub(r"\(#\d+:", "(#", msg)
+      return re.sub(r"((?:[a-z, A-Z]+):|)[\/\\\\]+(?:.+[\/\\\\]+?)?(.+?)[\/\\\\]+", "    ",
+                re.sub(r"version\s(\d+\.\d+\.\d+)\sfor\s[a-z,A-Z,0-9,_,-]+(?=\))", r"", msg))
+ 
