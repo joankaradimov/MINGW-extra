@@ -1,0 +1,816 @@
+# Maintainer: Joan Karadimov <joan.karadimov@gmail.com>
+
+_realname=git-annex
+pkgbase=mingw-w64-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
+pkgver=10.20261113
+pkgrel=1
+pkgdesc="Manage files with git, without checking their contents into git (mingw-w64)"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64')
+url='https://git-annex.branchable.com/'
+# The Hackage packages are compiled in.
+license=('spdx:AGPL-3.0-or-later AND GPL-3.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause AND BSD-2-Clause AND MIT AND ISC AND Apache-2.0')
+msys2_repository_url='https://git.joeyh.name/index.cgi/git-annex.git/'
+msys2_references=(
+  'archlinux: git-annex'
+)
+depends=("${MINGW_PACKAGE_PREFIX}-file"
+         "${MINGW_PACKAGE_PREFIX}-git"
+         "${MINGW_PACKAGE_PREFIX}-gmp"
+         "${MINGW_PACKAGE_PREFIX}-libblake3"
+         "${MINGW_PACKAGE_PREFIX}-libbotan"
+         "${MINGW_PACKAGE_PREFIX}-sqlite3"
+         "${MINGW_PACKAGE_PREFIX}-xxhash"
+         "${MINGW_PACKAGE_PREFIX}-zlib")
+# cabal.project.freeze pins the packaged ghc's own packages: regenerate it
+# when ghc changes.  The Haskell packages that link libsystre and libyaml
+# are built, but git-annex references nothing in them.
+makedepends=("${MINGW_PACKAGE_PREFIX}-cabal-install"
+             "${MINGW_PACKAGE_PREFIX}-ghc"
+             "${MINGW_PACKAGE_PREFIX}-libsystre"
+             "${MINGW_PACKAGE_PREFIX}-libyaml"
+             "${MINGW_PACKAGE_PREFIX}-pkgconf"
+             "${MINGW_PACKAGE_PREFIX}-python"
+             "git"
+             "perl")
+optdepends=("${MINGW_PACKAGE_PREFIX}-gnupg: encrypted special remotes")
+source=("${_realname}::git+https://git.joeyh.name/git/git-annex.git#tag=${pkgver}"
+        "cabal.project.freeze"
+        "0001-regex-posix-link-msys2-regex.patch"
+        "0002-blake3-link-the-system-libblake3.patch"
+        "0003-yesod-static-convert-digests-with-ram.patch"
+        "hackage-licenses.py")
+
+# The Hackage packages of cabal.project.freeze, which is cabal's plan for
+# git-annex with this ghc and the system C libraries chosen in prepare():
+# <package>-<version>:<Hackage revision of its .cabal file>
+_hackage_deps=(
+  adjunctions-4.4.4:0
+  aeson-2.2.5.1:0
+  alex-3.5.4.2:0
+  ansi-terminal-1.1.5:0
+  ansi-terminal-types-1.1.3:0
+  appar-0.1.8:0
+  assoc-1.1.1:2
+  async-2.2.6:0
+  attoparsec-0.14.4:6
+  attoparsec-aeson-2.2.2.0:1
+  auto-update-0.2.8:0
+  aws-0.25.3:0
+  base-compat-0.14.1:0
+  base-compat-batteries-0.14.1:0
+  base-orphans-0.9.4:0
+  base16-2.0:0
+  base16-bytestring-1.0.2.0:1
+  base64-2.1:0
+  base64-bytestring-1.2.1.0:1
+  basement-0.0.16:0
+  bencode-0.6.1.1:0
+  bifunctors-5.6.3:1
+  binary-orphans-1.0.6:0
+  bitvec-1.1.6.0:0
+  blake3-0.3.1:0
+  blaze-builder-0.4.4.1:0
+  blaze-html-0.9.2.0:1
+  blaze-markup-0.8.3.0:2
+  bloomfilter-2.0.1.3:0
+  boring-0.2.2.1:1
+  botan-bindings-0.3.0.0:0
+  botan-low-0.2.0.1:0
+  bsb-http-chunked-0.0.0.4:4
+  byteable-0.1.1:0
+  byteorder-1.0.4:0
+  Cabal-3.16.1.0:1
+  Cabal-3.18.2.0:0
+  cabal-doctest-1.0.13:0
+  Cabal-syntax-3.16.1.0:2
+  Cabal-syntax-3.18.2.0:0
+  call-stack-0.4.0:0
+  case-insensitive-1.2.2.0:0
+  cassava-0.5.4.1:0
+  cborg-0.2.10.0:3
+  cereal-0.5.8.3:0
+  character-ps-0.1:0
+  clientsession-0.9.3.0:0
+  clock-0.8.4:0
+  code-page-0.2.1:0
+  colour-2.3.7:0
+  comonad-5.0.10:0
+  concurrent-output-1.10.21:0
+  conduit-1.3.6.1:0
+  conduit-extra-1.3.8:1
+  constraints-0.14.4:0
+  contravariant-1.5.6:0
+  cookie-0.5.1:0
+  criterion-1.6.5.0:1
+  criterion-measurement-0.2.5.0:0
+  crypto-api-0.13.3:1
+  crypto-token-0.2.2:0
+  cryptohash-md5-0.11.101.0:6
+  cryptohash-sha1-0.11.101.0:6
+  crypton-2.3.0:0
+  crypton-asn1-encoding-0.11.0:0
+  crypton-asn1-parse-0.10.0:0
+  crypton-asn1-types-0.4.1:0
+  crypton-conduit-0.3.1:0
+  crypton-connection-0.4.6:4
+  crypton-pem-0.3.0:0
+  crypton-socks-0.6.2:0
+  crypton-x509-1.11.0:1
+  crypton-x509-store-1.10.2:1
+  crypton-x509-system-1.10.2:0
+  crypton-x509-validation-1.11.0:1
+  css-text-0.1.3.0:0
+  data-default-0.8.0.2:0
+  data-default-class-0.2.0.0:0
+  data-fix-0.3.4:2
+  DAV-1.3.4:0
+  dec-0.0.6:2
+  dense-linear-algebra-0.1.0.0:0
+  directory-1.3.11.0:0
+  disk-free-space-0.1.0.1:3
+  distributive-0.6.3:0
+  dlist-1.0:2
+  easy-file-0.2.6:0
+  ech-config-0.0.2:0
+  edit-distance-0.2.2.1:1
+  email-validate-2.3.2.21:0
+  encoding-0.10.4:0
+  entropy-0.4.1.11:1
+  extra-1.8.1:0
+  fast-logger-3.2.9:0
+  feed-1.3.2.1:5
+  file-embed-0.0.16.0:0
+  file-io-0.2.0:0
+  filepath-bytestring-1.5.2.0.5:0
+  free-5.2:8
+  generics-sop-0.5.1.4:3
+  git-lfs-1.2.5:0
+  Glob-0.10.2:3
+  half-0.3.3:3
+  happy-2.2:0
+  happy-lib-2.2:0
+  hashable-1.5.1.0:0
+  haskeline-0.8.5.0:0
+  hjsmin-0.2.1:0
+  hpke-0.4.0:1
+  hsc2hs-0.68.10:5
+  http-api-data-0.7:1
+  http-client-0.7.19:0
+  http-client-restricted-0.1.1:0
+  http-client-tls-0.4.0:0
+  http-conduit-2.3.9.1:1
+  http-date-0.0.13:0
+  http-media-0.8.1.1:3
+  http-semantics-0.4.2:0
+  http-types-0.12.6:0
+  http2-5.4.14:0
+  HUnit-1.6.2.0:0
+  IfElse-0.85:0
+  indexed-traversable-0.1.5:0
+  indexed-traversable-instances-0.1.2.1:0
+  integer-conversion-0.1.1:2
+  integer-logarithms-1.0.5:0
+  invariant-0.6.5:0
+  iproute-1.8.0:0
+  js-chart-2.9.4.1:0
+  kan-extensions-5.2.8:0
+  language-javascript-0.7.1.0:0
+  lens-5.3.6:0
+  libmagic-1.3.3:0
+  libyaml-0.1.4:0
+  lift-type-0.1.2.0:0
+  lifted-base-0.2.3.12:0
+  math-functions-0.3.4.4:0
+  megaparsec-9.8.3:0
+  memory-0.18.0:1
+  microlens-0.5.0.0:0
+  microlens-th-0.4.3.18:1
+  microstache-1.0.3.1:1
+  mime-types-0.1.2.2:0
+  mmorph-1.2.2:2
+  monad-control-1.0.3.1:0
+  monad-logger-0.3.42:0
+  monad-loops-0.4.3:0
+  mono-traversable-1.0.21.0:0
+  mountpoints-1.0.2:0
+  mwc-random-0.15.3.0:0
+  network-3.2.16.0:0
+  network-bsd-2.8.1.0:6
+  network-byte-order-0.1.10:0
+  network-control-0.1.7:0
+  network-info-0.2.1:0
+  network-uri-2.6.4.2:1
+  nsis-0.3.4:0
+  old-locale-1.0.0.7:2
+  old-time-1.1.1.0:0
+  OneTuple-0.4.3:0
+  Only-0.1:2
+  optparse-applicative-0.19.0.0:1
+  parallel-3.3.0.0:1
+  parser-combinators-1.3.1:0
+  path-pieces-0.2.1:1
+  persistent-2.18.1.0:0
+  persistent-sqlite-2.13.3.1:0
+  persistent-template-2.12.0.0:0
+  prettyprinter-1.7.2:0
+  prettyprinter-ansi-terminal-1.1.4:0
+  primitive-0.9.1.0:1
+  process-1.6.30.0:0
+  profunctors-5.6.3:0
+  psqueues-0.2.8.3:2
+  QuickCheck-2.18.0.0:0
+  ram-0.22.1:0
+  random-1.3.1:1
+  recv-0.1.3:0
+  reflection-2.1.9:1
+  regex-base-0.94.0.3:0
+  regex-compat-0.95.2.2:0
+  regex-posix-0.96.0.2:0
+  regex-tdfa-1.3.2.7:0
+  replace-megaparsec-1.5.0.1:0
+  resource-pool-0.5.1.0:0
+  resourcet-1.3.0:0
+  safe-0.3.21:1
+  safe-exceptions-0.1.7.4:1
+  SafeSemaphore-0.10.1:1
+  sandi-0.5:1
+  scientific-0.3.10.0:0
+  semialign-1.4:0
+  semigroupoids-6.0.2:1
+  serialise-0.2.6.1:5
+  servant-0.20.3.0:7
+  servant-client-0.20.3.0:4
+  servant-client-core-0.20.3.0:5
+  servant-server-0.20.3.0:5
+  setenv-0.1.1.3:1
+  shakespeare-2.2.0:0
+  silently-1.2.5.4:0
+  simple-sendfile-0.2.34:0
+  singleton-bool-0.1.8:2
+  skein-1.0.9.4:0
+  socks-0.6.1:0
+  some-1.1:0
+  sop-core-0.5.0.2:6
+  split-0.2.5.1:0
+  splitmix-0.1.3.2:0
+  StateVar-1.2.2:0
+  statistics-0.16.5.0:1
+  stm-chans-3.0.0.11:0
+  streaming-commons-0.2.3.1:0
+  strict-0.5.1:1
+  syb-0.7.4:0
+  tagged-0.8.11:0
+  tagsoup-0.14.8:0
+  tasty-1.5.5:0
+  tasty-hunit-0.10.2:0
+  tasty-quickcheck-0.11.1:7
+  tasty-rerun-1.1.20:4
+  tasty-tap-0.1.0:0
+  terminal-size-0.3.4:1
+  text-iso8601-0.1.1.2:0
+  text-short-0.1.6.1:0
+  th-abstraction-0.7.2.0:0
+  th-compat-0.1.7:0
+  th-lift-0.8.7:0
+  th-lift-instances-0.1.20:0
+  these-1.2.1:3
+  time-compat-1.9.9:1
+  time-hourglass-0.3.0:0
+  time-locale-compat-0.1.1.5:0
+  time-manager-0.5.2:0
+  tls-2.6.5:0
+  tls-session-manager-0.1.4:0
+  torrent-10000.1.3:0
+  transformers-base-0.4.6.1:0
+  transformers-compat-0.7.2:0
+  typed-process-0.2.13.0:0
+  unbounded-delays-0.1.1.1:0
+  uniplate-1.6.13:1
+  unix-compat-0.7.4.1:0
+  unix-time-0.6.0:0
+  unliftio-0.2.25.1:0
+  unliftio-core-0.2.1.0:4
+  unordered-containers-0.2.21.1:0
+  utf8-string-1.0.2:0
+  uuid-1.3.16.1:0
+  uuid-types-1.0.6.1:0
+  vault-0.3.2.0:0
+  vector-0.13.2.0:5
+  vector-algorithms-0.9.1.1:0
+  vector-binary-instances-0.2.5.2:5
+  vector-stream-0.1.0.1:4
+  vector-th-unbox-0.2.2:9
+  wai-3.2.5:0
+  wai-app-static-3.2.1:0
+  wai-extra-3.1.18:0
+  wai-logger-2.5.1:0
+  warp-3.4.22:0
+  warp-tls-3.4.19:0
+  Win32-notify-0.3.0.3:0
+  witherable-0.5:2
+  word8-0.1.4:0
+  xml-conduit-1.10.1.0:0
+  xml-hamlet-0.5.0.3:0
+  xml-types-0.3.8:0
+  xss-sanitize-0.3.7.2:1
+  xxhash-ffi-0.3.1:0
+  yaml-0.11.11.2:2
+  yesod-1.6.2.3:0
+  yesod-core-1.7.0.0:0
+  yesod-form-1.7.11:0
+  yesod-persistent-1.6.0.9:0
+  yesod-static-1.6.1.3:0
+  zlib-0.7.1.1:1
+)
+for _dep in "${_hackage_deps[@]}"; do
+  source+=("https://hackage.haskell.org/package/${_dep%:*}/${_dep%:*}.tar.gz")
+  noextract+=("${_dep%:*}.tar.gz")
+  if [[ ${_dep##*:} != 0 ]]; then
+    source+=("${_dep%:*}-r${_dep##*:}.cabal::https://hackage.haskell.org/package/${_dep%:*}/revision/${_dep##*:}.cabal")
+  fi
+done
+
+sha256sums=('dc262e624e6395673e7cfe2bbbad1f377637963342ba38af4f7b5f0dfedaf337'
+            '998dfad1c55806829f8f3b4840a29388213abab1a005f2362b8849be9b531884'
+            'da89422c2d06589d84b7302c823d8b1301b6ba6947bcc7d082aa869234e975b6'
+            'baa36da099618bf79f9173c47f6efc20a6420c534ef110067e202cca1ec35481'
+            'cadc2e8bd45259d83a5406167609032c06672a0d42dec0b9bf25b804d4aa2a60'
+            '285969d869fe67bfa08003f00500aa70cf810253eb56488c203cee62286e08d4'
+            '21408d9bd3c74331b557ce86281e592f56466e19d2a7e3f37e4065203a663145'
+            'ea82d650c0bbd8877dbf13a03b9baae3be7ed4a65f4e8cfe5b4eacb4f5beae75'
+            'df481dc960e2c59a30395f7335031fd4ef8773b8a42894a4f2320e00ff474418'
+            '9cf083cef2e2ba88a425f132c8a82bfa931eb4b0c38232b2017f8fcea2e23073'
+            '9fc9ce2157f1889bd99a4d22c9f1c64589590be0f797c3efe71c8fa17a11a689'
+            'c4ceeddc26525b58d82c41b6d3e32141371a200a6794aae185b6266ccc81631f'
+            '231149b7fef09f5dd95af51228615e3b296dbd0faadeca053e0644a4b13b0ff6'
+            '766b1040eda5255bfcf10e1a9859c06d0ed6ad0e2ac87ed915bb035574d10ae4'
+            '148571bc188003101241da6c49131d07324e63a88ed283a84def2e9694599619'
+            '3f337fe58624565de12426f607c23e60c7b09c86b4e3adfc827ca188c9979e6c'
+            '35129d0ab1741f000f1a7d2fc839544919ee6fbb8f2d6e7f0a629c41f91035f3'
+            'fe9b2c23a16fe1ff8f41c329940cccc80aca7ac6a9ea314f7a77cf142d8f9edd'
+            '08948f45b892c5758d2c42e22fe2fbd41a4f6dc395fb0a43c2bf458a1f295736'
+            'cfe1f949514987d2ae3dfcd0c445d8c3bb55e951b3f90da443d0cf2bc337fe7d'
+            '98adefa856cb8de5e1a25e569262c9dcc70cab0d149a130a276b2acb6382d9c8'
+            '74e655541e645e8fc7aade1e6a1b6973561be0bca9369bc1623aa345019a35e9'
+            '3d2bf42f04cd02c8f7ed346454e29e188e1c7865d075c4277ea25197e53828e1'
+            '08cc283a31350f7bd28b2a5d31af693ee337f2593d3e7222999b72dd4954c72b'
+            '862cd4a904063e22801abb2bd0aa5aa70306feaa1bbe0d59e225929993c2aa93'
+            '1d5a91143ef0e22157536093ec8e59d226a68220ec89378d5dcaeea86472c784'
+            'a694e88f9ec9fc79f0b03f233d3fea592b68f70a34aac2ddb5bcaecb6562e2fd'
+            '9cf10b04af874d25a15535ca9ae0cb380241ddd3bf42e035f355c50a016bfe9c'
+            'fbf8ed30edde271eb605352021431d8f1b055f95a56af31fe2eacf6bdfdc49c9'
+            '45305ccf8914c66d385b518721472c7b8c858f1986945377f74f85c1e0d49803'
+            '7fb77e249aef76ba5aed3059d556800ce02b614597c488ba01f0a16449146300'
+            '58e107c6c657f06c57e0a9349fe431ab8de48f2eaec84de196a5feb18607db7e'
+            'ad7a357f022f4c780c505040d73f1c06a4fd697b4a0bab6123bbd73b55d8115c'
+            '58f1d66db71ed9dd70648eaca1a0986b29354b3a69b5bfd729ce1a896766466e'
+            '8e30d63782c579817042c30c54580fc0ec7eb4161bc7963b5f929ba46d2e9060'
+            '1a42d33ce341973f4e4f3f0e10d00760056a0aca0e2a57180994bf2ac26c4e2b'
+            '149666dcab6b3436f28c9063c7d7060eeb713ca0c1d95129c0f4fb241b6f24ba'
+            '971d360428ac97af9a4e55e4f2c23649f6cedc0ce5d6e94d520e663f33ea5113'
+            '65542ef39f7644a3d76afcadeb976d3e334c6947516b7313fcb59165cea1608f'
+            '85c42f84f4ead2c48844fbe0865069add3bb3bb3322d38607e93d5515a4c9c58'
+            '8606ac8b4a1f7f8f1bbc0770b2752e9b6f88ccc9fbdcbb33aa20577d0e5930e8'
+            '027f218b81d28a7c0a33b93d456c4e5aa92d145e9dcee14834fbad73a39ad7e4'
+            '3949ba0a8771ef2df5a99c4e582bc89476c1f912ef25dbaade8e7fbed27c9c0e'
+            'a96edc1d8a782ca888068a9bc971452dc7fbed03b90e5e0d71bd733c5684e62d'
+            '8c7b59add33dd55096c462a2bdbf74f87493a5d683579189282490fb78c5e808'
+            'b6c6ab21cdcb71428f812599fb17063d618ed9ff4e17a4961c1ea7997fef258c'
+            'c82f8624334ee7c4c8735f7b3209ffbeaa6de1f63762084b8497e61a4423b319'
+            '148309e23eb8b261c1de374712372d62d8c8dc8ee504c392809c7ec33c0a0e7c'
+            '1cce7371c31b1d3cfa3eb155e2aecffc0ec212d1d8a7e7c8a3b00ef76818a43b'
+            '243b34a1b5b64b39e39fe58f75c18f6cad5b668b10cabcd86816cbde27783fe2'
+            'bd20bbb586947f99c38a4c93d9d0266f49f6fc581767b51ba568f6d5d52d2919'
+            'c6b8a37d21dc67c1c68d36a6258ea529391d4bb8bcc1caebaa9b483d93ef2556'
+            '39873317ab895194547c3fd72c91cdb97c800a49b2656920854747ee466627ca'
+            '0da948608f6bd6b37a1cd35990068ac390e3b192841677413757244cc3ff79ff'
+            'cd09ef1cadb8a450c2b88b18c6d1e41e4ee96d4d85a8a3ea6361b41fb3c271c1'
+            '6bd561449b4d96aca4896e17a34cb504d1b0fd83b338380d131b16b50b36bda7'
+            '17cf54d07d7aa65ea24ba4045912b8a8af065f10e429fd1811d43810b313c504'
+            'c91ad90715e024b3aa456012bf53a52900a4472566843bcdd3496aefb23618d2'
+            '430bcf8a3404f7e55319573c0b807b1356946f0c8f289bb3d9afb279c636b87b'
+            '54125d4bfa3199730787e050dde8ee5e0e2e28a07f67adcae89f72f3f5d132cc'
+            'd40636f530737a99c0282084322230d04d6e1b445e779a0d0a5005f6285a495f'
+            '17fe070c38fc498cab49bcb9d6215b7747d53bedf96502e9bcce9cad73b9c797'
+            '47c044ade185e59433ec301fd3d85c7a1b9709cc752daf8b6388c9190aa618aa'
+            '99905220661b26e5bd91130bd9772554938608a5b1d717240a6eb331121e0f6a'
+            '22de71fde38b236d3e9168a832b5e1e75d1fb4f4028667bdf747b3b4c8c1529c'
+            '38e12026a5589d9bf5293bed6a97553f83614efb839cb20c81ac0154609a1baa'
+            '6ae9898afe788a5e334cd5fad5d18a3c2e8e59fa09aaf7b957dbb38a4767df2e'
+            'b2f90e19c61ed8a6ff7295f7f123d4a9913c790d4cf2c6029bc299293fdb2aaa'
+            '1f3b1055675abe4e3362800cc9bf7ab9b92dfdf21a1f6c82b252611270be9680'
+            'e9739df2bf5944958062a4ea73bde3bf35c0879cee0944edf7f05bebf993f9c1'
+            '4a20f3af43a1023539fd35e6d94a13c3c55e296eb233149f2371c2aa9ea3b512'
+            '69902af03ea7e4cb982fa83da42afe36973b62d0a52ea140ae5362e52854ba3f'
+            '491f3e8e9408f5d10ff8d02bf4d0edb11821e2537e7c22edbd6d64bf91388222'
+            'e932b260dc50dd2a81c996f370798b19979acfd5cfa7bb6b685358e6846600bb'
+            '808021e217c39eb4aaa76cf85abf43f4e5bf4396143d86bb2275068dd8bb6d39'
+            '65f3260354ee5fd1f2c7ffc54cff99d22b794c254f053734979ad37820e6efe3'
+            '1adde62726e3a3bbe147c02514fe0c4f5f2c5a2ff63842deac10c451a2a6f7a0'
+            'd613d80c91b40058e90b7ee11c4bb27ca73aae27da4885d03237fd156408e038'
+            '3d4b74d802923dc17491980b32e27e70ad93405432f254997f877beda794a24d'
+            'fc1686a70c6de23f6bfaaf269644db9fe499aaa586d044d1cd81dbda555ee578'
+            '298a9ea7ce97c8ccf4bfe46d4864092c3a007a56bede73560070db3bf1ac7aa5'
+            'e572c0cdc58ba6773ea200ea5261d6bf5fc116d910b52cf1c671d85b940ed6fc'
+            'da393c27415aff70adc52464578026871ec845e6b8cc2370fbcb06638de068be'
+            '3b08db0ae39df2b44e83053ad30d7546a4c6200a852c22a240a7e03ae1080f05'
+            '2e42586d73bdb149bde829e37b6546d84e60d7fb49c93320633b71c25f4dee54'
+            'a4042c97ad02eb68e766577ca35c01970c33e96cfd74ccb4dd403e3476a23241'
+            '2bdf29dbd896bca86bf198c882fa8df1cb31843b71f2907e059b7c10bce0adb3'
+            'bb75925a314cb076e5d7e4e7d235a12c1219f4cc2f065dcfa33495d867b7ae4e'
+            'e44d8e0bdf7a0b925c006ad38a7f6d4a3f9439c7b31e425d4de46af04c400b76'
+            '35c0f278d8fcb720b4ad89c2a7f256f7fb098b9f71a0aeb493a4c3c0fe7728d9'
+            '61efc63877a0d3ddb992a793839d9427c1597e095a6e1f63c04e05fd3e4e302d'
+            '248392e29feef1e164ef6a5530d24566b9f4a23f4340d712383caa9b6c8c6350'
+            'd686b7855817ea8c4bc8def79b78bc24aef725973e82a8afd109d528c9c54034'
+            '5e47c9ff31a365ca56e3c7eea23087ad4574b9b5e2fbfd6ba500ed72e5fa8341'
+            '1fadab8cba74c6acd74873f06415b4a2a7c84b16b43425217a7beb0ec5830540'
+            'a836087e5c277413c79e6d94a7bf346bfb61eaffb2f55555875c76dfeca69f3b'
+            'b01aec2fd25456ddffcfd9f662d7d0b0db03fbf250a0a631faf7ea7159e82d37'
+            'd91f6472f95342c4cc3e734358ac406f04550383debfaeb86e25043a6c8a5d6f'
+            '7d1cb8faf003361cbf654fcba9921b5de493d0c3e113948486359964036db6c9'
+            '1bc536e5f6b30aa37d56d69b0e8ba4d5ea6929179deea6cbad4ad3c870339f45'
+            '88fd2240c4f07cbfd4bc64dbb475a43c17f4555114ac4007852b246b73b7149e'
+            '9fa3ab0204c4743fc4c5a2a20d172783d9717451db5f1488b2d0aaa6f230e292'
+            'f669b8d476c3db857f5c72204d6b44e019c8939dc6da16781e4c221cb45983e9'
+            '5ff507bf3863219f41e7f2d215e5511fe15ee13d1e28bd3ee64e0b0b894bcd7a'
+            'fa7d5de70ccef7381a7f17cd64948de1c24b620de13e1cd55c36c26949870799'
+            '0ae530c4fb0bd6c8a8ba399429ccd9c75f9c7696049117178f4ceeb2bd08d5b4'
+            '8df052d18c047ab9e9200536a8799b5af3997ebecbbb091a7384b6be8416ab37'
+            '200360c49cc81cf8b8bbdf49afd4aee03fffd09d3395b080a7e7c65fcf01d313'
+            '5e3b825290a0bd4c9da1c814b5e67901b0f9f1d16a88effaa7e060a81c895bc7'
+            'fb153694d1c7f8b271b20c4394b05f6d66d0211df78c3649dced878567b27f2d'
+            'bad2c5f159ee81d2c2fd11e7957d76c4f37f3a40c9866f76014b131575aa35fe'
+            'f7777a7931b40332ebbc716f64abb63697cbab0128e5c1228d47760c5597f2d4'
+            '182a93beb41b33d6da9313d9eefe5c28823e1879d68da5c54ad7ca6331d5a28c'
+            'f17a4f9c3b41083ccbb6c11b2debdbc705f86097b7459ff0f46cc01d2692381f'
+            '71ac4e0b1a2917e1c5d9dc43c84fdfac1ec7d0d7648582d94e1ce69199971c74'
+            'aeeb028a23db9f9b073e24a6bd766b79b9d58c2b407b06bf33296c27e9264baa'
+            '173d637328bb173fcc365f30d29ff4a94292a1e0e5558aeb3dfc11de81510115'
+            '854727594c5a816ab3d10f15b1bc4fedaf9e3f7d1ef517a2bb9011f29ba261d2'
+            '62e72d6a6f297ee7f23f7e8837d626e17c87119b4fffdfacc3f82eea4bfbd34f'
+            '3bc6c3ff4a640fe9873d9776553d90dce5db4ee844c31133ecd8fbbb09d5567b'
+            '3e8885ee2f56ad4da940f043ae8f981ee2fe336b5e8e4ba3f7436cff4f526c4a'
+            '4d33a49cd383d50af090f1b888642d10116e43809f9da6023d9fc6f67d2656ee'
+            'f8b9eb281810fbb077845f7c21181df4efd44b6a83432b469c816a56cc97518c'
+            '84790483dcc2a5cbcd53aea5881038960a9539366f3013b0aec4f946f26e4127'
+            'f5dd5a01278f8318d9793ed6071b742f13ce36c7456328baae4acc818e2d92ea'
+            '1b9b1a7282ba6d7671e6d7a9be84cc18c40a3a480cef621927a8e4c66ec47913'
+            '66a7d6d718646a7bda822d67550dc185c6e25ad1f7fecf06fc132e300098b598'
+            'dcadac64ac1e950ba9e8d84faa6c953e2e63ee5d3f18d31212a7e542e1120dd9'
+            'a8f54072edaaf7e978062b9de94733e8cc43e31b2dda3446f901bf57f1815955'
+            '266d3066528b1c0a849c7be3d0c162f59a763d35faad96707fdfd5fa58332e79'
+            '5f18672eff936355557cdd163905451205d7ee22742edac313dd27cf42a3f415'
+            '8e75f8905d7c9f114e6164779e7a19ff0e2968015ecf686934e38250575dabe7'
+            '98dca11044640c26ddd976ce6f3c7b3da52a967d5fd8a9c223f9a96e12ea9958'
+            '72867f7c89173263765736e8d395e94291f1aaea626ecb1d673d72ce90b94f89'
+            '39ca01645f7c2f08ffd64226891c514bdc924a87da48f815f9fe77c2e0ac1164'
+            '616a1c2176097469f9514e76d979fffdbc12d569f44fd01deb14377c7888797e'
+            'c97aa3bbf4a3660e8b39684b9136f20c3e15dc0e52e792e2daea34f2999e3467'
+            '02cac1508e3a639027e8d9bcbf813ad31769c9eefdad04f8bc4bc50276faf4d3'
+            '6af672ac8427d35cbd42d64142dc288feab266f0be92dae3c696e8860d8173c0'
+            'dd2ddbecae8f84e8f4cacb5b856901a19c25ceaa11f2525d3ee88d034acb0081'
+            'f476049628d6ff79722fb073c01e85f2a11b2ef3835fdc3fc21a61f05d17ab02'
+            '16765413f84c0f63a528c0a93ffe28e077bb3672db67d6db15787985a5b64140'
+            '2e9345c99a61bc29b5a1b9d5c1ea791cbea219499a4c01ed71f33c3af34a5eb0'
+            'd2e0662b12b52008787c380b94acd4f6ed0a0af04bb0d433ed8c4ac00f1e3003'
+            'ed0b7c10ce92c9ffe45420dadc38c6d39db486ff3633ff13567cc9f75f79b112'
+            'b42b76d44874fa7db31ee09e6a31f952c423308adf2590f515739b140b60ce15'
+            '4db43835a4cdfd79b9e18238fdd86c0de7e656813f8b8083c3ba8630d322cd90'
+            'b6368ec36e0923d53bd9b054df0ae15f0d5b9499e5c23eaa205f5cc0ae34f18f'
+            'cb67e334dc43ac548a7a537e49bd13ed12cf4574dd05e8bc946365e37e5638e7'
+            '6f4e34d788fe2ca7091ee0a10307ee8a7c060a1ba890f2bffad16a7d4d5cef76'
+            '39b25fd929b02b01a3fe59fec7ca8b2da6f0f9e282276b7a84e63a4702c4d725'
+            '09460678340e65cc9fe27d3018395a0ee14c64ea65486322b8f5dd2d995b818e'
+            'b8145755fced98db1ac67f4f98c8010cd5f82c121a82b65addea2556b5fbd6d5'
+            'a02c1be082e8f48c959ac7150a48a405f8d4383e0942639481e84b220f29ad61'
+            '000031ca89f6e7c699446f66ef2be04f5c5d80fa3937139530c5b983d9fb879d'
+            '611cf14cf046657bb1788a4dac09710b4b104c037d42b189148c02e6dd84ae3c'
+            '13046d15ecd2332a5b80c8a34a6a1b6b8eecefce9d5c57e3413312b8c11641af'
+            '6c521a2da3172343a5f6917bec1790f7cd3f0eb253a15e85a144b7f73b08dc69'
+            'b62a2725d811cc527f240df39d084d72eb26054d1f0aae8efd04aa1f73e023ee'
+            '1920adf31b15d167f60374fbfd0a53a1fbe7820fd7fd459beacf6eb00d03f183'
+            'e823948a5c0633eceda80260200040769b608b062f3297d095d33ac735605ee1'
+            '888b61d4ae9b6473446e4922d38c1c35be499cb9c2c06ade9c3ef6f758571b07'
+            'b688042acb4e53f1f5efed26056cf1fdc3ae5dc6b85cfbe321edffc3079c106c'
+            '3f5bfc4f15fa8ab9e9c586a6ecc0b8cdb0d827c978921bb46b22498295b8de5b'
+            'b0b7538871ffc058486fc00740886d2f3172f8fa6869936bfe83a5e10bd744ab'
+            '8ad3bfc3e2c867e6330d9bff874b3105476c35b2e1638fd448f233e9f80addcd'
+            '6423597d3528ac66c54beaab9f5408429c0a29b8cb98c45a1645f255aef7fef0'
+            'e69d41f23a95463c2e03aee03374a4f489c72f7bf235be251499c4cca9411fec'
+            'c18164a048073310f6353ebc64c9037b52a4b8299963ce05e027bcf60e22155a'
+            '123d1b088404f0976500c68d8105978aa2e32908ce5508e32aebd237f0447c9f'
+            '66dff6f1f778fe1ec689139fe125cd4e6a95643734c651c891eafa2c50669459'
+            '626bdec7c925fb0f15896dcc776992cb00a5fcf99211528c13e7535e72396e3a'
+            '8e656a1bc45ec358f1e1eb2bfd5b5d177dc15a475c95fe861e4d3b5e81068355'
+            '0a08efdd35bd1b8f293f9163f59305f31835304b74c3e3a1a840fc94bbc9bd0e'
+            'f76daa44a80d423c849d5fb552e2a20b1e2f47b638c889a34cb1a5bd1ab08d21'
+            'd1a036aa4c747fa7a347e78dc6d3609a3d51dc28580ff6b897a27646ca7ad168'
+            'd345dcf1fda4d4a127b84d42638b62f783cf52750bd8fd14ab1637510c1023c2'
+            '10d9907ac74bfef76ce2a7dde63f6faa6ac20ed43d5b5b595680c13ceb59bfb8'
+            'd6297ec9b1ebb4e4b580a4357d840d08a6f53e13a10c0c53ee74b973bba6fa13'
+            '6c65f29c7470e60b30a4dd4bdb4ed3506343cad05efca34985f2223e46bf83c4'
+            'c134a95f56750aae806e38957bb03c59627cda16034af9e00a02b699474317c5'
+            '2441d8dd50eff445356048b2a0cdf88c4a7ba0f56614293d4975e1b081faf8fa'
+            '9436ab45f7ff186a13320641af023bcfa2b84cc4ccefac5e50a7a8ee366bcf8b'
+            'fd4eb6f638e24b81b4e6cdd68772a531726f2f67686c8969d3407d82f7862e3e'
+            '9f4de967352f80b6f174c9a166f315393dde80b77d7b67e41268ae7dec0319f9'
+            '04608e891112af94eb218b602e5edd5efa58bee9016764df914fa0bdb814bf65'
+            '417ef41008ceab2a67bb008f364376b96224594e6e999499c083cab081b0ed8b'
+            'c801ba99088b413be3e9eab7b5167ec7d0349bf1a69d663bb6a28ca611ecae0c'
+            '6888d3d8a6efc704baba5b0f18039e83d675f53000fa0b37fa33be389cc27d98'
+            '62d634ee243d6680cf4e5c241976f8670abbe71ec204650ddd961ba746c72870'
+            'e56e474778d72c387039d3514b52a9af3485f4abe31e62096f381485af494940'
+            'dd6f2d2b3b6776544fc6fefe914c9ba4016ca911755383ec639d6ede417b9faf'
+            'a90c97c248a95ef40338edef735de07ba39c774d959f3b07a5488c21eb6d6f4f'
+            'ae0baea04d99375ef788140367179994a7178d400a8ce0d9026846546772713c'
+            '6623446cd42aa1f58a9e21f4abc18cfff13b8991d6ac852d9352d0ffea125010'
+            '7eaaaf6bc43661e9e86e310ff8c56fbea16eb6bf13c31a2e28103138ac164c18'
+            '4dd93ea334c0169500402f07aa39c98dbb7bffe55dc63fdf228da2cc22c7c5cd'
+            '67fcdf64fdb8111f58939c64b168a9dfa519d7068e0f439887d739866f18d5c2'
+            'f6ef4059090802713979ed7f8c526fe60fd80354251b6cfd75d79b5bfc43479d'
+            '88102d49d80f5483aad0ccd794ed673e903ac7b97b705c646810fe2386b3e032'
+            'd94961ca15c42c798d19cde540ec12b25cc43435fb95e682399d6c1a02022d4e'
+            'cc7867f81c6eb3f1924bbb1029757af6e3b67a3c224c1faa329be3ea70ad729c'
+            'e0737a89bc6a121ed01b8450908ce97e8fe07f84b815859ee08eb67fe79fe578'
+            '05d40d381e5c72beefb209b7e82877b457fbca2880e60ed849bad480b6795b10'
+            '9b2d88312fc8280351d5003200cc07decbb865f85d3aa7b1094b238bd6a8b404'
+            '9c188973126e893250b881f20e8811dca06c223c23402b06f7a1f2e995797228'
+            '6fffb57373962b5651a2db8b0af732098b3bf029a7ced76a9855615de2026588'
+            'ec84014eb89d2cc4173b4a32474e577a04593795dfedb33d1e14b88faac3a5a8'
+            'dbaf8bf6b888fb98845705079296a23c3f40ee2f449df7312f7f7f1de18d7b50'
+            'fa998be2c7e00cd26a6e9075bea790caaf3932caa3e9497ad69bc20380dd6911'
+            '2c440d3bc2680defcb379a4b5e6469c5dff1d3400374aac60523cef78c3d96ab'
+            '643d1f48e63480ac6d03a8f0ab5976d66527c9b42b1fca81d1bf373d10099c6b'
+            'ab7aa193e8c257d3bda6b0b3c1cbcf74cdaa85ab08cb20c2dd62ba248c1ab265'
+            'c6033d181e0f802e9e8543f683fa9c50aeb01cfdf6c83cd5bb72fb47aa863b07'
+            'cf16aeefd821730c7738447fa7c6b7ada7ca1c9cc25400d64ef283294d345871'
+            '4c1dcbdbf2498f7cdd88826e876403db7f8d81931962060ec4c3a57a186c6cc3'
+            '47c21e778d8e8ebf657aa72fd30e189e71ffddb188660e9d09ca9062d7541791'
+            '7a4b82d3ad83e38f5b3be442ee32c9e17905ba9a813349fa76707fd0377e91aa'
+            '9c506cc38f9df0fc23a942e739ed1f0799fc6c54515d770de044168ecff740bf'
+            '080bd49f53e20597ca3e5962e0c279a3422345f5b088840a30a751cd76d4a36f'
+            'c713a8d04b3e6b89f1116c1d5fe434305031e17a9f0ad30a457a8402e1d5fc5c'
+            'd3d42f8db94936847c53942ae0ed66f49a343095d761736dbaf9104690723e7a'
+            'a0b95e10fc8f441f65390693c4f89a22616e4b218276a3f559014b6c8b1ad693'
+            'dc488b567d373ebfbf5f3df8bba240e6203d1b13556872648d5f0d228fd02c31'
+            'f04eb6fd865512ad8672da1e8bfcea1c384509fc2f662c41b7ac39d7898706ee'
+            '912cd340d5c2583111e2eaeb9aa03b87551ca2e3dd78bbfd346756b9f1e6c9fe'
+            '44b4de41813c7bc5db8a57f87c3612a069b65086946268ba165097252ebd3d76'
+            '756b222c715bc6ef5ba81fa69cdbaa20c5c53beb6f16f174b8bacc93a6d239f0'
+            'accf821b45b016c284ee2634ef8243ce4c6a6db1a8610092af32d1b4e71b0be2'
+            'b9c6f427368d2e811e4c48b59005218672458fd2f00a02cbefb8be9c751c0ef3'
+            '10bcbe9aeb3ca00d72e86d940cf91b021b83f908885375120d4d51d0240ad076'
+            'f6e198749d4a344e852d31af8ef871b3acf1bf87075035e60d05200710891102'
+            'fd8462ad3b1c3bb90465ec581356cf5214673c1015d73f28f2e7a3df179bbc55'
+            '72474962349dd101b970cc46bcc06c799f7311d228e7b59f1a44f81427159f70'
+            'd840ac83f265b0cfa2a678f8ec78627eb50cf9be2f067c52c8a4239c29b71a35'
+            'f64d1dbe08731d1b34fa604d6581f82d3b950b96be407b94fb542b166200ab28'
+            '635fa5c6fc362e35121c4d335d5a4a94bbf8cda9ea3f77dd9984f7ae7c6478c5'
+            'c6a7d5e41ad0ee1a05c660acf4fd34b21f38330eec165d246b7fffb398e59fb3'
+            'eaf28dc9884718a306ed1e0c215a24b36c68b8aa3be425617f66d886d43fe1e0'
+            'e8ca2dee598c790dd1c1c4359bdd1e495d9b881f5aa1f539c22f0dd5563747bf'
+            'e27ed1d8c3616a7bd471c66950c7dd3bbdfe435da8319d647bfea12031bb301c'
+            '7e570460c35c5deec54d1ba46305ddb4679c7d4aae84f631dd0c61daaeaa8150'
+            '909b50d0cb703bbd8f0e627eda5d7101bcfc7c373205b2e1a2187e9accf9a862'
+            'a113c6dda580ab274ef1a7db2829b8804899f6b24ede622550e069e84ed2968c'
+            '9322cab39729b865683c391246a49e1e57973f205013b0b015e2bcdccf493c56'
+            'ec601785ee42a201f32adb205b8685c983f18757b1bd33d2e806d571e0f9996b'
+            '2c81fea42bbe79ec488774043c1ec54f30efba059df9a4f3681ce83d85007f01'
+            'b928ea1645876788155b38ce85c7e46d157a1bb41d2b05f5770b13d60bc6a3f7'
+            '3c51d8d50c9b60ff8bf94f942fd92e3bea9e62c5afa778dfc9f707b79da41ef6'
+            '8bb7261bd54bd58acfcb154be6a161fb6d0d31a1852aadc8e927d2ad2d7651d1'
+            '21e5b737a378cae9e1faf85cab015316d4c84d4b37e6d9d202111cef8c4cef66'
+            '1b168ec8de4b3958df15b33ba9ab60d8a651d9dd4ea36891d4c31ae81e7ec1cc'
+            '4940a19fe9c5e9b08a9f139a0806a30b956d007efa973f3763bed3165154afd9'
+            'b278d072ca717706ea38f9bd646e023f7f2576a778fb43565b434f93638849aa'
+            '1d096837ba690ca3712f243472bc9fbb17574f8f29f4caf391a83739401c9016'
+            '0f51389e57af646042dcec2511960617bee2857231ac291228cf4ef6621a9464'
+            'e48258e49542245ef6c58d7f419a83d1d1ab91b013d92c3b5c8c7c048daaa12e'
+            '52c5a346fdf74380618f67ff784989ef9078498dbbdff09e4d8e2fed20202e2c'
+            '63949799ffd10675ef70ea701c1eb63e618629b3b2f7b25f07c5a966e24e77f4'
+            'a67f89b5533b1148ad465dc7f24baeed2e2e9e7d81d2a147fc7fa8ff1089ca4d'
+            'f273e65c8f6cc6ddfa204c8d1d0bc5b7e258cec288ca5b2a2e57fadb31bf6602'
+            '4fe47ef2b2939c018cb0f87f3cd8ede0ae5365a275ad33e3deca109319d42a6f'
+            '9667bc4a1aa3ca672d6322721288cbc924429582d9fd3197c8b1dab25f8fb54f'
+            'c152c3b72328987f10dd0e2007c703404787e29d0947cad7d033a223a506bbd3'
+            'd653580e988407386cf6042da6a617fd2c7d5dff6149b33730d3434086eb66ef'
+            '6611f79f74626c68483e30ff9f6acd0e14f5fedcef710d8472c14be6318cef7c'
+            '30560af5d2597ae361711de8302617de3bfb3e01f10180ff48a331bbe8e49915'
+            'ee6423dfa89d155f7d691cecd49fe6ff08bb8ce348520d231c59d3ec55889e95'
+            'e358df39afc03d5a39e2ec650652d845c85c80cc98fe331654deafb4767ecb32'
+            'c5916ac0d2a828473cd171261328a290afe0abd799db1ac8c310682fe778c45b'
+            '535e1c8d759ec43c48a3326acb79800d76051849101bbc288b2208560e52b31e'
+            '5e23608965c1004b007dc771604998ae6da52c15772300bfdde30d8b5212746e'
+            'd7ffb894a23a6382806850fc370cd837a224c6c2455638d42e50e72ce018c9b3'
+            '261bf3d2b93b519a7901266af43d7d454b65aac4ac8fb4e113c68de4db131473'
+            '94988e14281fa9c70714fbae5e32031f7008919c13b060ee16c714edb62858c0'
+            'f882ca0cc5ed336ef898fb3c89579e392900259296b2320edf968b9fc16cb8c9'
+            '734447558bb061ce768f53a0df1f2401902c6bee396cc96ce627edd986ef6a73'
+            '2304aa059ba4b6f3fd074a4bb69fd35af142df902ad4aa05f79e34bbd8a951bb'
+            '87bffd2254b98ded822d449fcd1c33dbd74d2ce96bf35e7a6714abc5a2297265'
+            'dbf339b71cc155a318c968e6ea81d8defa64b156fd249593ad1151a7d925bf14'
+            '18adb60f7f12d08601c382d47c2bacbbd4de4b9233f09683889d15b64b6420d6'
+            'a61d4e8b30f5a16526d7d31171b674ae7924d2207f378060d13363bd8794de8c'
+            '5e4b39da395656a59827b0280508aafdc70335798b50e5d6fd52596026251825'
+            'de716430f95505903a397b4dcbb00c5c82d8956487826ab2e81ffee711b41b42'
+            'c9f260d0277d0365069ec3e6d17cc93220053ed4c710460b7c8525368cf174dc'
+            'b293ef847e3c7aa0800d20b18912a069ba6951e7d2e35171acecd6ff937975f2'
+            '33d16c0c6080795800d9f0e490203ea3e50bd5034e5d077a0ddc04d33ea4dc6e'
+            '77719280c2a86312e748227bfa732eeaae0e7df48d57acc3c2e5b7b07afe2f8b'
+            '58c373b7c7748cbb4a5a6c8c15073f99a1c10a9a9bb6894ac33f43a5cdb901f2'
+            'ddcaca983f67a170c0cfdbd037a268779880e2f9b57f93135eaccb6ae4c5da3f'
+            'b288cf67bce7df2b21717fc254c05dea8eb814fec41059d263ba5d822cd8c75e'
+            'ba7e5500d853d29f0675b90655b7fdd032a4a7eee82a56e7ee3ef9949fe93ad5'
+            '5fc49a9b762691afa187c4df0df10dc95af1af712f455d20039bc63afdf34722'
+            '5af01fa7c1ef98b324da062e36f79986a8b1b83ff0cf6fd53f95d976b41e03f6'
+            'e3d4de7455ed342f8874d84686def897b8a316ce198461da18106d8a1f63246a'
+            '5b0517d7743ad201371fdc4443d12c2e581bb71682adce35c91523680ab33072'
+            '7e8a2d0be2df0e1c864bc8b5f4e7ecb261d112981e68e1b0186f611faa44a55f'
+            'f4cf24cbc4399ef45d64f8493c93a3595ad9afaad7e9413083937207715a4e30'
+            'a89b95be4c3a3826a3b4ad51015b30de1ee409c095785d1ff62ee8d841bb279a'
+            'b0f070d6926cdaacf3a412c5518e5c23afca1e0ed00808a5328c96e468b67f49'
+            '21d7f1320eeb86177e860ec07a3d8e7510977b1b415a96ebb62ee4ad72955770'
+            'ddbb13aec70a2fd54c7a25bf85e38a467d0d5599980d21f4925b3c706f8f7398'
+            '83669f402354274fbcdc75126443af733267b955e451f72c0c6d86ae8da87416'
+            '946654bcd8ea2dff7d0058061861a8c898be9addf20c92d3cfa53b679e737622'
+            '9e26f12230d38ae56dcf94f8c139799dc3b7376f3434d35ce74847a0a24fd5ff'
+            'dd157c626cb0b0fa71adac3690305aeafccf503583fce387628b210fadc69806'
+            'f533c3f95addcca461a0ccd1aafef75dd801bfa6599c0d1184d54bfffb61d870'
+            '17d6d933365edabf801a16842c1403bdd37cc5300faa2fcca980decdab22e4de'
+            'ba1aec9a502eb2b3f90ef254f420468a3c4e5b9b7e8324e3ddc7035143c92640'
+            '90fadded53cf9c15855eebf809e9536af8f85d00e32b82f7c8b506d2fadf7c25'
+            '0c291e0c3c87ee08b2517107b62901b102a040dc86203b53bdf07a96ff5632e0'
+            '9c7c7c74dda5033160328606cb3e8724201abadf9a140271c73c89a2612b9d22'
+            '07ff1566de7d851423a843b2de385442319348c621d4f779b3d365ce91ac502c'
+            '49f8a076ff6f179581a050d59fe7b3fa5a4ad4d7332d74a38c171a3b94f46687'
+            'ce330c92b8ff2915fa312d4edb69eff35d4ecaba1d2985b3fb4016eb38407d95'
+            'dfcaa3b4153cad5bf20817d13053b29e823ddcdd1017b8fa17f3b7d1b3ac4d6e'
+            'debe8ff7d7777e48b93277d04571a392dbbf6c7dee134e3ddd689fa8aec3e9de'
+            'b43de3b3b9d658d504e8a0309356602ddc53c8dad3fdbbc3359abcb5439b41d8'
+            'b62c7304c9f3cbc9463d0739aa85cb9489f217ea092b9d625d417514fbcc9d6a'
+            '9400966013b541df2e54ac8d57c3a670fc28bde2be87767ce98f13bbe2aa43a0'
+            '59ad7e53bfe32ffbf0e703b31490d41d14c70e4745ed49e8adf592ed68dd6185'
+            'e777c94628445556a71f135a42cf72d2cfbaccba5849cc42fbfec8b2182e3ad2'
+            'c8b715570d0b4baa72512e677552dd3f98372a64bf9de000e779bd4162fd7be7'
+            '3f9611624a100c75e672d900e63fe7a0e595615a34e6605662edaff151e44054'
+            'ac5018fafe765f6e2d3a49bb46db27a8e4cda9922e1bddc3261703a175cd555f'
+            '3bfc6f8dea6966c2c06df83e6d3f481bbd77531f58b8049c46738aad9268336e'
+            '99384cba8d56d9d61b85e38a313a93ebcdb78be6566367f0930ef580597fe3e3'
+            'f6a2736f858b5390d9384dca43d3ea4d96e9ca17217791791ca4951ba6e8072a'
+            'e8ac23020ac14c7f87e8f6f104fe3969c22d4c18e41f5f6270c850b9c03a279a'
+            'ee48deada7600370728c4156cb002441de770d0121ae33a68139a9ed9c19b09a'
+            'f3af761ea0d332cbfe8d163f1418429d2dca78bc6b4e5b81cf9643d5886cb113'
+            '9f00f278b9711104b6acc1404d9f0d45c1183b4987cf9c07403bebc05c0c3024'
+            '8ee4c8e71feb26841e667ee23e41d7a380f64c14703da93b3a4ea9164da79023'
+            '28f203c786cbf8ac6dc3fea3378ec36f34173d505fb4a1dd60fc8418ad91c423'
+            '3ec12de580ee31ceac89b314fd00b5057ed40198c0b3d9e9dafa54c1941e6942'
+            'eeced1f4d4bad5a891db3a71cc41cebe5bd7923f8aab9c6073fb566fac79f822'
+            'b72e3b2109a02c75cb8f07ef0aabba0dba6ec0148e21321a0a2b2197c9a2f54d'
+            '9ba8f2c5a9527821ab47bbd991dd7b7533bcaa68662c84c4f16b871655117ceb'
+            'd0f507334bdea5431a2f07f525a97f29e76522c32210f5de6d5a2b4f1d42bf7c'
+            '483be6df13c72169a917640589666f9fece7bea9fa13fcd41d052dab37ea289e'
+            '8aa4ca464e842706e5b5234b8242d1aafec9ee755659b0e3ff44ecde13a80149'
+            'e9e6cca62d94bd432ad42c06d31eb5e2ceebfc22547bb832ad990d82b20631a6'
+            '7add19f5371a1850f8d785db2401edb144dfb2755a7b1ac4d2337ebc771ed46a'
+            '27fb26a86b0b3849a59c4046bfdd446a28afee12b8e846c38c51f2ec67040474'
+            'ee63740b8dd478b01196f8968603b1bc0ee00aa5502d17edae579abfd0f150f7'
+            '1b869b66c1b4e24f4246f8ab5d54c744a36fab90028747a59095d591c2f11d36'
+            '3a30156f579fa84cea72c278f9bb35701c48541523d9d3e089cb8e5b9bfd62be'
+            '5aac880f01ea4da13389c7e7ea1611ec13f7b3062d4bad45c56aeb63bc3f335d'
+            '0c21dbe06cb1ce3b3e5f1aace0b7ee359b36e7cb057f8fe2c28c943150044116'
+            '48434cc1e465b13cbc0133a90c3ec0d827c93b77ce95807fe0a38b65f4918cd1'
+            'a5600431df5d297f098c322c7fbc2ece804e44ade0bb2022a838de24604d6275'
+            '88d58024b15d3bb6dcc9d5a8185a0e420ce1b64a173f1d55527990dccd64d8d4'
+            '118ada3837b80c6327b11449bdab50d620043731be2b2494eadcd8e854bff83f'
+            'c740cb6b6e1e479ec747488ca8a78c80483a6002011f4e0508df730a848d1fc5'
+            'dad5e4ce602b7d1f4be37c0cfd99a261a4573746bfd80d917dc955b72da84c80'
+            '1bbb7f5be1f4590124c76458fb798bfd9bf8114dce338d5881ad89188a9dc946'
+            'a0193094b2f3acdc0ce1427ad079fc86682687b87b54aeba8f422525ad281ed1'
+            'a5527d525e31a2d3de17b6fffd7e5fdc2194987d1c6df82fcfa2ff605be8b4ed'
+            'ee74923ee5b0fef74413c58aaa20ea59baf5d29d256a62fb47cc279570d9dc2f'
+            '6f0a1859e0fb3068e50dbc7fe9bf9a26847741bc24344e35e16a03711a18f88d'
+            'e5359450328be1c00c54d46c320041877d2d6febfa427a0c027516a8ca74670b'
+            '7c18010ea8cf4a9d84b413dae8b9b723b09ea97831b91b10a52af9c7700cd9d1'
+            'e5f78133e5b529b81f6563cb6d96f39ee978e8a1cb942107f78a31fca0ddcc72'
+            '0aec1542f388f8bb8567a8eb38ee958b91f7b7423e8d6aa000547c428b881996'
+            'ff86d74037475b10b1a508b3e0ce8a0b87c37e9c8da32fc4f28abe7688401a4b'
+            'bf95ab01ed924be800addea195fba5ca97ec69f378368f6ff466bdc29666c1c1'
+            '56d8bb3f9656059ff24b705d59cc65f6f37e3ea92b6b5f5bb202bd607738bb6f')
+
+_cabal() {
+  CABAL_DIR="$(cygpath -w "${srcdir}/cabal-dir")" cabal "$@"
+}
+
+prepare() {
+  # The pinned packages as a local repository without an index; a
+  # <package>-<version>.cabal file beside a tarball replaces its .cabal.
+  local _repo="${srcdir}/hackage" _dep
+  rm -rf "${_repo}" cabal-dir
+  mkdir -p "${_repo}" cabal-dir
+  touch cabal-dir/config
+  for _dep in "${_hackage_deps[@]}"; do
+    cp "${_dep%:*}.tar.gz" "${_repo}/"
+    if [[ ${_dep##*:} != 0 ]]; then
+      cp "${_dep%:*}-r${_dep##*:}.cabal" "${_repo}/${_dep%:*}.cabal"
+    fi
+  done
+  local _pv
+  for _pv in regex-posix-0.96.0.2 blake3-0.3.1 yesod-static-1.6.1.3; do
+    tar -xzOf "${_repo}/${_pv}.tar.gz" "${_pv}/${_pv%-*}.cabal" \
+      | tr -d '\r' > "${_repo}/${_pv}.cabal"
+  done
+  patch -Np1 -i "${srcdir}/0001-regex-posix-link-msys2-regex.patch" \
+    "${_repo}/regex-posix-0.96.0.2.cabal"
+  patch -Np1 -i "${srcdir}/0002-blake3-link-the-system-libblake3.patch" \
+    "${_repo}/blake3-0.3.1.cabal"
+  patch -Np1 -i "${srcdir}/0003-yesod-static-convert-digests-with-ram.patch" \
+    "${_repo}/yesod-static-1.6.1.3.cabal"
+
+  cd "${_realname}"
+  cp "${srcdir}/cabal.project.freeze" .
+  # git-annex's OsPath and XXH3 flags as upstream's own builds set them
+  # (stack.yaml).  libmagic, Botan, SQLite, xxHash, zlib and libyaml from
+  # MSYS2 instead of the copies these packages bundle or look up without
+  # pkg-config.  GHC 9.14's base, containers, template-haskell and time are
+  # newer than these packages allow.
+  cat > cabal.project.local <<EOF
+repository pinned
+  url: file+noindex:$(cygpath -m "${_repo}")
+active-repositories: pinned
+package git-annex
+  flags: +OsPath +XXH3
+package botan-bindings
+  flags: +pkg-config
+package libmagic
+  flags: +pkgconfig
+package libyaml
+  flags: +system-libyaml
+package persistent-sqlite
+  flags: +systemlib +use-pkgconfig
+package xxhash-ffi
+  flags: +pkg-config
+package zlib
+  flags: -bundled-c-zlib +pkg-config
+allow-newer: OneTuple:base, binary-orphans:base, botan-bindings:base,
+             botan-low:base, cborg:base, cborg:containers, feed:base,
+             feed:time, git-lfs:containers, indexed-traversable:base,
+             integer-logarithms:base, monad-loops:base,
+             persistent:template-haskell, serialise:base,
+             serialise:containers, serialise:time, tasty:time,
+             time-locale-compat:time
+EOF
+}
+
+build() {
+  cd "${_realname}"
+  # Without it the version gets the git commit appended.
+  RELEASE_BUILD=1 _cabal build --semaphore -j"$(nproc)" exe:git-annex
+
+  local _src
+  mkdir -p man
+  for _src in doc/git-annex*.mdwn doc/git-remote-*.mdwn; do
+    _src="${_src#doc/}"
+    perl Build/mdwn2man "${_src%.mdwn}" 1 "doc/${_src}" > "man/${_src%.mdwn}.1"
+  done
+}
+
+check() {
+  local _exe="$(cd "${_realname}" && cygpath -u "$(_cabal list-bin exe:git-annex)")"
+  # libmagic looks for its database relative to the program, which is not
+  # installed yet.
+  local _magic="$(cygpath -m "${MINGW_PREFIX}/share/misc/magic.mgc")"
+  rm -rf test
+  mkdir test
+  cd test
+  # import fails now and then under load ("changed while it was being
+  # added": 2 of 12 concurrent runs, none alone), so it runs by itself.
+  MAGIC="${_magic}" "${_exe}" test -J"$(nproc)" -p '$NF != "import"'
+  MAGIC="${_magic}" "${_exe}" test -p '$NF == "import"'
+}
+
+package() {
+  local _bin="${pkgdir}${MINGW_PREFIX}/bin"
+  local _share="${pkgdir}${MINGW_PREFIX}/share"
+  install -Dm755 "$(cd "${_realname}" && cygpath -u "$(_cabal list-bin exe:git-annex)")" \
+    "${_bin}/git-annex.exe"
+  # Outside the checkout: git-annex runs git, which cannot read the MSYS
+  # path in its objects/info/alternates.  The scripts name the command after
+  # the running program, git-annex.exe.
+  install -d "${_share}"/{zsh/site-functions,fish/vendor_completions.d}
+  "${_bin}/git-annex.exe" --zsh-completion-script git-annex | tr -d '\r' \
+    | sed 's/git-annex\.exe/git-annex/g' > "${_share}/zsh/site-functions/_git-annex"
+  "${_bin}/git-annex.exe" --fish-completion-script git-annex | tr -d '\r' \
+    | sed 's/git-annex\.exe/git-annex/g' > "${_share}/fish/vendor_completions.d/git-annex.fish"
+
+  cd "${_realname}"
+  install -Dm644 bash-completion.bash "${_share}/bash-completion/completions/git-annex"
+  install -Dm644 man/*.1 -t "${_share}/man/man1/"
+
+  local _licenses="${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}"
+  install -Dm644 COPYRIGHT doc/license/AGPL -t "${_licenses}/"
+  python "${srcdir}/hackage-licenses.py" dist-newstyle/cache/plan.json \
+    git-annex exe:git-annex "${srcdir}/hackage" "${_licenses}"
+}

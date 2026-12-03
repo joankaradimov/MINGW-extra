@@ -1,0 +1,29 @@
+Convert yesod-static's digests with ram instead of memory.
+
+crypton 1.1 moved its ByteArray classes from memory to ram, a fork with the
+same module names, so the Digest MD5 that yesod-static hashes static files
+into is no longer an instance of memory's ByteArrayAccess:
+
+  Yesod\Static.hs:414:22: error: [GHC-39999]
+      * Could not deduce `ByteArray.ByteArrayAccess (Digest MD5)'
+
+yesod-static 1.6.1.3 still asks for crypton >= 1.0 and memory, so cabal
+pairs it with the crypton 2 that tls and crypton-x509 require.  Its only use
+of memory is Data.ByteArray.convert, which ram exports unchanged.  Applies
+to Hackage revision 0 of yesod-static.cabal, which prepare() puts beside the
+tarball.
+
+Upstream: not submitted (yesodweb/yesod master still lists memory)
+Applies-to: all environments
+
+--- a/yesod-static.cabal
++++ b/yesod-static.cabal
+@@ -45,7 +45,7 @@
+                    , hashable              >= 1.1
+                    , hjsmin
+                    , http-types            >= 0.7
+-                   , memory
++                   , ram
+                    , mime-types            >= 0.1
+                    , process
+                    , template-haskell

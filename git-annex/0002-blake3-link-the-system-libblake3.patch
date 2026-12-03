@@ -1,0 +1,73 @@
+Link the system BLAKE3 library instead of the bundled copy.
+
+blake3 compiles BLAKE3 1.3.3's C and assembly into the Haskell library and
+has no flag to use a shared one.  MSYS2 packages BLAKE3 1.8.8 as libblake3,
+whose blake3_hasher has the same size (1912 bytes) that BLAKE3.IO hardcodes
+as HASHER_SIZE, and which exports every function the bindings import.  The
+avx512/avx2/sse41/sse2 flags stay but select nothing: libblake3 dispatches
+at run time.  Applies to Hackage revision 0 of blake3.cabal, which prepare()
+puts beside the tarball.
+
+Upstream: not submitted
+Applies-to: all environments
+
+--- a/blake3.cabal
++++ b/blake3.cabal
+@@ -53,56 +53,7 @@
+   exposed-modules:
+     BLAKE3
+     BLAKE3.IO
+-  cc-options: -O3
+-  include-dirs: cbits/
+-  c-sources:
+-    cbits/blake3.c
+-    cbits/blake3_dispatch.c
+-    cbits/blake3_portable.c
+-
+-  -- AVX-512 support
+-  if flag(avx512)
+-    if arch(x86_64) && (os(linux) || os(darwin))
+-      asm-sources: cbits/blake3_avx512_x86-64_unix.S
+-    elif arch(x86_64) && os(windows)
+-      asm-sources: cbits/blake3_avx512_x86-64_windows_gnu.S
+-    else
+-      c-sources: cbits/blake3_avx512.c
+-  else
+-    cc-options: -DBLAKE3_NO_AVX512
+-
+-  -- AVX2 support
+-  if flag(avx2)
+-    if arch(x86_64) && (os(linux) || os(darwin))
+-      asm-sources: cbits/blake3_avx2_x86-64_unix.S
+-    elif arch(x86_64) && os(windows)
+-      asm-sources: cbits/blake3_avx2_x86-64_windows_gnu.S
+-    else
+-      c-sources: cbits/blake3_avx2.c
+-  else
+-    cc-options: -DBLAKE3_NO_AVX2
+-
+-  -- SSE 4.1 support
+-  if flag(sse41)
+-    if arch(x86_64) && (os(linux) || os(darwin))
+-      asm-sources: cbits/blake3_sse41_x86-64_unix.S
+-    elif arch(x86_64) && os(windows)
+-      asm-sources: cbits/blake3_sse41_x86-64_windows_gnu.S
+-    else
+-      c-sources: cbits/blake3_sse41.c
+-  else
+-    cc-options: -DBLAKE3_NO_SSE41
+-
+-  -- SSE 2 support
+-  if flag(sse2)
+-    if arch(x86_64) && (os(linux) || os(darwin))
+-      asm-sources: cbits/blake3_sse2_x86-64_unix.S
+-    elif arch(x86_64) && os(windows)
+-      asm-sources: cbits/blake3_sse2_x86-64_windows_gnu.S
+-    else
+-      c-sources: cbits/blake3_sse2.c
+-  else
+-    cc-options: -DBLAKE3_NO_SSE2
++  pkgconfig-depends: libblake3
+ 
+ 
+ test-suite test
