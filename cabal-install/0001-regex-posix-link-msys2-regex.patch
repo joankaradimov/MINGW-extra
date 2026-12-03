@@ -5,7 +5,7 @@ regex code, because the C runtime has none.  MSYS2 packages one in
 libsystre (TRE behind the POSIX API), so link that and keep the bundled copy
 for the _regex-posix-clib flag only.  cabal-install uses regex-posix for
 `cabal list <pattern>`.  Applies to Hackage revision 0 of regex-posix.cabal,
-which bootstrap.py puts in place of the tarball's copy.
+which prepare() puts beside the tarball in its local repository.
 
 Upstream: not submitted
 Applies-to: all environments
