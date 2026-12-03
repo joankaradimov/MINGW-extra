@@ -4,9 +4,7 @@ _realname=ghc
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
 pkgver=9.14.2
-pkgrel=1
-# Built with the upstream Windows binary of this release; 9.14 needs 9.10 or later.
-_bootver=9.12.4
+pkgrel=2
 pkgdesc="The Glasgow Haskell Compiler (mingw-w64)"
 arch=('any')
 mingw_arch=('ucrt64' 'clang64')
@@ -20,8 +18,13 @@ msys2_references=(
 depends=("${MINGW_PACKAGE_PREFIX}-cc"
          "${MINGW_PACKAGE_PREFIX}-gmp"
          "${MINGW_PACKAGE_PREFIX}-libffi")
+# Built with the packaged ghc, whose libraries hadrian-cabal.project.freeze
+# pins: regenerate it when that ghc changes.  Without one, 9.14.2-1 shows how
+# to start over from upstream's Windows binary distribution.
 makedepends=("${MINGW_PACKAGE_PREFIX}-autotools"
+             "${MINGW_PACKAGE_PREFIX}-cabal-install"
              "${MINGW_PACKAGE_PREFIX}-cc"
+             "${MINGW_PACKAGE_PREFIX}-ghc"
              "${MINGW_PACKAGE_PREFIX}-python")
 checkdepends=('diffutils'
               'make'
@@ -30,8 +33,8 @@ checkdepends=('diffutils'
 options=('!buildflags')
 source=("https://downloads.haskell.org/ghc/${pkgver}/ghc-${pkgver}-src.tar.xz"
         "https://downloads.haskell.org/ghc/${pkgver}/ghc-${pkgver}-testsuite.tar.xz"
-        "https://downloads.haskell.org/ghc/${_bootver}/ghc-${_bootver}-x86_64-unknown-mingw32.tar.xz"
         "ghc-launcher.c"
+        "hadrian-cabal.project.freeze"
         "0001-rts-linker-keep-the-type-of-bfd-import-symbols.patch"
         "0002-rts-linker-let-definitions-replace-bfd-import-symbols.patch"
         "0003-ghc-internal-name-struct-_utimbuf-for-_utime-on-windows.patch"
@@ -40,44 +43,46 @@ source=("https://downloads.haskell.org/ghc/${pkgver}/ghc-${pkgver}-src.tar.xz"
         "0006-configure-allow-the-system-gmp-with-the-distro-toolchain.patch"
         "0007-configure-strip-cr-in-the-js-preprocessor-check.patch"
         "0008-hadrian-skip-the-bundled-toolchain-in-a-distro-bindist.patch"
-        "0009-hadrian-bootstrap-with-win32-instead-of-unix.patch"
         "0010-rts-linker-resolve-pc64-relocations-from-the-field-end.patch"
         "0011-write-the-manifest-path-with-forward-slashes.patch"
         "0012-rts-linker-register-renamed-bfd-imports.patch"
         "0013-keep-init_ghc_hs_iface-when-linking-a-dll.patch"
-        "0014-testsuite-ignore-archive-member-numbers-in-t11223.patch")
+        "0014-testsuite-ignore-archive-member-numbers-in-t11223.patch"
+        "0015-hadrian-take-the-new-th-libraries-from-a-9.14-boot-compiler.patch")
 noextract=()
 
-# Hadrian's dependencies, from hadrian/bootstrap/plan-bootstrap-9_12_4.json:
+# Hadrian's dependencies, from hadrian-cabal.project.freeze:
 # <package>-<version>:<Hackage revision of its .cabal file>
 _hadrian_deps=(
   base16-bytestring-1.0.2.0:1
   clock-0.8.4:0
   cryptohash-sha256-0.11.102.1:6
-  extra-1.8:0
+  extra-1.8.1:0
   filepattern-0.1.3:0
-  hashable-1.5.0.0:1
+  hashable-1.5.1.0:0
   heaps-0.4.1:0
   js-dgtable-0.5.2:0
   js-flot-0.8.3:0
-  js-jquery-3.3.1:0
-  primitive-0.9.0.0:2
+  js-jquery-3.7.1:0
+  primitive-0.9.1.0:1
+  random-1.3.1:1
+  shake-0.19.9:0
   splitmix-0.1.1:0
-  random-1.3.0:0
-  unordered-containers-0.2.20:4
+  unordered-containers-0.2.21.1:0
   utf8-string-1.0.2:0
-  shake-0.19.8:0
 )
 for _dep in "${_hadrian_deps[@]}"; do
-  source+=("https://hackage.haskell.org/package/${_dep%:*}/${_dep%:*}.tar.gz"
-           "${_dep%:*}-r${_dep##*:}.cabal::https://hackage.haskell.org/package/${_dep%:*}/revision/${_dep##*:}.cabal")
+  source+=("https://hackage.haskell.org/package/${_dep%:*}/${_dep%:*}.tar.gz")
   noextract+=("${_dep%:*}.tar.gz")
+  if [[ ${_dep##*:} != 0 ]]; then
+    source+=("${_dep%:*}-r${_dep##*:}.cabal::https://hackage.haskell.org/package/${_dep%:*}/revision/${_dep##*:}.cabal")
+  fi
 done
 
 sha256sums=('1cefc8d44479043590e2a1d6d7693f71ba6a77fa99df0e0530717a0fe370c7b4'
             '0a561c1f0113d0dd2f61e3633e2d1b5bfb47ad06e499bedf63810827dc1cfdda'
-            'd09e35ec9ed15685ede053a8589cb3d995dcbab3679edb439891591e9e91d672'
             '5b6c32ca47aa722ba3fef194cbf789d99374c4a8138287411cc64c50f021328f'
+            '73f347a87eed4632bd624aee10c41772099f6c02808892cd239c1c337d62f459'
             '0dd4d6f6580df9a59339ea34846b8a81db4ab81dbe25ce3c7078af0a3484d3cd'
             '6e9cac3dcc6f16ffe9a836e2e4067bbe04521b0de22a9f10a58b47aa93c25bef'
             'ce11c538ef1e402ca31c21318d298423efb12c8c9bf5ca6056351d88e8853be7'
@@ -86,44 +91,32 @@ sha256sums=('1cefc8d44479043590e2a1d6d7693f71ba6a77fa99df0e0530717a0fe370c7b4'
             '05d386b6e75319d3cb9c1ce714dd762ed25d6def78628fa75e6d3a3f98a8798b'
             'f5ab6b215a9e34d6a33781b285707ba7b2b00d8e6ea7665e41a8510809fedc0d'
             '07045825abd377a423c775cabb4a1250ea845a1c16da7bce47005f9c3065a294'
-            'd3d5e28d9f78f3883576cdf11f6af7343d21b0f33a75137e174dae297462a707'
             '467953751229cf60a5dc6a7f074c7dbe24feee00a5121cd8c856b21b92d37783'
             '32b356c37412a31244dcd185c9282aabbac4ad893315765051cd359bf7726d25'
             '7ade9fc2103867f20e525aed4cc6cafbee7ce85c9a56198e22faa2235fc7ea85'
             'eb29cca6c137f8809468048c469ebe00630b007f6393d7e51e182d7ae8732005'
             '00a9d19185c8689623554a9437954ac5a687100050627513482122cbd1a95263'
+            '777c93a10a68c9b5261ccf8298f3e9c2afacb322a0cc703565b2e16d8ebca5cc'
             '1d5a91143ef0e22157536093ec8e59d226a68220ec89378d5dcaeea86472c784'
             'a694e88f9ec9fc79f0b03f233d3fea592b68f70a34aac2ddb5bcaecb6562e2fd'
             '6ae9898afe788a5e334cd5fad5d18a3c2e8e59fa09aaf7b957dbb38a4767df2e'
-            'b938655b00cf204ce69abfff946021bed111d2609a9f7a9c22e28a1a202e9115'
             '73a7dc7163871a80837495039a099967b11f5c4fe70a118277842f7a713c6bf6'
             '0e9de2ccce261e7a5b027e842f6f47f50eb0e6059a0de98a5479f75aa8164107'
-            '2fa4ce5eae50560bba80f1883913cf2ed52b3d87fd290dae27d838c94f5389a1'
-            '57d9200fbea2e88e05e0be35925511764827b1c86d3214106b0b610f331fc40c'
+            '66a7d6d718646a7bda822d67550dc185c6e25ad1f7fecf06fc132e300098b598'
             'cc445d439ea2f65cac7604d3578aa2c3a62e5a91dc989f4ce5b3390db9e59636'
-            '372c1733d83b90045eb29da9f010fed79bfef8771ce65eb126a1d83ecc54a9a2'
-            'e58b3a8e18da5f6cd7e937e5fd683e500bb1f8276b3768269759119ca0cddb6a'
-            '2f23146cbe0325029927b221647695a4c7d6e97548ff731110979e34361f58ef'
+            'ed0b7c10ce92c9ffe45420dadc38c6d39db486ff3633ff13567cc9f75f79b112'
             '8763a4663a2d0b3c912400a547d66ae11b46a954403b6747272148e950aa0382'
-            '74ce60a23b8ef247b8bca71eeb38289e82b3b5e83b2383600b2c838a68218068'
             'e28dd65bee8083b17210134e22e01c6349dc33c3b7bd17705973cd014e9f20ac'
-            'f75cb4fa53c88c65794becdd48eb0d3b2b8abd89a3d5c19e87af91f5225c15e4'
             '1ba2f2a6b8d85da76c41f526c98903cbb107f8642e506c072c1e7e3c20fe5e7a'
-            '4c1c447a9a2fba0adba6d30678302a30c32b9dfde9e7aa9e9156483e1545096d'
-            'e0e0681f0da1130ede4e03a051630ea439c458cb97216cdb01771ebdbe44069b'
-            '59ab6c79159549ef94b584abce8e6d3b336014c2cce1337b59a8f637e2856df5'
-            '696d4bd291c94d736142d6182117dca4258d3ef28bfefdb649ac8b5ecd0999c7'
-            'de20bf4eff1f972088854c8efda6eaca2d3147aff62232c3707f059152638759'
+            'a087fa01a1c52f5386d43f5355f64841c5a4b56b53720090d66b5aa00bfeb106'
+            '44b4de41813c7bc5db8a57f87c3612a069b65086946268ba165097252ebd3d76'
+            '756b222c715bc6ef5ba81fa69cdbaa20c5c53beb6f16f174b8bacc93a6d239f0'
+            'd840ac83f265b0cfa2a678f8ec78627eb50cf9be2f067c52c8a4239c29b71a35'
+            'f64d1dbe08731d1b34fa604d6581f82d3b950b96be407b94fb542b166200ab28'
+            '4176d6e38c3b7813f019f2377466d9f01db842056eec1cdaa8a23b80ceddcb8a'
             'd678c41a603a62032cf7e5f8336bb8222c93990e4b59c8b291b7ca26c7eb12c7'
-            '8f92088f1c51c8d4569279a07565f8aa6b534a6735615b2295d2961dec8f1783'
-            '6b5067e65625d777e31f151f5fcec351091d9de832183ca2a2a864e1cfd4f1b1'
-            'e5b7016e43a8f4822ebcf8cacaaa737beb62d370b988b5c69e95105d9f0fd582'
-            'd9cfb287cf00592d39dc9c3cac8b99627ea08f2c01798e70130fc39f7c90f11d'
-            '233cbcdda6c2698932bb391ce0935fb44f80c115621ee815a21ed33ac8ede422'
-            'ee48deada7600370728c4156cb002441de770d0121ae33a68139a9ed9c19b09a'
-            '79416292186feeaf1f60e49ac5a1ffae9bf1b120e040a74bf0e81ca7f1d31d3f'
-            '6384e33a26a2590bf33719e88881076b899ac4b5340c1c9271e4caa37e9d6535'
-            '03c8f06de478e07ad6fde95984c9206920106d0d8432ecb7ab825ef108d45382')
+            'e8ac23020ac14c7f87e8f6f104fe3969c22d4c18e41f5f6270c850b9c03a279a'
+            'ee48deada7600370728c4156cb002441de770d0121ae33a68139a9ed9c19b09a')
 
 apply_patch_with_msg() {
   for _patch in "$@"; do
@@ -132,12 +125,17 @@ apply_patch_with_msg() {
   done
 }
 
+_cabal() {
+  CABAL_DIR="$(cygpath -w "${srcdir}/cabal-dir")" cabal \
+    --project-file="$(cygpath -m "${srcdir}/${_realname}-${pkgver}/hadrian/cabal.project")" "$@"
+}
+
 _hadrian() {
   local _flavour=release
   # GHC writes split sections on Windows as COMDATs in a syntax that only
   # LLVM's assembler reads; GNU as stops at ",one_only,".
   [[ ${MSYSTEM} == CLANG* ]] || _flavour+=+no_split_sections
-  hadrian/bootstrap/_build/bin/hadrian.exe -j"$(nproc)" \
+  "$(cygpath -u "$(_cabal list-bin exe:hadrian)")" -j"$(nproc)" \
     --flavour="${_flavour}" --docs=none "$@"
 }
 
@@ -153,29 +151,38 @@ prepare() {
     0006-configure-allow-the-system-gmp-with-the-distro-toolchain.patch \
     0007-configure-strip-cr-in-the-js-preprocessor-check.patch \
     0008-hadrian-skip-the-bundled-toolchain-in-a-distro-bindist.patch \
-    0009-hadrian-bootstrap-with-win32-instead-of-unix.patch \
     0010-rts-linker-resolve-pc64-relocations-from-the-field-end.patch \
     0011-write-the-manifest-path-with-forward-slashes.patch \
     0012-rts-linker-register-renamed-bfd-imports.patch \
     0013-keep-init_ghc_hs_iface-when-linking-a-dll.patch \
-    0014-testsuite-ignore-archive-member-numbers-in-t11223.patch
+    0014-testsuite-ignore-archive-member-numbers-in-t11223.patch \
+    0015-hadrian-take-the-new-th-libraries-from-a-9.14-boot-compiler.patch
 
-  # bootstrap.py downloads only what is missing here, and checks every file.
-  local _tarballs=hadrian/bootstrap/_build/tarballs _dep
-  mkdir -p "${_tarballs}"
+  # Hadrian's dependencies as a local repository without an index; a
+  # <package>-<version>.cabal file beside a tarball replaces its .cabal.
+  local _repo="${srcdir}/hackage" _dep
+  rm -rf "${_repo}" "${srcdir}/cabal-dir"
+  mkdir -p "${_repo}" "${srcdir}/cabal-dir"
+  touch "${srcdir}/cabal-dir/config"
   for _dep in "${_hadrian_deps[@]}"; do
-    cp "${srcdir}/${_dep%:*}.tar.gz" "${_tarballs}/"
-    cp "${srcdir}/${_dep%:*}-r${_dep##*:}.cabal" "${_tarballs}/${_dep%-*}.cabal"
+    cp "${srcdir}/${_dep%:*}.tar.gz" "${_repo}/"
+    if [[ ${_dep##*:} != 0 ]]; then
+      cp "${srcdir}/${_dep%:*}-r${_dep##*:}.cabal" "${_repo}/${_dep%:*}.cabal"
+    fi
   done
+  cp "${srcdir}/hadrian-cabal.project.freeze" hadrian/cabal.project.freeze
+  cat > hadrian/cabal.project.local <<EOF
+repository pinned
+  url: file+noindex:$(cygpath -m "${_repo}")
+active-repositories: pinned
+EOF
 }
 
 build() {
   cd "${_realname}-${pkgver}"
-  local _boot
-  _boot="$(cygpath -m "${srcdir}/ghc-${_bootver}-x86_64-unknown-mingw32/bin/ghc.exe")"
-
-  (cd hadrian/bootstrap &&
-    python bootstrap.py -w "${_boot}" -d plan-bootstrap-9_12_4.json --no-archive)
+  # The options hadrian/build-cabal builds it with.
+  _cabal build -j"$(nproc)" --disable-documentation --disable-profiling \
+    --disable-library-profiling exe:hadrian
 
   local -a _toolchain
   case "${MSYSTEM}" in
@@ -190,9 +197,10 @@ build() {
       _toolchain=(CC=gcc CXX=g++ LD=ld CONF_GCC_LINKER_OPTS_STAGE2=-static-libgcc)
       ;;
   esac
-  # configure looks in /mingw64/bin first for the testsuite's Python.
+  # configure looks in /mingw64/bin first for the Python that Hadrian runs
+  # scripts and the testsuite with.
   ./configure \
-    GHC="${_boot}" \
+    GHC="$(cygpath -m "${MINGW_PREFIX}/bin/ghc.exe")" \
     PYTHON="${MINGW_PREFIX}/bin/python3" \
     "${_toolchain[@]}" \
     --enable-distro-toolchain \

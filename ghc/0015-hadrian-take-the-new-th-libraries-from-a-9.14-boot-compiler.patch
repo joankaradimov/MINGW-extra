@@ -1,0 +1,60 @@
+Take template-haskell-lift and -quasiquoter from a 9.14 boot compiler.
+
+Hadrian builds both libraries in-tree at stage 0, as boot compilers before
+9.14 lack them.  A 9.14 boot compiler ships them, and its containers
+depends on its own template-haskell-lift, so stage 0 saw two copies and
+stopped: "rule finished running but did not produce file:
+_build/stage0/inplace/package.conf.d/template-haskell-lift-0.1.0.0-539a.conf".
+Build them at stage 0 only for an older boot compiler, and name them in
+stage 1's list, which took them from stage 0's.
+
+Upstream: not submitted (master still builds both at stage 0)
+Applies-to: all environments
+
+--- a/hadrian/src/Settings/Default.hs
++++ b/hadrian/src/Settings/Default.hs
+@@ -14,6 +14,7 @@
+     ) where
+ 
+ import qualified Data.Set as Set
++import Data.Version.Extra
+ 
+ import qualified Hadrian.Builder.Sphinx
+ import qualified Hadrian.Builder.Tar
+@@ -80,6 +81,7 @@
+ stage0Packages :: Action [Package]
+ stage0Packages = do
+     cross <- flag CrossCompiling
++    bootVersion <- readVersion <$> setting GhcVersion
+     return $ [ cabalSyntax
+              , cabal
+              , compiler
+@@ -108,8 +110,6 @@
+              , semaphoreCompat -- depends on
+              , text -- depends on thLift
+              , time -- depends on win32
+-             , thLift -- new library not yet present for boot compilers
+-             , thQuasiquoter -- new library not yet present for boot compilers
+              , unlit
+              , if windowsHost then win32 else unix
+              -- We must use the in-tree `Win32` as the version
+@@ -121,6 +121,10 @@
+              ]
+           ++ [ terminfo | not windowsHost, not cross ]
+           ++ [ timeout  | windowsHost                ]
++          -- New libraries not yet present for boot compilers before 9.14.
++          -- A later one ships them, and its containers depends on its own
++          -- template-haskell-lift, which an in-tree copy would duplicate.
++          ++ [ p | bootVersion < makeVersion [9,14], p <- [thLift, thQuasiquoter] ]
+ 
+ -- | Packages built in 'Stage1' by default. You can change this in "UserSettings".
+ stage1Packages :: Action [Package]
+@@ -173,6 +177,8 @@
+         , stm
+         , templateHaskell
+         , text
++        , thLift
++        , thQuasiquoter
+         , transformers
+         , unlit
+         , xhtml
