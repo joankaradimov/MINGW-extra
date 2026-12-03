@@ -5,8 +5,6 @@ pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
 pkgver=3.18.2.0
 pkgrel=2
-# cabal.bootstrap.project.freeze pins this ghc's own packages by version.
-_ghcver=9.14.2
 pkgdesc="The command-line interface for Cabal and Hackage (mingw-w64)"
 arch=('any')
 mingw_arch=('ucrt64' 'clang64')
@@ -22,10 +20,12 @@ depends=("${MINGW_PACKAGE_PREFIX}-ghc"
          "${MINGW_PACKAGE_PREFIX}-gmp"
          "${MINGW_PACKAGE_PREFIX}-libsystre"
          "${MINGW_PACKAGE_PREFIX}-zlib")
-# Built with the packaged cabal-install.  Without one, 3.18.2.0-1 shows how
-# to start over with upstream's bootstrap/bootstrap.py.
+# Built with the packaged cabal-install and ghc; cabal.bootstrap.project.freeze
+# pins that ghc's own packages: regenerate it when ghc changes.  Without a
+# cabal-install, 3.18.2.0-1 shows how to start over with upstream's
+# bootstrap/bootstrap.py.
 makedepends=("${MINGW_PACKAGE_PREFIX}-cabal-install"
-             "${MINGW_PACKAGE_PREFIX}-ghc=${_ghcver}"
+             "${MINGW_PACKAGE_PREFIX}-ghc"
              "${MINGW_PACKAGE_PREFIX}-pkgconf")
 source=("${_realname}-${pkgver}.tar.gz::https://github.com/haskell/cabal/archive/refs/tags/cabal-install-v${pkgver}.tar.gz"
         "cabal.bootstrap.project.freeze"
@@ -34,7 +34,7 @@ source=("${_realname}-${pkgver}.tar.gz::https://github.com/haskell/cabal/archive
 noextract=("${_realname}-${pkgver}.tar.gz")
 
 # The Hackage packages of cabal.bootstrap.project.freeze, which is cabal's
-# plan for upstream's cabal.bootstrap.project with this ghc, without
+# plan for upstream's cabal.bootstrap.project with the packaged ghc, without
 # regex-posix-clib (0001):
 # <package>-<version>:<Hackage revision of its .cabal file>
 _hackage_deps=(
