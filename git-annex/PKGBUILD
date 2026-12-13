@@ -35,7 +35,7 @@ makedepends=("${MINGW_PACKAGE_PREFIX}-cabal-install"
              "git"
              "perl")
 optdepends=("${MINGW_PACKAGE_PREFIX}-gnupg: encrypted special remotes")
-source=("${_realname}::git+https://git.joeyh.name/git/git-annex.git#tag=${pkgver}"
+source=("${_realname}::git://git-annex.branchable.com/#tag=${pkgver}"
         "cabal.project.freeze"
         "0001-regex-posix-link-msys2-regex.patch"
         "0002-blake3-link-the-system-libblake3.patch"
