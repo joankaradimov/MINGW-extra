@@ -56,6 +56,8 @@ MAKEPKG_FLAGS = [
 
 GPG_TIMEOUT = 60
 
+FETCH_ATTEMPTS = 5
+
 # Anything a single package can throw that should fail only that package.
 BUILD_FAILURES = (RuntimeError, OSError, shutil.Error, subprocess.SubprocessError)
 
@@ -175,6 +177,28 @@ def receive_keys(info: srcinfo.SrcInfo) -> None:
             print(f"warning: could not import {key}: {result.stderr.strip()}")
 
 
+def fetch_sources(makepkg: str, work: str, env: dict[str, str]) -> bool:
+    """Download and verify the sources, retrying a failure; whether it worked.
+
+    Hackage serves revised .cabal files uncached from its origin, which breaks
+    roughly one response in three hundred mid-transfer, and a Haskell
+    application fetches a hundred of them.  makepkg stops at the first failed
+    download but keeps the files it has, so each attempt fetches only the
+    rest.  A broken transfer can leave a .part file that makepkg would resume
+    with a range request, which that endpoint ignores, so those go first.
+    """
+    srcdest = env.get("SRCDEST") or work
+    for attempt in range(1, FETCH_ATTEMPTS + 1):
+        result = subprocess.run([makepkg, "--verifysource", "--noconfirm"], cwd=work, env=env)
+        if result.returncode == 0:
+            return True
+        for part in glob.glob(os.path.join(srcdest, "*.part")):
+            os.remove(part)
+        if attempt < FETCH_ATTEMPTS:
+            print(f"note: fetching the sources failed, attempt {attempt} of {FETCH_ATTEMPTS}")
+    return False
+
+
 def stage(staging: str, environment: str, packages: list[str]) -> None:
     """Add packages to a local staging repository.
 
@@ -242,6 +266,8 @@ def build_one(root: str, directory: str, environment: str, build_root: str,
         child["CHERE_INVOKING"] = "1"
 
         makepkg = ENVIRONMENTS[environment].makepkg
+        if not fetch_sources(makepkg, work, child):
+            raise BuildError(f"{makepkg} could not fetch the sources of {directory} ({environment})")
         result = subprocess.run([makepkg] + MAKEPKG_FLAGS, cwd=work, env=child)
         if result.returncode != 0:
             raise BuildError(f"{makepkg} failed for {directory} ({environment})")

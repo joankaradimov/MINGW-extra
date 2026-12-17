@@ -292,6 +292,44 @@ class Packager(unittest.TestCase):
             self.assertRegex(build.packager(), self.MAKEPKG_FORMAT)
 
 
+class FetchSources(TemporaryTree):
+    """Flaky downloads are retried before the build, not failed with it."""
+
+    def fetch(self, returncodes: list[int], env: dict[str, str] | None = None):
+        results = [subprocess.CompletedProcess([], code) for code in returncodes]
+        with mock.patch.object(build.subprocess, "run", side_effect=results) as run, \
+                mock.patch("builtins.print"):
+            fetched = build.fetch_sources("makepkg-mingw", self.directory, env or {})
+        return fetched, run
+
+    def test_a_failed_download_is_retried_without_its_partial_file(self):
+        self.write("broken.cabal.part", b"half")
+        self.write("whole.tar.gz", b"all")
+        fetched, run = self.fetch([1, 0])
+        self.assertTrue(fetched)
+        self.assertEqual(run.call_count, 2)
+        self.assertFalse(os.path.exists(os.path.join(self.directory, "broken.cabal.part")))
+        self.assertTrue(os.path.exists(os.path.join(self.directory, "whole.tar.gz")))
+
+    def test_it_gives_up_after_the_last_attempt(self):
+        fetched, run = self.fetch([1] * build.FETCH_ATTEMPTS)
+        self.assertFalse(fetched)
+        self.assertEqual(run.call_count, build.FETCH_ATTEMPTS)
+
+    def test_partial_files_are_cleared_from_srcdest(self):
+        self.write("sources/broken.cabal.part", b"half")
+        self.write("here.part", b"kept")
+        self.fetch([1, 0], {"SRCDEST": os.path.join(self.directory, "sources")})
+        self.assertFalse(os.path.exists(os.path.join(self.directory, "sources", "broken.cabal.part")))
+        self.assertTrue(os.path.exists(os.path.join(self.directory, "here.part")))
+
+    def test_fetching_installs_no_dependencies(self):
+        _, run = self.fetch([0])
+        command = run.call_args.args[0]
+        self.assertIn("--verifysource", command)
+        self.assertNotIn("--syncdeps", command)
+
+
 def fake(directory: str, pkgnames: list[str], depends: list[str],
          provides: list[str] | None = None, environment: str = "ucrt64") -> SrcInfo:
     return SrcInfo(directory=directory, environment=environment, pkgbase=directory,
