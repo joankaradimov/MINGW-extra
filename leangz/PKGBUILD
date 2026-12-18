@@ -3,7 +3,10 @@
 _realname=leangz
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
-pkgver=0.1.21
+# The release lean pins in its CMakeLists.txt, a pre-release from a fork of
+# digama0/leangz. Older ones cannot compress the .olean files of Lean 4.37.
+_tag=0.1.22-pre2
+pkgver=${_tag/-/}
 pkgrel=1
 pkgdesc="Lean 4 .olean compressor and the leantar archiver (mingw-w64)"
 arch=('any')
@@ -18,10 +21,10 @@ makedepends=("${MINGW_PACKAGE_PREFIX}-rust"
 # The zstd-sys release in leangz's Cargo.lock, patched to link zstd
 # dynamically and swapped in with [patch.crates-io].
 _zstd_sys_ver='2.0.15+zstd.1.5.7'
-source=("${_realname}-${pkgver}.tar.gz::https://github.com/digama0/leangz/archive/refs/tags/v${pkgver}.tar.gz"
+source=("${_realname}-${_tag}.tar.gz::https://github.com/Kha/leangz/archive/refs/tags/v${_tag}.tar.gz"
         "zstd-sys-${_zstd_sys_ver}.tar.gz::https://static.crates.io/crates/zstd-sys/${_zstd_sys_ver}/download"
         '0001-zstd-sys-link-the-mingw-zstd-dynamically.patch')
-sha256sums=('3362da6b4f88e24d30e397414b6400a7a265dec8cf6367cf2664897b3c96ed57'
+sha256sums=('b4d822119a1fcdc97e2ac3457fbf324e653a51d644049599ceda152330e8e95d'
             'eb81183ddd97d0c74cedf1d50d85c8d08c1b8b68ee863bdee9e706eedba1a237'
             '76a12f51ab77a2bd3824c5b9efe49c8b7e93de064a97b1bf5fd1a23787dfec05')
 
@@ -35,7 +38,7 @@ prepare() {
   patch -d "zstd-sys-${_zstd_sys_ver}" -Np1 \
     -i "${srcdir}/0001-zstd-sys-link-the-mingw-zstd-dynamically.patch"
 
-  cd "${_realname}-${pkgver}"
+  cd "${_realname}-${_tag}"
   cat >> Cargo.toml <<END
 
 [patch.crates-io]
@@ -46,21 +49,21 @@ END
 }
 
 build() {
-  cd "${_realname}-${pkgver}"
+  cd "${_realname}-${_tag}"
 
   _cargo_env
   cargo build --release --frozen
 }
 
 check() {
-  cd "${_realname}-${pkgver}"
+  cd "${_realname}-${_tag}"
 
   _cargo_env
   cargo test --release --frozen
 }
 
 package() {
-  cd "${_realname}-${pkgver}"
+  cd "${_realname}-${_tag}"
 
   _cargo_env
   cargo install \
