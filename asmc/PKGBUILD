@@ -3,8 +3,8 @@
 _realname=asmc
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
-_commit=4a93cb6f42b00398aa205837b43968a1ddbb7376
-pkgver=2.41.05
+_commit=cfb83d49a8ab6215b5a90492b5f02b8edc1bcda6
+pkgver=2.41.09
 pkgrel=1
 pkgdesc="Asmc Macro Assembler, compatible with MASM (mingw-w64)"
 arch=('any')
@@ -28,7 +28,7 @@ source=("${_realname}-${_commit}.tar.gz::https://github.com/nidud/asmc/archive/$
         '0003-swap-to-the-store-form-only-when-just-rex-b-is-set.patch'
         '0004-build-against-ucrt.patch'
         'test-asmc.asm')
-sha256sums=('aeefc899b8e08511720ceb90617f6245309637a14fe43d50b07e808cc6934914'
+sha256sums=('e8d849ba4a8902864e1e3597af6459d86983605cb7597733102eb2cc26008bb4'
             '512bf35bf3a418bb75d5fed4671e895044f9b516674de6778726e5baf853bdcb'
             '9043506c23f03be05acc981d0fd07dcefc7db30f92376f0b596300aa4b3849d2'
             'caab538757fc63f9b95eb73f0a249c196cb75a61c22b0d7a6d05ad610b3c12df'
