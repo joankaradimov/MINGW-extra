@@ -5,7 +5,7 @@ pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
 # The release lean pins in its CMakeLists.txt. Its check() compares the
 # counterexamples bv_decide reports, and other releases find other ones.
-pkgver=2.1.2
+pkgver=3.0.1
 pkgrel=1
 pkgdesc="Simplified, fast and reliable CDCL SAT solver (mingw-w64)"
 arch=('any')
@@ -19,14 +19,12 @@ license=('spdx:MIT')
 makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
              'make')
 depends=("${MINGW_PACKAGE_PREFIX}-cc-libs")
-# For the CNF suite's solution checker; without it the suite skips the check.
-checkdepends=("${MINGW_PACKAGE_PREFIX}-zlib")
 source=("${_realname}-${pkgver}.tar.gz::https://github.com/arminbiere/cadical/archive/refs/tags/rel-${pkgver}.tar.gz"
         '0001-configure-build-mobical-only-with-mmap-and-fork.patch'
         '0002-test-run-the-test-suites-on-windows.patch')
-sha256sums=('292c2bb8d712d6d05fce3d3df63b922b8fa45e03974a79f7bae5bf68c284f131'
-            '57a3c215b6cd0066f4e19652ce16263ff80220d40ff8e3df5e26945e1e28b125'
-            '807de23bf1fb3026ee4a20b15428a4ce3ace820703658ecac5c8c243c8ad9bb0')
+sha256sums=('0a8ea563b5a25f5aa064634814edab45cc0e45111ea0f5d412a565f806fd7e11'
+            '3e5609028bab10d5dab42308c110c39963c993464d1a19bb55c62805af885b7c'
+            '13117b8ddde0662c1221c64fc9c51b17d5efc802242a78b2609d8c342ed6e989')
 
 prepare() {
   cd "${_realname}-rel-${pkgver}"

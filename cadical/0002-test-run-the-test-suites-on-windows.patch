@@ -2,23 +2,38 @@ Run the test suites on Windows.
 
 Five API tests use alarm and SIGALRM (terminate, cipasir, parcompwrite),
 fork (cfreeze) or setenv (apitrace). MinGW provides none of them, so the
-tests fail to compile. Skip them when the compiler targets Windows.
+tests fail to compile. Skip them when the compiler targets Windows, the
+way run.sh already skips parcompwrite on Darwin.
 
 example_tracer writes its proofs under /tmp. A native Windows program
 resolves that against the root of the current drive, which usually has
 no tmp directory, so on Windows it writes them to the working directory.
 
-The CNF suite checks each solution with precochk, which compares the
-solver's output byte by byte against '\n'. On Windows the solver writes
-its output in text mode, as '\r\n', and precochk rejects every
-satisfiable result. Skip the '\r' as it reads.
+The CNF suite checks each solution with dimocheck, and goes on without it
+when it fails to compile. It includes a config.h that the release lacks,
+which breaks it everywhere, and uses getrusage, which Windows lacks, for
+its statistics. Drop both, and -lz, which it does not need.
 
-Upstream: not submitted
+Upstream: not submitted; 3.1.1 drops -lz
 Applies-to: all environments
 
+--- a/test/api/example_tracer.cpp
++++ b/test/api/example_tracer.cpp
+@@ -39,7 +39,11 @@ int main () {
+   char frat_proof_path[128];
+   char veripb_proof_path[128];
+ 
++#ifdef _WIN32
++  const char *prefix = "cadical-api-test-example-tracer";
++#else
+   const char *prefix = "/tmp/cadical-api-test-example-tracer";
++#endif
+   size_t pid = (size_t) getpid ();
+ 
+   snprintf (lrat_proof_path, 128, "%s-%zu-lrat.proof", prefix, pid);
 --- a/test/api/run.sh
 +++ b/test/api/run.sh
-@@ -67,7 +67,24 @@
+@@ -68,6 +68,14 @@ cmd () {
    status=$?
  }
  
@@ -31,11 +46,18 @@ Applies-to: all environments
 +esac
 +
  run () {
+   if test x"$1" = xparcompwrite -a x`uname -o` = xDarwin
+   then
+@@ -75,6 +83,16 @@ run () {
+     skipped=`expr $skipped + 1`
+     return
+   fi
 +  case "$posixonly" in
 +    *" $1 "*)
 +      if test $windows = yes
 +      then
 +        msg "skipping API test ${HILITE}'$1'${NORMAL} on Windows"
++        skipped=`expr $skipped + 1`
 +        return
 +      fi
 +      ;;
@@ -43,53 +65,70 @@ Applies-to: all environments
    msg "running API test ${HILITE}'$1'${NORMAL}"
    if [ -f $tests/$1.c ]
    then
---- a/test/api/example_tracer.cpp
-+++ b/test/api/example_tracer.cpp
-@@ -25,8 +25,13 @@
+--- a/test/cnf/dimocheck.c
++++ b/test/cnf/dimocheck.c
+@@ -39,8 +39,6 @@ static const char * usage =
+ ;
+ // clang-format on
  
-   Solver *solver = new Solver;
- 
--  File *f1 = File::write (0, "/tmp/lrat.proof");
--  File *f2 = File::write (0, "/tmp/frat.proof");
-+#ifdef _WIN32
-+#define PROOF_DIR ""
-+#else
-+#define PROOF_DIR "/tmp/"
-+#endif
-+  File *f1 = File::write (0, PROOF_DIR "lrat.proof");
-+  File *f2 = File::write (0, PROOF_DIR "frat.proof");
- 
-   InternalTracer *t1 = new LratChecker (0);
-   InternalTracer *t2 = new Checker (0);
-@@ -41,7 +46,7 @@
-   solver->connect_proof_tracer (t2, 0);
-   solver->connect_proof_tracer (ft1, 1);
-   solver->set ("veripb", 4);
--  solver->trace_proof ("/tmp/veripb.proof");
-+  solver->trace_proof (PROOF_DIR "veripb.proof");
-   solver->connect_proof_tracer (ft2, 0, 1);
-   solver->connect_proof_tracer (st1, 1);
-   solver->connect_proof_tracer (st2, 0);
---- a/test/cnf/precochk.c
-+++ b/test/cnf/precochk.c
-@@ -10,6 +10,20 @@
+-#include "config.h"
+-
+ #include <assert.h>
+ #include <limits.h>
+ #include <stdarg.h>
+@@ -49,7 +47,16 @@ static const char * usage =
+ #include <stdlib.h>
  #include <string.h>
- #include <zlib.h>
  
-+/* A solver on Windows writes its output in text mode, ending lines with
-+ * '\r\n'.  No '\r' means anything here, so skip them all.
-+ */
-+static int getc_skipping_cr (gzFile file) {
-+  int ch;
-+  do
-+    ch = gzgetc (file);
-+  while (ch == '\r');
-+  return ch;
-+}
++#ifndef _WIN32
+ #include <sys/resource.h>
++#endif
 +
-+#undef gzgetc
-+#define gzgetc getc_skipping_cr
-+
- static void die (const char *msg, ...) {
-   va_list ap;
-   fputs ("*** precochk: ", stdout);
++#ifndef VERSION
++#define VERSION "unknown"
++#endif
++#ifndef COMPILE
++#define COMPILE "cc"
++#endif
+ 
+ #define PREFIX "[dimocheck] "
+ 
+@@ -1079,6 +1086,7 @@ static void can_not_combine (const char *a, const char *b) {
+ 
+ size_t maximum_resident_set_size (void) {
+   size_t res = 0;
++#ifndef _WIN32
+   struct rusage u;
+   if (!getrusage (RUSAGE_SELF, &u)) {
+     res = (size_t) u.ru_maxrss;
+@@ -1086,16 +1094,19 @@ size_t maximum_resident_set_size (void) {
+     res <<= 10;
+ #endif
+   }
++#endif
+   return res;
+ }
+ 
+ static double process_time (void) {
+   double res = 0;
++#ifndef _WIN32
+   struct rusage u;
+   if (!getrusage (RUSAGE_SELF, &u)) {
+     res = u.ru_utime.tv_sec + 1e-6 * u.ru_utime.tv_usec;
+     res += u.ru_stime.tv_sec + 1e-6 * u.ru_stime.tv_usec;
+   }
++#endif
+   return res;
+ }
+ 
+--- a/test/cnf/run.sh
++++ b/test/cnf/run.sh
+@@ -52,7 +52,7 @@ then
+ 
+   if [ ! -f $solutionchecker -o ../test/cnf/dimocheck.c -nt $solutionchecker ]
+   then
+-    cmd="cc -O -o $solutionchecker ../test/cnf/dimocheck.c -lz"
++    cmd="cc -O -o $solutionchecker ../test/cnf/dimocheck.c"
+     cecho "$cmd"
+     if $cmd 2>/dev/null
+     then
