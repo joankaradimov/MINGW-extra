@@ -33,7 +33,7 @@ checked as committed), takes its first remote source and fetches upstream's inde
 
 | The source is… | The index is… |
 |---|---|
-| on GitHub, or any `git+` URL | the tags, by `git ls-remote` (GitHub over SSH) |
+| on GitHub, or any `git+` or `git://` URL | the tags, by `git ls-remote` (GitHub over SSH) |
 | a PyPI sdist | PyPI's release list; yanked releases are never a target |
 | on SourceForge | the project's RSS feed |
 | any other tarball | the directory listing beside it |

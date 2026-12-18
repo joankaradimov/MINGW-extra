@@ -82,6 +82,12 @@ def source_url(entry):
 def is_remote(url):
     return re.match(r"^(?:git\+)?[a-z][a-z0-9+.-]*://", url) is not None
 
+
+def git_remote(url):
+    """The repository of a source that makepkg clones with git, else None."""
+    m = re.match(r"(?:git\+|(?=git://))([^#]+)", url)
+    return m[1] if m else None
+
 # ---------------------------------------------------------------- fetching
 
 
@@ -234,7 +240,7 @@ def find_pin(url, vars_, pkgver):
         re.search(r"/archive/([0-9a-f]{40})\.", url)
     if m:
         return m[1]
-    if url.startswith("git+") and "#" not in url:
+    if git_remote(url) and "#" not in url:
         if re.fullmatch(r"[0-9a-f]{7,40}", vars_.get("_commit", "")):
             return vars_["_commit"]
         m = re.search(r"\.g?([0-9a-f]{7,40})$", pkgver)
@@ -301,8 +307,8 @@ def probe(recipe):
     if pin:
         if gh:
             remote = f"git@github.com:{gh[0]}/{gh[1]}.git"
-        elif url.startswith("git+"):
-            remote = url[4:].split("#")[0]
+        elif git_remote(url):
+            remote = git_remote(url)
         else:
             return dict(res, status="error", error=f"no way to find HEAD for {url}")
         return dict(res, **probe_commit(remote, gh, pin))
@@ -311,8 +317,8 @@ def probe(recipe):
     withdrawn = {}
     if gh:
         kind, entries = "github tags", git_tags(f"git@github.com:{gh[0]}/{gh[1]}.git")
-    elif url.startswith("git+"):
-        kind, entries = "git tags", git_tags(url[4:].split("#")[0])
+    elif git_remote(url):
+        kind, entries = "git tags", git_tags(git_remote(url))
     elif (p := re.search(r"(?:pypi\.org|pythonhosted\.org)/packages/source/./([^/]+)/", url)):
         kind, (entries, withdrawn) = "pypi", pypi_releases(p[1])
     elif (s := re.search(r"downloads\.sourceforge\.net/(?:project/)?([^/]+)/", url)
