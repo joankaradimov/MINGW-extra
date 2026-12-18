@@ -1,0 +1,27 @@
+Let MinGW see __int128 before the portable mul-mod test hides it.
+
+uint64_mul_mod_portable.sh undefines __SIZEOF_INT128__ before it
+includes lean.h, so that lean_uint64_mul_mod takes its fallback. The
+first system header pulls in MinGW-w64's _mingw.h, which reads the
+missing macro as a compiler without __int128: with GCC it declares
+`typedef int __int128`, which GCC rejects as two types in one
+declaration, and with Clang it defines the macro again, so lean.h takes
+the 128-bit path and the fallback goes untested. Include <stdint.h>
+while the macro is still there; _mingw.h is guarded and does not run
+again.
+
+Upstream: not submitted
+Applies-to: all environments
+
+--- a/tests/misc/uint64_mul_mod_portable.sh
++++ b/tests/misc/uint64_mul_mod_portable.sh
+@@ -1,4 +1,9 @@
+ cat > "$TMP_DIR/test.c" <<'EOF'
++/* MinGW-w64's _mingw.h, which every system header includes, declares
++   __int128 itself where __SIZEOF_INT128__ is undefined, and GCC rejects
++   that; with Clang it defines the macro again.  Have it seen first. */
++#include <stdint.h>
++
+ #if defined(__SIZEOF_INT128__)
+ #define LEAN_TEST_HAS_UINT128
+ #undef __SIZEOF_INT128__

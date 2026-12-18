@@ -19,93 +19,13 @@ releases, behave as before.
 Upstream: not submitted
 Applies-to: all environments
 
---- a/src/lake/Lake/Config/InstallPath.lean
-+++ b/src/lake/Lake/Config/InstallPath.lean
-@@ -74,6 +74,10 @@
- public def leanArExe (sysroot : FilePath) :=
-   sysroot / "bin" / "llvm-ar" |>.addExtension FilePath.exeExtension
- 
-+/-- Path of `bsdtar` in a Lean installation that provides one. -/
-+public def leanTarExe (sysroot : FilePath) :=
-+  sysroot / "bin" / "bsdtar" |>.addExtension FilePath.exeExtension
-+
- /-- Standard path of `clang` in a Lean installation. -/
- public def leanCcExe (sysroot : FilePath) :=
-   sysroot / "bin" / "clang" |>.addExtension FilePath.exeExtension
-@@ -136,6 +140,7 @@
-   sharedDynlibs := leanSharedDynlibs sysroot
-   sharedDynlib := leanSharedDynlib sysroot
-   ar : FilePath := "ar"
-+  tar : FilePath := "tar"
-   cc : FilePath := "cc"
-   customCc : Bool := true
-   cFlags := getCFlags'.push "-Wno-unused-command-line-argument"
-@@ -245,18 +250,18 @@
- 
- Does the following:
- 1. Find `lean`'s githash.
--2. Finds the  `ar` and `cc` to use with Lean.
-+2. Finds the  `ar`, `tar` and `cc` to use with Lean.
- 3. Computes the sub-paths of the Lean install.
- 
- For (1), If `lake` is not-collocated with `lean`, invoke `lean --githash`;
- otherwise, use Lake's `Lean.githash`. If the invocation fails, `githash` is
- set to the empty string.
- 
--For (2), if `LEAN_AR` or `LEAN_CC` are defined, it uses those paths.
--Otherwise, if Lean is packaged with an `llvm-ar` and/or `clang`, use them.
-+For (2), if `LEAN_AR`, `LEAN_TAR` or `LEAN_CC` are defined, it uses those paths.
-+Otherwise, if Lean is packaged with an `llvm-ar`, `bsdtar` and/or `clang`, use them.
- If not, use the `ar` and/or `cc` from the `AR` / `CC` environment variables
--or the system's `PATH`. This last step is needed because internal builds of
--Lean do not bundle these tools (unlike user-facing releases).
-+or the system's `PATH`, and the system's `tar`. This last step is needed because
-+internal builds of Lean do not bundle these tools (unlike user-facing releases).
- 
- We also track whether `LEAN_CC` was set to determine whether it should
- be set in the future for `lake env`. This is because if `LEAN_CC` was not set,
-@@ -277,7 +282,8 @@
-       -- Remark: This is expensive (at least on Windows), so try to avoid it.
-       getGithash
-   let ar ← findAr
--  setCc {sysroot, githash, ar}
-+  let tar ← findTar
-+  setCc {sysroot, githash, ar, tar}
- where
-   getGithash := do
-     EIO.catchExceptions (h := fun _ => pure "") do
-@@ -297,6 +303,15 @@
-         return ar
-       else
-         return "ar"
-+  findTar := do
-+    if let some tar ← IO.getEnv "LEAN_TAR" then
-+      return FilePath.mk tar
-+    else
-+      let tar := leanTarExe sysroot
-+      if (← tar.pathExists) then
-+        return tar
-+      else
-+        return "tar"
-   setCc i := do
-     if let some cc ← IO.getEnv "LEAN_CC" then
-       return withCustomCc i cc
---- a/src/lake/Lake/Config/Monad.lean
-+++ b/src/lake/Lake/Config/Monad.lean
-@@ -330,6 +330,10 @@
- @[inline] public def getLeanAr : m FilePath :=
-   (·.ar) <$> getLeanInstall
- 
-+/-- Get the path of the {lit}`tar` binary in the detected Lean installation. -/
-+@[inline] public def getLeanTar : m FilePath :=
-+  (·.tar) <$> getLeanInstall
-+
- /-- Get the path of C compiler in the detected Lean installation. -/
- @[inline] public def getLeanCc : m FilePath :=
-   (·.cc) <$> getLeanInstall
+Refreshed for 4.37.1.
+
+diff --git a/src/lake/Lake/Build/Actions.lean b/src/lake/Lake/Build/Actions.lean
+index 618bd99..b376369 100644
 --- a/src/lake/Lake/Build/Actions.lean
 +++ b/src/lake/Lake/Build/Actions.lean
-@@ -183,20 +183,22 @@
+@@ -178,20 +178,22 @@ public def download
    proc (quiet := true) {cmd := ← Internal.getCurl, args}
  
  /-- Unpack an archive `file` using `tar` into the directory `dir`. -/
@@ -131,7 +51,7 @@ Applies-to: all environments
  : LogIO PUnit := do
    createParentDirs file
    let mut args := #["-cvv"]
-@@ -205,7 +207,7 @@
+@@ -200,7 +202,7 @@ public def tar
    for path in excludePaths do
      args := args.push s!"--exclude={path}"
    proc (quiet := true) {
@@ -140,9 +60,11 @@ Applies-to: all environments
      args := args ++ #["-f", file.toString, "-C", dir.toString, "."]
      -- don't pack `._` files on MacOS
      env := if Platform.isOSX then #[("COPYFILE_DISABLE", "true")] else #[]
+diff --git a/src/lake/Lake/Build/Package.lean b/src/lake/Lake/Build/Package.lean
+index 63e2957..3a9efda 100644
 --- a/src/lake/Lake/Build/Package.lean
 +++ b/src/lake/Lake/Build/Package.lean
-@@ -174,7 +174,7 @@
+@@ -233,7 +233,7 @@ def Package.fetchBuildArchive
      download url archiveFile headers
    unless upToDate && (← self.buildDir.pathExists) do
      updateAction .unpack
@@ -150,10 +72,12 @@ Applies-to: all environments
 +    untar archiveFile self.buildDir (tar := ← getLeanTar)
  
  @[inline]
- def Package.mkOptBuildArchiveFacetConfig
+ def mkOptBuildArchiveFacetConfig
+diff --git a/src/lake/Lake/CLI/Actions.lean b/src/lake/Lake/CLI/Actions.lean
+index cb277d8..0ccd342 100644
 --- a/src/lake/Lake/CLI/Actions.lean
 +++ b/src/lake/Lake/CLI/Actions.lean
-@@ -30,21 +30,21 @@
+@@ -30,21 +30,21 @@ public def exe
    env exeFile.toString args
  
  public def Package.pack
@@ -181,9 +105,11 @@ Applies-to: all environments
    logInfo s!"uploading {tag}:{pkg.buildArchive}"
    let mut args :=
      #["release", "upload", tag, pkg.buildArchiveFile.toString, "--clobber"]
+diff --git a/src/lake/Lake/CLI/Main.lean b/src/lake/Lake/CLI/Main.lean
+index a77ab6a..743ef31 100644
 --- a/src/lake/Lake/CLI/Main.lean
 +++ b/src/lake/Lake/CLI/Main.lean
-@@ -1041,7 +1041,7 @@
+@@ -1141,7 +1141,7 @@ protected def pack : CliM PUnit := do
    noArgsRem do
    let ws ← loadWorkspace (← mkLoadConfig (← getThe LakeOptions))
    let file := (FilePath.mk <$> file?).getD ws.root.buildArchiveFile
@@ -192,7 +118,7 @@ Applies-to: all environments
  
  protected def unpack : CliM PUnit := do
    processOptions lakeOption
-@@ -1049,14 +1049,14 @@
+@@ -1149,14 +1149,14 @@ protected def unpack : CliM PUnit := do
    noArgsRem do
    let ws ← loadWorkspace (← mkLoadConfig (← getThe LakeOptions))
    let file := (FilePath.mk <$> file?).getD ws.root.buildArchiveFile
@@ -209,3 +135,91 @@ Applies-to: all environments
  
  protected def cache : CliM PUnit := do
    if let some cmd ← takeArg? then
+diff --git a/src/lake/Lake/Config/InstallPath.lean b/src/lake/Lake/Config/InstallPath.lean
+index 2f50128..a6d6133 100644
+--- a/src/lake/Lake/Config/InstallPath.lean
++++ b/src/lake/Lake/Config/InstallPath.lean
+@@ -74,6 +74,10 @@ public def leantarExe (sysroot : FilePath) :=
+ public def leanArExe (sysroot : FilePath) :=
+   sysroot / "bin" / "llvm-ar" |>.addExtension FilePath.exeExtension
+ 
++/-- Path of `bsdtar` in a Lean installation that provides one. -/
++public def leanTarExe (sysroot : FilePath) :=
++  sysroot / "bin" / "bsdtar" |>.addExtension FilePath.exeExtension
++
+ /-- Standard path of `clang` in a Lean installation. -/
+ public def leanCcExe (sysroot : FilePath) :=
+   sysroot / "bin" / "clang" |>.addExtension FilePath.exeExtension
+@@ -137,6 +141,7 @@ public structure LeanInstall where
+   sharedDynlibs := leanSharedDynlibs sysroot
+   sharedDynlib := leanSharedDynlib sysroot
+   ar : FilePath := "ar"
++  tar : FilePath := "tar"
+   cc : FilePath := "cc"
+   customCc : Bool := true
+   cFlags := getCFlags'.push "-Wno-unused-command-line-argument"
+@@ -246,18 +251,18 @@ Construct the `LeanInstall` object for the given Lean sysroot.
+ 
+ Does the following:
+ 1. Find `lean`'s githash.
+-2. Finds the  `ar` and `cc` to use with Lean.
++2. Finds the  `ar`, `tar` and `cc` to use with Lean.
+ 3. Computes the sub-paths of the Lean install.
+ 
+ For (1), If `lake` is not-collocated with `lean`, invoke `lean --githash`;
+ otherwise, use Lake's `Lean.githash`. If the invocation fails, `githash` is
+ set to the empty string.
+ 
+-For (2), if `LEAN_AR` or `LEAN_CC` are defined, it uses those paths.
+-Otherwise, if Lean is packaged with an `llvm-ar` and/or `clang`, use them.
++For (2), if `LEAN_AR`, `LEAN_TAR` or `LEAN_CC` are defined, it uses those paths.
++Otherwise, if Lean is packaged with an `llvm-ar`, `bsdtar` and/or `clang`, use them.
+ If not, use the `ar` and/or `cc` from the `AR` / `CC` environment variables
+-or the system's `PATH`. This last step is needed because internal builds of
+-Lean do not bundle these tools (unlike user-facing releases).
++or the system's `PATH`, and the system's `tar`. This last step is needed because
++internal builds of Lean do not bundle these tools (unlike user-facing releases).
+ 
+ We also track whether `LEAN_CC` was set to determine whether it should
+ be set in the future for `lake env`. This is because if `LEAN_CC` was not set,
+@@ -278,7 +283,8 @@ public def LeanInstall.get (sysroot : FilePath) (collocated : Bool := false) : B
+       -- Remark: This is expensive (at least on Windows), so try to avoid it.
+       getGithash
+   let ar ← findAr
+-  setCc {sysroot, githash, ar}
++  let tar ← findTar
++  setCc {sysroot, githash, ar, tar}
+ where
+   getGithash := do
+     EIO.catchExceptions (h := fun _ => pure "") do
+@@ -298,6 +304,15 @@ where
+         return ar
+       else
+         return "ar"
++  findTar := do
++    if let some tar ← IO.getEnv "LEAN_TAR" then
++      return FilePath.mk tar
++    else
++      let tar := leanTarExe sysroot
++      if (← tar.pathExists) then
++        return tar
++      else
++        return "tar"
+   setCc i := do
+     if let some cc ← IO.getEnv "LEAN_CC" then
+       return withCustomCc i cc
+diff --git a/src/lake/Lake/Config/Monad.lean b/src/lake/Lake/Config/Monad.lean
+index dd1f045..73ddcdf 100644
+--- a/src/lake/Lake/Config/Monad.lean
++++ b/src/lake/Lake/Config/Monad.lean
+@@ -330,6 +330,10 @@ Returns the path of the primary core shared library
+ @[inline] public def getLeanAr : m FilePath :=
+   (·.ar) <$> getLeanInstall
+ 
++/-- Get the path of the {lit}`tar` binary in the detected Lean installation. -/
++@[inline] public def getLeanTar : m FilePath :=
++  (·.tar) <$> getLeanInstall
++
+ /-- Get the path of C compiler in the detected Lean installation. -/
+ @[inline] public def getLeanCc : m FilePath :=
+   (·.cc) <$> getLeanInstall
