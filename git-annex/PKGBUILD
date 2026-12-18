@@ -3,7 +3,7 @@
 _realname=git-annex
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
-pkgver=10.20261208
+pkgver=10.20261215
 pkgrel=1
 pkgdesc="Manage files with git, without checking their contents into git (mingw-w64)"
 arch=('any')
@@ -332,7 +332,7 @@ for _dep in "${_hackage_deps[@]}"; do
   fi
 done
 
-sha256sums=('04d2f0cbc9672e3d3b7880b7bae47fd7aa324d125a5be9ab1e32fb9a80f4ed36'
+sha256sums=('06453c24665a3585bd5ce69e0fae720dcb12c55600ada0347bc3124d01557ced'
             'd1800d34b172c228a8c280e5127b227c6fbd2afc57c1909051b363bee734b70d'
             'da89422c2d06589d84b7302c823d8b1301b6ba6947bcc7d082aa869234e975b6'
             'baa36da099618bf79f9173c47f6efc20a6420c534ef110067e202cca1ec35481'
