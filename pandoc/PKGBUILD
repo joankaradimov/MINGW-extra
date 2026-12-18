@@ -3,7 +3,7 @@
 _realname=pandoc
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
-pkgver=3.14
+pkgver=3.15
 pkgrel=1
 # cabal.project.freeze pins this ghc's own packages by version.
 _ghcver=9.14.2
@@ -61,7 +61,6 @@ _hackage_deps=(
   base64-2.1:0
   base64-bytestring-1.2.1.0:1
   bifunctors-5.6.3:1
-  binary-0.8.9.3:0
   bitvec-1.1.6.0:0
   blaze-builder-0.4.4.1:0
   blaze-html-0.9.2.0:1
@@ -69,37 +68,32 @@ _hackage_deps=(
   boring-0.2.2.1:1
   bsb-http-chunked-0.0.0.4:4
   byteorder-1.0.4:0
-  Cabal-3.18.2.0:0
-  cabal-doctest-1.0.13:0
-  Cabal-syntax-3.18.2.0:0
   call-stack-0.4.0:0
   case-insensitive-1.2.2.0:0
   cassava-0.5.4.1:0
-  cborg-0.2.10.0:3
   cereal-0.5.8.3:0
   character-ps-0.1:0
-  citeproc-0.14.2:0
+  citeproc-0.14.3:0
   cmdargs-0.10.22:0
   colour-2.3.7:0
-  commonmark-0.3.2:0
-  commonmark-extensions-0.2.8:0
-  commonmark-pandoc-0.3.0.2:0
+  commonmark-0.4:0
+  commonmark-extensions-0.3:0
+  commonmark-pandoc-0.3.1:0
   comonad-5.0.10:0
   conduit-1.3.6.1:0
   conduit-extra-1.3.8:1
   constraints-0.14.4:0
-  containers-0.7:0
   contravariant-1.5.6:0
   cookie-0.5.1:0
   cryptohash-md5-0.11.101.0:6
-  crypton-2.2.7:1
+  crypton-2.3.4:0
   crypton-asn1-encoding-0.11.0:0
   crypton-asn1-parse-0.10.0:0
   crypton-asn1-types-0.4.1:0
-  crypton-connection-0.4.6:4
+  crypton-connection-0.4.6:5
   crypton-pem-0.3.0:0
   crypton-socks-0.6.2:0
-  crypton-x509-1.11.0:1
+  crypton-x509-1.11.1:0
   crypton-x509-store-1.10.2:1
   crypton-x509-system-1.10.2:0
   crypton-x509-validation-1.11.0:1
@@ -109,23 +103,22 @@ _hackage_deps=(
   dec-0.0.6:2
   Diff-2.0.1:0
   digest-0.0.2.1:0
-  directory-1.3.11.0:0
   distributive-0.6.3:0
   djot-0.1.4.3:0
   dlist-1.0:2
-  doclayout-0.6:0
-  doctemplates-0.11.1:0
+  doclayout-0.6.1:0
+  doctemplates-0.12:0
   easy-file-0.2.6:0
   ech-config-0.0.2:0
-  emojis-0.1.6:0
+  emojis-0.1.6.1:0
   erf-2.0.0.0:0
   fast-logger-3.3.0:0
+  fast-xml-0.2.0.2:0
   file-embed-0.0.16.0:0
+  flatparse-0.5.6.1:0
   generics-sop-0.5.1.4:3
   Glob-0.10.2:3
   gridtables-0.1.1.1:0
-  haddock-library-1.11.0:6
-  half-0.3.3:3
   happy-2.2:0
   happy-lib-2.2:0
   hashable-1.5.1.0:0
@@ -160,10 +153,11 @@ _hackage_deps=(
   HUnit-1.6.2.0:0
   indexed-traversable-0.1.5:0
   indexed-traversable-instances-0.1.2.1:0
+  insert-ordered-containers-0.4:0
   integer-conversion-0.1.1:2
   integer-logarithms-1.0.5:0
-  iproute-1.8.0:0
-  ipynb-0.2:1
+  iproute-1.8.2:0
+  ipynb-0.3:0
   isocline-1.1.0:0
   jira-wiki-markup-1.5.1:1
   JuicyPixels-3.3.10:0
@@ -174,7 +168,7 @@ _hackage_deps=(
   mmorph-1.2.2:2
   monad-control-1.0.3.1:0
   mono-traversable-1.0.21.0:0
-  network-3.2.16.0:0
+  network-3.2.17.0:0
   network-byte-order-0.1.10:0
   network-control-0.1.7:0
   network-uri-2.6.4.2:1
@@ -183,14 +177,12 @@ _hackage_deps=(
   Only-0.1:2
   optparse-applicative-0.19.0.0:1
   ordered-containers-0.2.5:0
-  pandoc-lua-marshal-0.3.3:0
-  pandoc-types-1.23.1.2:0
-  parsec-3.1.18.0:1
+  pandoc-lua-marshal-0.4:0
+  pandoc-types-1.24:0
   pretty-show-1.10:0
   prettyprinter-1.7.2:0
   prettyprinter-ansi-terminal-1.1.4:0
   primitive-0.9.1.0:1
-  process-1.6.30.0:0
   psqueues-0.2.8.3:2
   QuickCheck-2.17.1.0:0
   quote-quot-0.2.2.0:0
@@ -204,15 +196,14 @@ _hackage_deps=(
   scientific-0.3.10.0:0
   semialign-1.4:0
   semigroupoids-6.0.2:1
-  serialise-0.2.6.1:5
   servant-0.20.3.0:7
   servant-server-0.20.3.0:5
   simple-sendfile-0.2.34:0
   singleton-bool-0.1.8:2
-  skylighting-0.15.0.1:0
-  skylighting-core-0.15.0.1:0
+  skylighting-0.16.1.1:0
+  skylighting-core-0.16.1.1:0
   skylighting-format-ansi-0.1:0
-  skylighting-format-blaze-html-0.1.2.2:0
+  skylighting-format-blaze-html-0.1.3:0
   skylighting-format-context-0.1.0.2:0
   skylighting-format-latex-0.1:0
   skylighting-format-typst-0.1:0
@@ -234,8 +225,7 @@ _hackage_deps=(
   tasty-quickcheck-0.11.1:7
   temporary-1.3:0
   terminal-size-0.3.4:1
-  texmath-0.13.3.5:0
-  text-2.1.5:0
+  texmath-0.13.5:0
   text-builder-1.0.0.6:0
   text-builder-core-0.1.1.3:0
   text-builder-linear-0.1.4:0
@@ -247,16 +237,15 @@ _hackage_deps=(
   th-lift-0.8.7:0
   th-lift-instances-0.1.20:0
   these-1.2.1:3
-  time-1.14:1
   time-compat-1.9.9:1
   time-hourglass-0.3.0:0
-  time-manager-0.5.2:0
-  tls-2.5.5:0
+  time-manager-0.5.3:0
+  tls-2.7.1:0
   toml-parser-2.0.2.0:3
   transformers-base-0.4.6.1:0
   transformers-compat-0.7.2:0
   typed-process-0.2.13.0:0
-  typst-0.12.1:0
+  typst-0.12.3:0
   typst-symbols-0.3:0
   unicode-collation-0.1.3.7:0
   unicode-data-0.9.0:0
@@ -270,7 +259,7 @@ _hackage_deps=(
   uuid-types-1.0.6.1:0
   vault-0.3.2.0:0
   vector-0.13.2.0:5
-  vector-algorithms-0.9.1.1:0
+  vector-algorithms-0.9.1.2:0
   vector-stream-0.1.0.1:4
   wai-3.2.5:0
   wai-app-static-3.2.1:0
@@ -281,8 +270,6 @@ _hackage_deps=(
   witherable-0.5:2
   word8-0.1.4:0
   xml-1.3.14:2
-  xml-conduit-1.10.1.0:0
-  xml-types-0.3.8:0
   yamlet-1.0.0.2:0
   yamlet-aeson-1.0.0.1:0
   zip-archive-0.5:0
@@ -296,8 +283,8 @@ for _dep in "${_hackage_deps[@]}"; do
   fi
 done
 
-sha256sums=('e4c4292642531b94793c2f5dea38f3b8d5424b2d048818a4d047f8b8320b999a'
-            'a94b9c852453cf57e9221270106fafa2349ccb2d882afb4387ec7f1a9f5f4a81'
+sha256sums=('c41e209961b9efa4323996253178e2f649920c780539de7f4625db49c31cbb50'
+            '70209d8a57ed115a1e943d1d074bc4dd26e513aacc37c3a09567dadec15f8c84'
             '0a0776122284db85d837d9d9c3e3a5e0da397cfc934ad8377f816e2f8218a032'
             '56ba48429f985efd02dd831711b696f89dbc4a0e0165bf571b713030df62a7d6'
             '8ad42c9c10f64d51534a61feb5021cdd647999b5a7cbe14f03c5bb91f6ef8353'
@@ -326,7 +313,6 @@ sha256sums=('e4c4292642531b94793c2f5dea38f3b8d5424b2d048818a4d047f8b8320b999a'
             '45305ccf8914c66d385b518721472c7b8c858f1986945377f74f85c1e0d49803'
             'ad7a357f022f4c780c505040d73f1c06a4fd697b4a0bab6123bbd73b55d8115c'
             '58f1d66db71ed9dd70648eaca1a0986b29354b3a69b5bfd729ce1a896766466e'
-            '977bc800fb22c85b2c257ef48c9a7236581e859dc76c7e6b7743f6ad55647bef'
             '1a42d33ce341973f4e4f3f0e10d00760056a0aca0e2a57180994bf2ac26c4e2b'
             '971d360428ac97af9a4e55e4f2c23649f6cedc0ce5d6e94d520e663f33ea5113'
             '65542ef39f7644a3d76afcadeb976d3e334c6947516b7313fcb59165cea1608f'
@@ -338,43 +324,35 @@ sha256sums=('e4c4292642531b94793c2f5dea38f3b8d5424b2d048818a4d047f8b8320b999a'
             '148309e23eb8b261c1de374712372d62d8c8dc8ee504c392809c7ec33c0a0e7c'
             '1cce7371c31b1d3cfa3eb155e2aecffc0ec212d1d8a7e7c8a3b00ef76818a43b'
             'bd20bbb586947f99c38a4c93d9d0266f49f6fc581767b51ba568f6d5d52d2919'
-            '0da948608f6bd6b37a1cd35990068ac390e3b192841677413757244cc3ff79ff'
-            'cd09ef1cadb8a450c2b88b18c6d1e41e4ee96d4d85a8a3ea6361b41fb3c271c1'
-            'c91ad90715e024b3aa456012bf53a52900a4472566843bcdd3496aefb23618d2'
             '430bcf8a3404f7e55319573c0b807b1356946f0c8f289bb3d9afb279c636b87b'
             '54125d4bfa3199730787e050dde8ee5e0e2e28a07f67adcae89f72f3f5d132cc'
             'd40636f530737a99c0282084322230d04d6e1b445e779a0d0a5005f6285a495f'
-            '17fe070c38fc498cab49bcb9d6215b7747d53bedf96502e9bcce9cad73b9c797'
-            '47c044ade185e59433ec301fd3d85c7a1b9709cc752daf8b6388c9190aa618aa'
             '99905220661b26e5bd91130bd9772554938608a5b1d717240a6eb331121e0f6a'
             '22de71fde38b236d3e9168a832b5e1e75d1fb4f4028667bdf747b3b4c8c1529c'
-            'a21cf14d223f5db55f71546245f7b1bd59b9b37ed7fa634fd41947c0bee98c3a'
+            '4002f5afe06901b7c6fd52c5d6779e12939aa94a3a9044ad6ac8139c42b72e9b'
             'b8b12e7f8795cf13037bb062d453b86c788eae62558586f59e9419aabe6e9bef'
             '1f3b1055675abe4e3362800cc9bf7ab9b92dfdf21a1f6c82b252611270be9680'
-            'ba4232bdbb529d6869d9eef3100ee8f2252254b79a983c560744c305c9d20e60'
-            'df949d0942dbc133724c38e4035ef77e29a4db679313ce08773e46a534a7d940'
-            '2e8af1fc299e08833c6db2d4daec013173946fcad8d32efd83acd6ae97bcbf2b'
+            '2baf8668f2d76e8a2ab4484593a0f0246ccf718c50e447d2bae479c56457396f'
+            'f6d39ff7fb22a1dad05c695be0e8316fe912c5939f24bb5146f635a0d4e20352'
+            'e2b9386634215fbab22bb327bd08db38ca9dca1530074404d2c9e51549b6fbbb'
             'e9739df2bf5944958062a4ea73bde3bf35c0879cee0944edf7f05bebf993f9c1'
             '69902af03ea7e4cb982fa83da42afe36973b62d0a52ea140ae5362e52854ba3f'
             '491f3e8e9408f5d10ff8d02bf4d0edb11821e2537e7c22edbd6d64bf91388222'
             'e932b260dc50dd2a81c996f370798b19979acfd5cfa7bb6b685358e6846600bb'
             '808021e217c39eb4aaa76cf85abf43f4e5bf4396143d86bb2275068dd8bb6d39'
-            'cf6902d4d27158f0b8643673a230a75c98169d388295f9b641686c83ce15e324'
             '65f3260354ee5fd1f2c7ffc54cff99d22b794c254f053734979ad37820e6efe3'
             '1adde62726e3a3bbe147c02514fe0c4f5f2c5a2ff63842deac10c451a2a6f7a0'
             '3b08db0ae39df2b44e83053ad30d7546a4c6200a852c22a240a7e03ae1080f05'
             '2e42586d73bdb149bde829e37b6546d84e60d7fb49c93320633b71c25f4dee54'
-            '623f9db75d6fbac4d2ff4d71e4104293526cc0250a3b730d7c93acff60317111'
-            'eaa8bd04a14068a0eb72f247c42385f07777014a7c1786ef0de10a91bde6dbbf'
+            '5d4c8eb3151dd6e7f62f7d7dcb7a00a9f4374c33b092112fc464713de0eec36c'
             'e44d8e0bdf7a0b925c006ad38a7f6d4a3f9439c7b31e425d4de46af04c400b76'
             '35c0f278d8fcb720b4ad89c2a7f256f7fb098b9f71a0aeb493a4c3c0fe7728d9'
             '61efc63877a0d3ddb992a793839d9427c1597e095a6e1f63c04e05fd3e4e302d'
             'd686b7855817ea8c4bc8def79b78bc24aef725973e82a8afd109d528c9c54034'
-            '5e47c9ff31a365ca56e3c7eea23087ad4574b9b5e2fbfd6ba500ed72e5fa8341'
+            '5380aceb546c775f797b9e356d49b2f5f8885badca723f41557cf600595306fc'
             '1fadab8cba74c6acd74873f06415b4a2a7c84b16b43425217a7beb0ec5830540'
             'a836087e5c277413c79e6d94a7bf346bfb61eaffb2f55555875c76dfeca69f3b'
-            'b01aec2fd25456ddffcfd9f662d7d0b0db03fbf250a0a631faf7ea7159e82d37'
-            'd91f6472f95342c4cc3e734358ac406f04550383debfaeb86e25043a6c8a5d6f'
+            'e30654bf9858f2090269d87c0a18b76eadc781facaeb60912402d529fd468588'
             '7d1cb8faf003361cbf654fcba9921b5de493d0c3e113948486359964036db6c9'
             '1bc536e5f6b30aa37d56d69b0e8ba4d5ea6929179deea6cbad4ad3c870339f45'
             '88fd2240c4f07cbfd4bc64dbb475a43c17f4555114ac4007852b246b73b7149e'
@@ -388,28 +366,25 @@ sha256sums=('e4c4292642531b94793c2f5dea38f3b8d5424b2d048818a4d047f8b8320b999a'
             'bad2c5f159ee81d2c2fd11e7957d76c4f37f3a40c9866f76014b131575aa35fe'
             '073fe8f4d3094f1e49d329a2daffc929cc83ac5516731c93b530171faff2e0f4'
             'cbf87b02e01f97dfe6d2d7f08065826cf552c8e8467ea990ed0d2f502e0a6498'
-            '182a93beb41b33d6da9313d9eefe5c28823e1879d68da5c54ad7ca6331d5a28c'
             'aeeb028a23db9f9b073e24a6bd766b79b9d58c2b407b06bf33296c27e9264baa'
             '4754c269d6b3c31b4dc3e88aa6d719d40876707681983825f952956a73e538d7'
             '173d637328bb173fcc365f30d29ff4a94292a1e0e5558aeb3dfc11de81510115'
             '854727594c5a816ab3d10f15b1bc4fedaf9e3f7d1ef517a2bb9011f29ba261d2'
-            '32b5385063385039eba138c79cabd88fed140fdbc1703a3380664fe96d006c33'
-            'b74faa9e2670c1518d4a23b5c3759992387371e82973f123f892fa6140a1cc70'
+            'cd1dc16c8ebde9b7d98eb8e303391599d3e194aaf832c0f659443bbb38c4d1d9'
+            '608f1187e670262481345159297b1a13447a5aaf9947e37ba3b52ba79e0c2a64'
             '62e72d6a6f297ee7f23f7e8837d626e17c87119b4fffdfacc3f82eea4bfbd34f'
             '3bc6c3ff4a640fe9873d9776553d90dce5db4ee844c31133ecd8fbbb09d5567b'
-            '8276ce47974cd0dcad1855a6e1e78350c6af00fd89136060762d61b68c0bf265'
+            '1334e86528b7a28dd5b9bc6552dc3d7c2e35740b98d9463252c9b96997c5faeb'
             '24f0b79c7e1d25cb2cd44c2258d7a464bf6db8079775b50b60b54a254616b337'
             '6cde9d83e06376f17ef916451855c0ca35700e43ec2cef98c8b7c72eb164a020'
+            '6b614955c72495c2f7457e8c542bfe856ccabcd5d3bec5c5c7909f86197a94c4'
             '5f18672eff936355557cdd163905451205d7ee22742edac313dd27cf42a3f415'
+            '1ae22c98778e4d83f3fee68535d42f8ce06260102c6757c792890be234a8b7e8'
             '616a1c2176097469f9514e76d979fffdbc12d569f44fd01deb14377c7888797e'
             'c97aa3bbf4a3660e8b39684b9136f20c3e15dc0e52e792e2daea34f2999e3467'
             '6af672ac8427d35cbd42d64142dc288feab266f0be92dae3c696e8860d8173c0'
             'dd2ddbecae8f84e8f4cacb5b856901a19c25ceaa11f2525d3ee88d034acb0081'
             'e93c9823e98b882dde82037e68029c519cd8efb4c604c53b3e1496777b2d5233'
-            '7c075ec9a378b0a2d9d605e72135201e6c7ff316564f2c974113582f43bea20a'
-            '8408b091e106e4af06059a9d0a4a9a7a659c95dea0e7c03d86e590e6eef3a656'
-            'f476049628d6ff79722fb073c01e85f2a11b2ef3835fdc3fc21a61f05d17ab02'
-            '16765413f84c0f63a528c0a93ffe28e077bb3672db67d6db15787985a5b64140'
             '2e9345c99a61bc29b5a1b9d5c1ea791cbea219499a4c01ed71f33c3af34a5eb0'
             'd2e0662b12b52008787c380b94acd4f6ed0a0af04bb0d433ed8c4ac00f1e3003'
             'ed0b7c10ce92c9ffe45420dadc38c6d39db486ff3633ff13567cc9f75f79b112'
@@ -451,12 +426,12 @@ sha256sums=('e4c4292642531b94793c2f5dea38f3b8d5424b2d048818a4d047f8b8320b999a'
             'b0b7538871ffc058486fc00740886d2f3172f8fa6869936bfe83a5e10bd744ab'
             '6423597d3528ac66c54beaab9f5408429c0a29b8cb98c45a1645f255aef7fef0'
             'e69d41f23a95463c2e03aee03374a4f489c72f7bf235be251499c4cca9411fec'
+            'a7b31e6e827b9b9cd08528c4872aafddcfb0785ce716824e7f2fb5e9a0befdff'
             'c18164a048073310f6353ebc64c9037b52a4b8299963ce05e027bcf60e22155a'
             '123d1b088404f0976500c68d8105978aa2e32908ce5508e32aebd237f0447c9f'
             '66dff6f1f778fe1ec689139fe125cd4e6a95643734c651c891eafa2c50669459'
-            '8e656a1bc45ec358f1e1eb2bfd5b5d177dc15a475c95fe861e4d3b5e81068355'
-            '9a743d74e95ccccfadca4a734f44c7b3e2a5b838da3f9044231590d7355191c7'
-            'd3ec93f44fac7ddeb06e5419d0577321831cc903ecb176ca6be5015c55e9893a'
+            '5a0a702557ff62ed08db4ec7f3a90d2948297e8897b9ddfa02f6f7567640143e'
+            'c74a3bfd971be12384c44c2dad3f8d3d772cf133a3119a14c3412a22e86390ed'
             '7f63bfb6d0318ad0c8483113bc80c4b6e6ec47cf833cd3d5a806d7508dcea503'
             '9ca23d369c3ccf1b3ffb209dda8e6288a5f5901fb8235113825fa48d3ae8e520'
             '142a88f49a61911046d5077b05b47cde1e6567d6bcb17e9eccc54b0cffcf93a6'
@@ -469,7 +444,7 @@ sha256sums=('e4c4292642531b94793c2f5dea38f3b8d5424b2d048818a4d047f8b8320b999a'
             'a90c97c248a95ef40338edef735de07ba39c774d959f3b07a5488c21eb6d6f4f'
             'ae0baea04d99375ef788140367179994a7178d400a8ce0d9026846546772713c'
             '4dd93ea334c0169500402f07aa39c98dbb7bffe55dc63fdf228da2cc22c7c5cd'
-            '88102d49d80f5483aad0ccd794ed673e903ac7b97b705c646810fe2386b3e032'
+            'b2f5bdffe7ee75095077c463434affcc5f126a47efa2d79eeb537254a6cc0c07'
             'e0737a89bc6a121ed01b8450908ce97e8fe07f84b815859ee08eb67fe79fe578'
             '05d40d381e5c72beefb209b7e82877b457fbca2880e60ed849bad480b6795b10'
             '9c188973126e893250b881f20e8811dca06c223c23402b06f7a1f2e995797228'
@@ -482,16 +457,13 @@ sha256sums=('e4c4292642531b94793c2f5dea38f3b8d5424b2d048818a4d047f8b8320b999a'
             'cf16aeefd821730c7738447fa7c6b7ada7ca1c9cc25400d64ef283294d345871'
             '4c1dcbdbf2498f7cdd88826e876403db7f8d81931962060ec4c3a57a186c6cc3'
             '0cee183e7cb5b009318aeaef52ec9eeed46b95f25f44bd22650aa728b14059fe'
-            '9b152de39a4f014196fc287fe6fe2970da442cde9a6ee0f0bdf985914e29256c'
-            '81ddadbca8c524dce6cc5d94422598e2ccd72e12a67d8bf242fdcc4ab901519b'
-            '402f9f133a71462678f9c257934f504f55e441d70c54a73ee70582182450d0af'
-            '28a0cb964cf4c14ac271982fa815bee21cb4ff39e8f2b97efe035e63ad6857aa'
+            '396f4dbac9789f40d860259ba8026e0f85c2b68ace8c9eb0a4a8648a7199c7f3'
+            '45732ea80d0f51c28ff293d07b152bf6a577ab67c295f84b696dae62a34e9b70'
             '307f9086e0b063d439dc4f513e36a145e8a57f23de448aefae2a6c00f6da6fd2'
             'f04eb6fd865512ad8672da1e8bfcea1c384509fc2f662c41b7ac39d7898706ee'
             '912cd340d5c2583111e2eaeb9aa03b87551ca2e3dd78bbfd346756b9f1e6c9fe'
             '44b4de41813c7bc5db8a57f87c3612a069b65086946268ba165097252ebd3d76'
             '756b222c715bc6ef5ba81fa69cdbaa20c5c53beb6f16f174b8bacc93a6d239f0'
-            'accf821b45b016c284ee2634ef8243ce4c6a6db1a8610092af32d1b4e71b0be2'
             '10bcbe9aeb3ca00d72e86d940cf91b021b83f908885375120d4d51d0240ad076'
             'f6e198749d4a344e852d31af8ef871b3acf1bf87075035e60d05200710891102'
             '0830434f54629d4d2f4751059556c94f9b3980fdd5466a7a19334a630c7b7937'
@@ -509,8 +481,6 @@ sha256sums=('e4c4292642531b94793c2f5dea38f3b8d5424b2d048818a4d047f8b8320b999a'
             '0f51389e57af646042dcec2511960617bee2857231ac291228cf4ef6621a9464'
             'e48258e49542245ef6c58d7f419a83d1d1ab91b013d92c3b5c8c7c048daaa12e'
             '52c5a346fdf74380618f67ff784989ef9078498dbbdff09e4d8e2fed20202e2c'
-            '63949799ffd10675ef70ea701c1eb63e618629b3b2f7b25f07c5a966e24e77f4'
-            'a67f89b5533b1148ad465dc7f24baeed2e2e9e7d81d2a147fc7fa8ff1089ca4d'
             'f273e65c8f6cc6ddfa204c8d1d0bc5b7e258cec288ca5b2a2e57fadb31bf6602'
             '4fe47ef2b2939c018cb0f87f3cd8ede0ae5365a275ad33e3deca109319d42a6f'
             '30560af5d2597ae361711de8302617de3bfb3e01f10180ff48a331bbe8e49915'
@@ -518,10 +488,10 @@ sha256sums=('e4c4292642531b94793c2f5dea38f3b8d5424b2d048818a4d047f8b8320b999a'
             'd7ffb894a23a6382806850fc370cd837a224c6c2455638d42e50e72ce018c9b3'
             '261bf3d2b93b519a7901266af43d7d454b65aac4ac8fb4e113c68de4db131473'
             '94988e14281fa9c70714fbae5e32031f7008919c13b060ee16c714edb62858c0'
-            'b84691c7e2e619e0f98e28a3f468bb7a57c68293efe9d6c66174f4123b8d570e'
-            '498d56e66175f1a58e5724a5f9ac4fc7c894252ce3886f9fc20e5dfb18c3f6b3'
+            '1c9eef4fccc9323665daf42d088d55af7f87b8fe9252757b9fd553595764659c'
+            '6f98be9b518b7f0446fe70e6e5c13472971fee39a574db59abf2ce3a3a78d242'
             '23dfa86c2ecd2601a2efed4967eb2ec0505a52c14776054ce4d89707c2de0a9b'
-            'c5ac4f5c83fc400a2ac9b7d3b2140c16de5329bb5136bba90e6f07eaa77070a8'
+            '47c69d6899fc9d4a529caf840023f282d221fbc0ec001406fc71c134fccfc3bd'
             '004213e13d89b692ea0912d7ffa6ee98c93146d1a7962a849ad7860697bc88bd'
             '97b66c9ab60451e41a94aa80a684e792fbe69816835f735224222beea22afb78'
             '994cd2db976f6818bfb7644674c5f7c5830e9c5a339243541ac24611ff672ce4'
@@ -547,8 +517,7 @@ sha256sums=('e4c4292642531b94793c2f5dea38f3b8d5424b2d048818a4d047f8b8320b999a'
             '8c442993694b5ffca823ce864af95bd2841fb5264ee511c61cf48cc71d879890'
             'b0f070d6926cdaacf3a412c5518e5c23afca1e0ed00808a5328c96e468b67f49'
             '21d7f1320eeb86177e860ec07a3d8e7510977b1b415a96ebb62ee4ad72955770'
-            '6858245031f5d0247beff4020a71d24f5c732cc1be3062db00e8b185f677a212'
-            '32ad7318523dada2e710fe63857df514a51f99bfa5e0793b5cda40e7af312efc'
+            'dfd379674a5debc29c42d64fa70696beb421ccc4778e12e192db318b0ff0a4fe'
             '6d3da45867541ae7067f0225d1bb7742fda0ff6097868fc264356de6de1dd5d8'
             'ea95fc3db5c6306a3b8e995d1d5438404a19cac029591d20332d65fabe65d5fa'
             '3175e9418a7dc51a4c12311ba0cb323dab644bd45baa47fc10afe2c6c694e6b4'
@@ -561,19 +530,17 @@ sha256sums=('e4c4292642531b94793c2f5dea38f3b8d5424b2d048818a4d047f8b8320b999a'
             'f533c3f95addcca461a0ccd1aafef75dd801bfa6599c0d1184d54bfffb61d870'
             '17d6d933365edabf801a16842c1403bdd37cc5300faa2fcca980decdab22e4de'
             'ba1aec9a502eb2b3f90ef254f420468a3c4e5b9b7e8324e3ddc7035143c92640'
-            'dfa0fe7cc9728e20d123a067161fa23ee27a5b180d58fa09d7738cb8ad737f3e'
-            '918455e07f347049c2169a43169aca77de7a2c97e33aca0b476aabcd8a79798d'
             '90fadded53cf9c15855eebf809e9536af8f85d00e32b82f7c8b506d2fadf7c25'
             '0c291e0c3c87ee08b2517107b62901b102a040dc86203b53bdf07a96ff5632e0'
             '9c7c7c74dda5033160328606cb3e8724201abadf9a140271c73c89a2612b9d22'
-            '49f8a076ff6f179581a050d59fe7b3fa5a4ad4d7332d74a38c171a3b94f46687'
-            '65c3c53d36e44d75d71e98efe8de0fb80c0cf3f0289724d89c88ed5fffe82413'
+            'ac4a5c984ac63c6da81e0b44fc1df8a72fcd22a08fb3a49c2f20976b7d539ca3'
+            '4f171b2154d1eb4459ac9c579e49f0d4d3db46175161f4744a990097cbaf5e1a'
             '9e8b5ee5eea9bea2441732347839a8e32e98789055a621f55a72c2df7a8de1a8'
             'a5fd117bf1f72ef8b2a71eacc99c8a3112c0a309d9b448b29b5255ae77a51611'
             'b43de3b3b9d658d504e8a0309356602ddc53c8dad3fdbbc3359abcb5439b41d8'
             'b62c7304c9f3cbc9463d0739aa85cb9489f217ea092b9d625d417514fbcc9d6a'
             '9400966013b541df2e54ac8d57c3a670fc28bde2be87767ce98f13bbe2aa43a0'
-            'e98dd18c408cdf0dc18127c1137f8586d4fd35d326f6c0978d9c124bdab80634'
+            '93c090bd318974a6ee17e524fd4ea86c2f85c9b6a72e28bed9deb3ca321f5c2b'
             '04285a56b7f5d038d085d8a05e26d2654fb94e347e2d6a21f63bf2458ea83627'
             'ec7f75d635486d760bf45d2093ff380b1dad4146ceee39107d66cd00af713c57'
             '8c2d6d91d90d3a428e592f996296606957a86805407ef34e1ca92361f42045e0'
@@ -591,7 +558,7 @@ sha256sums=('e4c4292642531b94793c2f5dea38f3b8d5424b2d048818a4d047f8b8320b999a'
             '8ee4c8e71feb26841e667ee23e41d7a380f64c14703da93b3a4ea9164da79023'
             '28f203c786cbf8ac6dc3fea3378ec36f34173d505fb4a1dd60fc8418ad91c423'
             '3ec12de580ee31ceac89b314fd00b5057ed40198c0b3d9e9dafa54c1941e6942'
-            'eeced1f4d4bad5a891db3a71cc41cebe5bd7923f8aab9c6073fb566fac79f822'
+            '8e15cc484fd296a0a1444b20f6106d2604db9c998a4cd14f1f28d3b9cf700527'
             'd0f507334bdea5431a2f07f525a97f29e76522c32210f5de6d5a2b4f1d42bf7c'
             '483be6df13c72169a917640589666f9fece7bea9fa13fcd41d052dab37ea289e'
             '7add19f5371a1850f8d785db2401edb144dfb2755a7b1ac4d2337ebc771ed46a'
@@ -605,8 +572,6 @@ sha256sums=('e4c4292642531b94793c2f5dea38f3b8d5424b2d048818a4d047f8b8320b999a'
             '88d58024b15d3bb6dcc9d5a8185a0e420ce1b64a173f1d55527990dccd64d8d4'
             '32d1a1a9f21a59176d84697f96ae3a13a0198420e3e4f1c48abbab7d2425013d'
             'c7a33d37c968c769723931a33e4e795f0aadda6cb62e7073ded8a2db52509d95'
-            '118ada3837b80c6327b11449bdab50d620043731be2b2494eadcd8e854bff83f'
-            'dad5e4ce602b7d1f4be37c0cfd99a261a4573746bfd80d917dc955b72da84c80'
             'ac8a0840b3f8b940c2d40dbee13d5c39881c899b8254f1162dbc87787cadf7cf'
             '586d713836ab1932228aea09dad2239348d4598cbdfdf371db4d91526cc03cd8'
             '928260b9db16e216d38793aba776743399ba977308dd88877a3fdf834ea3bd30'
@@ -645,8 +610,7 @@ prepare() {
   # tests: True only plans the test suites, as the freeze file does, so
   # check() builds them without changing what build() built.  zlib, Lua and
   # LPeg from MSYS2 instead of the copies these packages bundle; upstream's
-  # cabal.project asks for the bundled zlib.  text without its bundled
-  # simdutf, as ghc's own text is built.
+  # cabal.project asks for the bundled zlib.
   cat > cabal.project.local <<EOF
 repository pinned
   url: file+noindex:$(cygpath -m "${_repo}")
@@ -658,8 +622,6 @@ package lua
   flags: +system-lua +pkg-config
 package lpeg
   flags: +rely-on-shared-lpeg-library
-package text
-  flags: -simdutf
 EOF
 }
 
