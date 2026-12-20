@@ -1,0 +1,20 @@
+The regression tests put their scripts in subdirectories of ai/ and, since
+16.0, game/ in the build directory, and install() copies both directories.
+It skips the subdirectories of ai/ only, so installing after the tests have
+run ships the game script tests. Skip the subdirectories of game/ too.
+
+Upstream: not submitted
+Applies-to: all environments
+
+diff --git a/cmake/InstallAndPackage.cmake b/cmake/InstallAndPackage.cmake
+index b1dfda8..c142ffc 100644
+--- a/cmake/InstallAndPackage.cmake
++++ b/cmake/InstallAndPackage.cmake
+@@ -35,6 +35,7 @@ if (NOT EMSCRIPTEN)
+             DESTINATION ${DATA_DESTINATION_DIR}
+             COMPONENT language_files
+             REGEX "ai/[^\.]+$" EXCLUDE # Ignore subdirs in ai dir
++            REGEX "/game/[^/.]+$" EXCLUDE # Ignore subdirs in game dir
+     )
+ else()
+     install(FILES

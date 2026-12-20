@@ -9,11 +9,13 @@ tests does not need Catch2.
 Upstream: not submitted
 Applies-to: all environments
 
+Refreshed for 16.0.
+
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 00760aa..155c9cb 100644
+index 98752c3..cab8b1b 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -245,7 +245,10 @@ include(MSVCFilters)
+@@ -251,7 +251,10 @@ include(MSVCFilters)
  
  add_library(openttd_lib OBJECT ${GENERATED_SOURCE_FILES})
  add_executable(openttd WIN32)
@@ -25,7 +27,7 @@ index 00760aa..155c9cb 100644
  set_target_properties(openttd PROPERTIES OUTPUT_NAME "${BINARY_NAME}")
  # All other files are added via target_sources()
  
-@@ -258,7 +261,9 @@ if(MSVC)
+@@ -264,7 +267,9 @@ if(MSVC)
      if(VCPKG_TARGET_TRIPLET MATCHES "-static" AND NOT VCPKG_TARGET_TRIPLET MATCHES "-md")
          set_property(TARGET openttd_lib PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
          set_property(TARGET openttd PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -36,7 +38,7 @@ index 00760aa..155c9cb 100644
       endif()
  endif()
  
-@@ -291,13 +296,15 @@ target_link_libraries(openttd
+@@ -297,13 +302,15 @@ target_link_libraries(openttd
      openttd::basesets
  )
  
@@ -94,7 +96,7 @@ index 1d6d862..04e7349 100644
  
  #include "../scriptrun.h"
 diff --git a/src/tests/alternating_iterator.cpp b/src/tests/alternating_iterator.cpp
-index 4ed27c6..cbf4e7c 100644
+index 96cf874..49cf2ff 100644
 --- a/src/tests/alternating_iterator.cpp
 +++ b/src/tests/alternating_iterator.cpp
 @@ -9,7 +9,7 @@
@@ -133,7 +135,7 @@ index 5e694aa..6fc3f35 100644
  #include "../safeguards.h"
  
 diff --git a/src/tests/flatset_type.cpp b/src/tests/flatset_type.cpp
-index 678949f..a731e89 100644
+index 7cb70a3..4279b51 100644
 --- a/src/tests/flatset_type.cpp
 +++ b/src/tests/flatset_type.cpp
 @@ -11,7 +11,7 @@
@@ -159,7 +161,7 @@ index 1165779..72d8e24 100644
  #include "../misc/history_type.hpp"
  #include "../misc/history_func.hpp"
 diff --git a/src/tests/landscape_partial_pixel_z.cpp b/src/tests/landscape_partial_pixel_z.cpp
-index 0265db7..708d29f 100644
+index 297061e..2be2467 100644
 --- a/src/tests/landscape_partial_pixel_z.cpp
 +++ b/src/tests/landscape_partial_pixel_z.cpp
 @@ -9,7 +9,7 @@
@@ -267,7 +269,7 @@ index 6679cd7..e5cc6ba 100644
  #include "../core/format.hpp"
  #include "../network/network_crypto_internal.h"
 diff --git a/src/tests/test_script_admin.cpp b/src/tests/test_script_admin.cpp
-index 937410a..cb0060c 100644
+index 0a09cee..b97c835 100644
 --- a/src/tests/test_script_admin.cpp
 +++ b/src/tests/test_script_admin.cpp
 @@ -9,7 +9,7 @@
@@ -280,7 +282,7 @@ index 937410a..cb0060c 100644
  #include "../game/game_instance.hpp"
  #include "../script/api/script_admin.hpp"
 diff --git a/src/tests/test_window_desc.cpp b/src/tests/test_window_desc.cpp
-index 73e8e0f..f693062 100644
+index 6599dd2..152aab3 100644
 --- a/src/tests/test_window_desc.cpp
 +++ b/src/tests/test_window_desc.cpp
 @@ -9,7 +9,9 @@
@@ -295,7 +297,7 @@ index 73e8e0f..f693062 100644
  #include "mock_environment.h"
  
 diff --git a/src/tests/tilearea.cpp b/src/tests/tilearea.cpp
-index 15facf5..6820465 100644
+index f830fc7..9edee21 100644
 --- a/src/tests/tilearea.cpp
 +++ b/src/tests/tilearea.cpp
 @@ -9,7 +9,7 @@
@@ -305,8 +307,8 @@ index 15facf5..6820465 100644
 -#include "../3rdparty/catch2/catch.hpp"
 +#include <catch2/catch_test_macros.hpp>
  
- #include "../tilearea_type.h"
- #include "../map_func.h"
+ #include "../core/geometry_type.hpp"
+ #include "../tilearea_spiral.h"
 diff --git a/src/tests/utf8.cpp b/src/tests/utf8.cpp
 index 84bfb12..5d1a730 100644
 --- a/src/tests/utf8.cpp

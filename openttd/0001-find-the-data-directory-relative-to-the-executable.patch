@@ -11,8 +11,10 @@ which unlike argv[0] does not depend on how the game was started).
 Upstream: not submitted
 Applies-to: all environments
 
+Refreshed for 16.0.
+
 diff --git a/cmake/Options.cmake b/cmake/Options.cmake
-index da2d172..e08fe57 100644
+index 7744806..181cbf1 100644
 --- a/cmake/Options.cmake
 +++ b/cmake/Options.cmake
 @@ -12,7 +12,12 @@ function(set_directory_options)
@@ -30,13 +32,13 @@ index da2d172..e08fe57 100644
          set(DEFAULT_PERSONAL_DIR ".${BINARY_NAME}")
          set(DEFAULT_SHARED_DIR "(not set)")
 diff --git a/src/os/windows/win32.cpp b/src/os/windows/win32.cpp
-index a51074f..b1240c6 100644
+index 572dc94..8ba097c 100644
 --- a/src/os/windows/win32.cpp
 +++ b/src/os/windows/win32.cpp
-@@ -309,6 +309,24 @@ void DetermineBasePaths(std::string_view exe)
+@@ -322,6 +322,24 @@ void DetermineBasePaths(std::string_view exe)
  	}
  
- 	_searchpaths[SP_INSTALLATION_DIR].clear();
+ 	_searchpaths[Searchpath::InstallationDir].clear();
 +#ifdef GLOBAL_DATA_DIR
 +	/* GLOBAL_DATA_DIR is relative to the directory of the executable. */
 +	if (GetModuleFileName(nullptr, path, static_cast<DWORD>(std::size(path))) != 0) {
@@ -50,11 +52,11 @@ index a51074f..b1240c6 100644
 +			if (GetFullPathName(data_dir.c_str(), static_cast<DWORD>(std::size(full_dir)), full_dir, nullptr) != 0) {
 +				std::string tmp(FS2OTTD(full_dir));
 +				AppendPathSeparator(tmp);
-+				_searchpaths[SP_INSTALLATION_DIR] = tmp;
++				_searchpaths[Searchpath::InstallationDir] = tmp;
 +			}
 +		}
 +	}
 +#endif
- 	_searchpaths[SP_APPLICATION_BUNDLE_DIR].clear();
- }
+ 	_searchpaths[Searchpath::ApplicationBundleDir].clear();
+ 	_searchpaths[Searchpath::TransportTycoonDeluxeDir].clear();
  

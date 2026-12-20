@@ -3,7 +3,7 @@
 _realname=openttd
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
-pkgver=15.3
+pkgver=16.0
 pkgrel=1
 _opengfxver=0.6.0
 pkgdesc="Open source simulation game based upon Transport Tycoon Deluxe (mingw-w64)"
@@ -18,6 +18,7 @@ msys2_references=(
 depends=("${MINGW_PACKAGE_PREFIX}-cc-libs"
          "${MINGW_PACKAGE_PREFIX}-fmt"
          "${MINGW_PACKAGE_PREFIX}-libpng"
+         "${MINGW_PACKAGE_PREFIX}-libsoxr"
          "${MINGW_PACKAGE_PREFIX}-lzo2"
          "${MINGW_PACKAGE_PREFIX}-monocypher"
          "${MINGW_PACKAGE_PREFIX}-openttd-opengfx"
@@ -40,16 +41,18 @@ source=("https://cdn.openttd.org/openttd-releases/${pkgver}/${_realname}-${pkgve
         0004-use-the-nlohmann-json-package.patch
         0005-use-the-monocypher-package.patch
         0006-use-the-mingw-w64-opengl-headers.patch
-        0007-build-the-tests-against-the-catch2-package.patch)
-sha256sums=('5ea21eea7d59c78a42071924ac18c6bc0116088f2e96b14cfee9369175973be7'
+        0007-build-the-tests-against-the-catch2-package.patch
+        0008-leave-the-game-script-tests-out-of-the-install.patch)
+sha256sums=('d4eb1bd9cc1ad433b08c3098e6b45c99651f8c2547fc8c2264648379170df783'
             'd419c0f5f22131de15f66ebefde464df3b34eb10e0645fe218c59cbc26c20774'
-            '32588e40b4615a7e5839510d30a9c2ff3944a8976fa446a4888697feff766fd0'
-            '7300e59ea96fdf930b967eb8101c110a75d48446ffb4f2e1c9001453a0f4f305'
-            '376f391714eb25e11590db32cf1601d6bffe8eeba5a9a606540730e109409dc8'
-            '42acd5a497a83ede9317a8daacc80e526528cdfe602ce6863608159e33f285ed'
-            '96f53becfaf530e9ce6f860a5275dee60ba79e04178687229193ff69346ba5c4'
+            'ab23288a58a639d8b02e8f8151c8e52978bd2d11dc679f60c0794092e9d41625'
+            '40df3a1b98537dc733e791a0802641741ae83ec95f695077cafcbf957e3bd0e9'
+            '06a4f3c50715a644dedae2bff591abaf5cd0959f62ae744100f9f84ec6a16498'
+            '986b6e8156c2609afae9097ff8a0cf4b0f80a320428eb0b315d3242aec17d743'
+            '4f0a242b7647af12aa7806ffa5bca72ccfafdc11cc9f178ea14d26f2bf0ee6a3'
             'e265d39689ea249a581e289fea0eee59901f922bbc7cd404816b4122c855b1f1'
-            '189a61b4ecc82170ba47c3ece09895537bb7e1fa3eb332796e08382970ed8b63')
+            'fb1dc38584d831a5783ad46c545331207ebc17d2443dbf4e716d55f793eb4b1b'
+            'd7edaa3c8f5a49eb2e9bf73dd69d13cbf355d00eb897f6f42788d5187dbb250f')
 
 prepare() {
   cd "${_realname}-${pkgver}"
@@ -60,6 +63,7 @@ prepare() {
   patch -Np1 -i "${srcdir}/0005-use-the-monocypher-package.patch"
   patch -Np1 -i "${srcdir}/0006-use-the-mingw-w64-opengl-headers.patch"
   patch -Np1 -i "${srcdir}/0007-build-the-tests-against-the-catch2-package.patch"
+  patch -Np1 -i "${srcdir}/0008-leave-the-game-script-tests-out-of-the-install.patch"
 
   # squirrel is OpenTTD's own fork of Squirrel 2, md5 an adaptation, and the
   # social integration API OpenTTD's own header.

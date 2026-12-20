@@ -6,11 +6,13 @@ timing leak in EdDSA signatures.
 Upstream: not submitted
 Applies-to: all environments
 
+Refreshed for 16.0.
+
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 2661a2e..00760aa 100644
+index 8165ee0..98752c3 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -121,6 +121,9 @@ find_package(Threads REQUIRED)
+@@ -125,6 +125,9 @@ find_package(Threads REQUIRED)
  
  find_package(nlohmann_json 3.11 REQUIRED)
  
@@ -20,7 +22,7 @@ index 2661a2e..00760aa 100644
  find_package(ZLIB)
  find_package(LibLZMA)
  find_package(LZO)
-@@ -279,6 +282,7 @@ target_link_libraries(openttd_lib
+@@ -285,6 +288,7 @@ target_link_libraries(openttd_lib
      Threads::Threads
      fmt::fmt
      nlohmann_json::nlohmann_json
@@ -41,11 +43,11 @@ index 15e249b..eb7f16b 100644
  add_subdirectory(opengl)
  add_subdirectory(openttd_social_integration_api)
 diff --git a/src/misc.cpp b/src/misc.cpp
-index ea215f3..5777306 100644
+index 0a08214..6672534 100644
 --- a/src/misc.cpp
 +++ b/src/misc.cpp
-@@ -32,7 +32,7 @@
- #include "town_kdtree.h"
+@@ -30,7 +30,7 @@
+ #include "town.h"
  #include "viewport_kdtree.h"
  #include "newgrf_profiling.h"
 -#include "3rdparty/monocypher/monocypher.h"
@@ -54,7 +56,7 @@ index ea215f3..5777306 100644
  #include "safeguards.h"
  
 diff --git a/src/network/network_crypto.cpp b/src/network/network_crypto.cpp
-index 323ebc1..930f6a8 100644
+index 1180998..431b722 100644
 --- a/src/network/network_crypto.cpp
 +++ b/src/network/network_crypto.cpp
 @@ -12,7 +12,7 @@
@@ -67,7 +69,7 @@ index 323ebc1..930f6a8 100644
  #include "../debug.h"
  #include "../string_func.h"
 diff --git a/src/signature.cpp b/src/signature.cpp
-index 230daaa..6bc0702 100644
+index 53fdb03..2d86efe 100644
 --- a/src/signature.cpp
 +++ b/src/signature.cpp
 @@ -15,8 +15,8 @@

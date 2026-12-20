@@ -9,11 +9,13 @@ https://github.com/OpenTTD/OpenTTD/issues/11403
 Upstream: not submitted
 Applies-to: all environments
 
+Refreshed for 16.0.
+
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 2891bee..e3eb3b6 100644
+index a6dc5d8..d4c3e1f 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -99,6 +99,8 @@ endif()
+@@ -103,6 +103,8 @@ endif()
  
  include(AddCustomXXXTimestamp)
  
@@ -22,7 +24,7 @@ index 2891bee..e3eb3b6 100644
  if(OPTION_TOOLS_ONLY)
      if(HOST_BINARY_DIR)
          unset(HOST_BINARY_DIR CACHE)
-@@ -260,7 +262,6 @@ target_precompile_headers(openttd_lib
+@@ -266,7 +268,6 @@ target_precompile_headers(openttd_lib
      src/stdafx.h
      src/core/format.hpp
  )
@@ -30,7 +32,7 @@ index 2891bee..e3eb3b6 100644
  
  add_subdirectory(${CMAKE_SOURCE_DIR}/bin)
  add_subdirectory(${CMAKE_SOURCE_DIR}/src)
-@@ -274,6 +275,7 @@ target_link_libraries(openttd_lib
+@@ -280,6 +281,7 @@ target_link_libraries(openttd_lib
      openttd::settings
      openttd::script_api
      Threads::Threads
@@ -62,10 +64,10 @@ index 6922fff..1d6d862 100644
  #include "../scriptrun.h"
  
 diff --git a/src/base_media_func.h b/src/base_media_func.h
-index 4ffa461..a4c4de9 100644
+index 51dbb3b..4071e09 100644
 --- a/src/base_media_func.h
 +++ b/src/base_media_func.h
-@@ -15,7 +15,7 @@
+@@ -13,7 +13,7 @@
  #include "string_func.h"
  #include "error_func.h"
  #include "core/string_consumer.hpp"
@@ -75,10 +77,10 @@ index 4ffa461..a4c4de9 100644
  extern void CheckExternalFiles();
  
 diff --git a/src/console_cmds.cpp b/src/console_cmds.cpp
-index 230b386..3505565 100644
+index 7cd0d70..7f33127 100644
 --- a/src/console_cmds.cpp
 +++ b/src/console_cmds.cpp
-@@ -42,7 +42,7 @@
+@@ -43,7 +43,7 @@
  #include "road.h"
  #include "rail.h"
  #include "game/game.hpp"
@@ -87,7 +89,7 @@ index 230b386..3505565 100644
  #include "company_cmd.h"
  #include "misc_cmd.h"
  
-@@ -1681,7 +1681,7 @@ static bool ConGetSysDate(std::span<std::string_view> argv)
+@@ -1743,7 +1743,7 @@ static bool ConGetSysDate(std::span<std::string_view> argv)
  		return true;
  	}
  
@@ -131,21 +133,8 @@ index ddec877..7c3ff8f 100644
 +}
 +
  #endif /* FORMAT_HPP */
-diff --git a/src/core/strong_typedef_type.hpp b/src/core/strong_typedef_type.hpp
-index 222b0f8..bbdcede 100644
---- a/src/core/strong_typedef_type.hpp
-+++ b/src/core/strong_typedef_type.hpp
-@@ -10,7 +10,7 @@
- #ifndef STRONG_TYPEDEF_TYPE_HPP
- #define STRONG_TYPEDEF_TYPE_HPP
- 
--#include "../3rdparty/fmt/format.h"
-+#include <fmt/format.h>
- 
- namespace StrongType {
- 	/**
 diff --git a/src/crashlog.cpp b/src/crashlog.cpp
-index f214a34..657bf5c 100644
+index e422e13..01f0b47 100644
 --- a/src/crashlog.cpp
 +++ b/src/crashlog.cpp
 @@ -24,8 +24,8 @@
@@ -160,10 +149,10 @@ index f214a34..657bf5c 100644
  
  #include "safeguards.h"
 diff --git a/src/debug.cpp b/src/debug.cpp
-index 6d1e2aa..d28fd51 100644
+index c69188c..adb6439 100644
 --- a/src/debug.cpp
 +++ b/src/debug.cpp
-@@ -20,7 +20,7 @@
+@@ -19,7 +19,7 @@
  #include "os/windows/win32.h"
  #endif
  
@@ -172,7 +161,7 @@ index 6d1e2aa..d28fd51 100644
  
  #include "network/network_admin.h"
  
-@@ -220,7 +220,7 @@ std::string GetLogPrefix(bool force)
+@@ -191,7 +191,7 @@ std::string GetLogPrefix(bool force)
  {
  	std::string log_prefix;
  	if (force || _settings_client.gui.show_date_in_logs) {
@@ -182,7 +171,7 @@ index 6d1e2aa..d28fd51 100644
  	return log_prefix;
  }
 diff --git a/src/error_func.h b/src/error_func.h
-index 0779b68..f570bc1 100644
+index bac7703..9bcfd40 100644
 --- a/src/error_func.h
 +++ b/src/error_func.h
 @@ -10,7 +10,7 @@
@@ -193,9 +182,9 @@ index 0779b68..f570bc1 100644
 +#include <fmt/format.h>
  
  [[noreturn]] void UserErrorI(const std::string &str);
- [[noreturn]] void FatalErrorI(const std::string &str);
+ 
 diff --git a/src/game/game_scanner.cpp b/src/game/game_scanner.cpp
-index 7cf7e4d..5fe8783 100644
+index e6b3702..a4708df 100644
 --- a/src/game/game_scanner.cpp
 +++ b/src/game/game_scanner.cpp
 @@ -13,7 +13,7 @@
@@ -208,35 +197,33 @@ index 7cf7e4d..5fe8783 100644
  #include "../safeguards.h"
  
 diff --git a/src/network/core/os_abstraction.cpp b/src/network/core/os_abstraction.cpp
-index bbbec4a..4ff7467 100644
+index e31b7b4..1a60fb2 100644
 --- a/src/network/core/os_abstraction.cpp
 +++ b/src/network/core/os_abstraction.cpp
-@@ -19,7 +19,7 @@
+@@ -18,7 +18,7 @@
+ 
  #include "../../stdafx.h"
  #include "os_abstraction.h"
- #include "../../string_func.h"
 -#include "../../3rdparty/fmt/format.h"
 +#include <fmt/format.h>
  #include <mutex>
  
  #include "../../safeguards.h"
 diff --git a/src/network/network_survey.cpp b/src/network/network_survey.cpp
-index 7fb511c..4308623 100644
+index b3fbc40..31cd2ec 100644
 --- a/src/network/network_survey.cpp
 +++ b/src/network/network_survey.cpp
-@@ -14,8 +14,8 @@
- #include "network_func.h"
+@@ -14,7 +14,7 @@
  #include "../debug.h"
+ #include "../settings_type.h"
  #include "../survey.h"
 -#include "../3rdparty/fmt/chrono.h"
--#include "../3rdparty/fmt/std.h"
 +#include <fmt/chrono.h>
-+#include <fmt/std.h>
  
  #include "../safeguards.h"
  
 diff --git a/src/newgrf_profiling.cpp b/src/newgrf_profiling.cpp
-index d46baf8..6eab5ed 100644
+index 453edf6..bcf20a8 100644
 --- a/src/newgrf_profiling.cpp
 +++ b/src/newgrf_profiling.cpp
 @@ -14,7 +14,7 @@
@@ -248,17 +235,17 @@ index d46baf8..6eab5ed 100644
  #include "timer/timer.h"
  #include "timer/timer_game_tick.h"
  
-@@ -151,7 +151,7 @@ void NewGRFProfiler::Abort()
+@@ -144,7 +144,7 @@ void NewGRFProfiler::Abort()
   */
  std::string NewGRFProfiler::GetOutputFilename() const
  {
--	return fmt::format("{}grfprofile-{:%Y%m%d-%H%M}-{:08X}.csv", FiosGetScreenshotDir(), fmt::localtime(time(nullptr)), std::byteswap(this->grffile->grfid));
-+	return fmt::format("{}grfprofile-{:%Y%m%d-%H%M}-{:08X}.csv", FiosGetScreenshotDir(), LocalTime(time(nullptr)), std::byteswap(this->grffile->grfid));
+-	return fmt::format("{}grfprofile-{:%Y%m%d-%H%M}-{}.csv", FiosGetScreenshotDir(), fmt::localtime(time(nullptr)), FormatArrayAsHex(this->grffile->grfid));
++	return fmt::format("{}grfprofile-{:%Y%m%d-%H%M}-{}.csv", FiosGetScreenshotDir(), LocalTime(time(nullptr)), FormatArrayAsHex(this->grffile->grfid));
  }
  
  /* static */ uint32_t NewGRFProfiler::FinishAll()
 diff --git a/src/os/macosx/survey_osx.cpp b/src/os/macosx/survey_osx.cpp
-index 2050d29..263b2e6 100644
+index f2607fb..fcc0a55 100644
 --- a/src/os/macosx/survey_osx.cpp
 +++ b/src/os/macosx/survey_osx.cpp
 @@ -9,7 +9,7 @@
@@ -271,7 +258,7 @@ index 2050d29..263b2e6 100644
  #include "macos.h"
  
 diff --git a/src/os/windows/library_loader_win.cpp b/src/os/windows/library_loader_win.cpp
-index 1f96284..52a05c0 100644
+index 59315f9..a5e7f52 100644
 --- a/src/os/windows/library_loader_win.cpp
 +++ b/src/os/windows/library_loader_win.cpp
 @@ -12,7 +12,7 @@
@@ -297,7 +284,7 @@ index 0689794..6f29930 100644
  
  #include <thread>
 diff --git a/src/pathfinder/water_regions.cpp b/src/pathfinder/water_regions.cpp
-index e725401..c9a2e5b 100644
+index 6ce8798..863612f 100644
 --- a/src/pathfinder/water_regions.cpp
 +++ b/src/pathfinder/water_regions.cpp
 @@ -18,7 +18,7 @@
@@ -310,7 +297,7 @@ index e725401..c9a2e5b 100644
  #include "../safeguards.h"
  
 diff --git a/src/saveload/saveload_error.hpp b/src/saveload/saveload_error.hpp
-index d9ab1e8..83eaa80 100644
+index 938d5bb..4f1475b 100644
 --- a/src/saveload/saveload_error.hpp
 +++ b/src/saveload/saveload_error.hpp
 @@ -10,7 +10,7 @@
@@ -323,12 +310,12 @@ index d9ab1e8..83eaa80 100644
  
  [[noreturn]] void SlError(StringID string, const std::string &extra_msg = {});
 diff --git a/src/screenshot_png.cpp b/src/screenshot_png.cpp
-index de14061..83dbe23 100644
+index 2d18d96..8afc9ca 100644
 --- a/src/screenshot_png.cpp
 +++ b/src/screenshot_png.cpp
-@@ -12,7 +12,7 @@
+@@ -11,7 +11,7 @@
+ #include "core/math_func.hpp"
  #include "debug.h"
- #include "fileio_func.h"
  #include "screenshot_type.h"
 -#include "3rdparty/fmt/ranges.h"
 +#include <fmt/ranges.h>
@@ -336,7 +323,7 @@ index de14061..83dbe23 100644
  #include <png.h>
  
 diff --git a/src/script/script_info.cpp b/src/script/script_info.cpp
-index 2864d4c..e7d5716 100644
+index 30a2964..f05b6b2 100644
 --- a/src/script/script_info.cpp
 +++ b/src/script/script_info.cpp
 @@ -15,7 +15,7 @@
@@ -389,7 +376,7 @@ index 64d1905..419405c 100644
      export(TARGETS strgen FILE ${CMAKE_BINARY_DIR}/strgen.cmake)
      add_dependencies(tools strgen)
 diff --git a/src/strgen/strgen.cpp b/src/strgen/strgen.cpp
-index 30d5e16..540da8b 100644
+index 856a687..6a6701e 100644
 --- a/src/strgen/strgen.cpp
 +++ b/src/strgen/strgen.cpp
 @@ -13,7 +13,7 @@
@@ -402,7 +389,7 @@ index 30d5e16..540da8b 100644
  #include "strgen.h"
  
 diff --git a/src/strgen/strgen.h b/src/strgen/strgen.h
-index d659b90..ad882a0 100644
+index 28b7b53..8c20120 100644
 --- a/src/strgen/strgen.h
 +++ b/src/strgen/strgen.h
 @@ -13,7 +13,7 @@
@@ -415,10 +402,10 @@ index d659b90..ad882a0 100644
  #include <unordered_map>
  #include <array>
 diff --git a/src/strings.cpp b/src/strings.cpp
-index 955b5bd..d043e79 100644
+index 0fd8990..360e179 100644
 --- a/src/strings.cpp
 +++ b/src/strings.cpp
-@@ -43,7 +43,7 @@
+@@ -42,7 +42,7 @@
  
  #include "table/strings.h"
  #include "table/control_codes.h"
@@ -428,20 +415,20 @@ index 955b5bd..d043e79 100644
  #include "strings_internal.h"
  
 diff --git a/src/survey.cpp b/src/survey.cpp
-index ccc30c1..a9e37df 100644
+index ac3268f..16eb49f 100644
 --- a/src/survey.cpp
 +++ b/src/survey.cpp
-@@ -18,7 +18,7 @@
- #include "timer/timer_game_tick.h"
+@@ -17,7 +17,7 @@
+ #include "settings_type.h"
  #include "timer/timer_game_calendar.h"
  #include "timer/timer_game_economy.h"
 -#include "3rdparty/fmt/ranges.h"
 +#include <fmt/ranges.h>
  
- #include "currency.h"
- #include "fontcache.h"
+ #include "company_base.h"
+ #include "currency_func.h"
 diff --git a/src/tests/test_script_admin.cpp b/src/tests/test_script_admin.cpp
-index 3df9f1c..4c6a114 100644
+index f2985af..0f18d9a 100644
 --- a/src/tests/test_script_admin.cpp
 +++ b/src/tests/test_script_admin.cpp
 @@ -17,7 +17,7 @@
