@@ -23,7 +23,8 @@ msys2_references=(
 depends=("${MINGW_PACKAGE_PREFIX}-cc-libs")
 makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
              "${MINGW_PACKAGE_PREFIX}-cmake"
-             "${MINGW_PACKAGE_PREFIX}-ninja")
+             "${MINGW_PACKAGE_PREFIX}-ninja"
+             "${MINGW_PACKAGE_PREFIX}-python")
 source=("${_realname}-${pkgver}.tar.gz::https://github.com/simdutf/simdutf/archive/refs/tags/v${pkgver}.tar.gz")
 sha256sums=('ed3d1a58a617bd377ee146bc55aed914cd87c6cecfffa2304ba34717199ca276')
 
