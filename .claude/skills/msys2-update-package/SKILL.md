@@ -36,16 +36,17 @@ checked as committed), takes its first remote source and fetches upstream's inde
 | on GitHub, or any `git+` or `git://` URL | the tags, by `git ls-remote` (GitHub over SSH) |
 | a PyPI sdist | PyPI's release list; yanked releases are never a target |
 | on SourceForge | the project's RSS feed |
-| any other tarball | the directory listing beside it |
+| any other tarball | the directory listing beside it, and when a folder in its URL is named after the version, the folders next to that one (shown with a trailing `/`) |
 | a pinned commit | upstream's HEAD, ordered by GitHub's compare API |
 
 The current version is the index entry the source URL names, in upstream's own spelling, so no
 mapping from `pkgver` is needed. Every other entry is compared with it: same text between the
 numbers means the numbers decide (older is dropped, newer is considered); different text means
 only the leading number can say, and a higher one is *undetermined*; a different name before
-the first digit is another product and is ignored. When upstream withdrew the current release
-itself (a yanked PyPI release), the result says so with upstream's reason, and is never
-`current`.
+the first digit is another product and is ignored. A number with a date in it
+(`2.0.20260917`) only compares with another dated one, so snapshots are undetermined too. When
+upstream withdrew the current release itself (a yanked PyPI release), the result says so with
+upstream's reason, and is never `current`.
 
 | Status | Meaning | Next |
 |---|---|---|
@@ -72,6 +73,8 @@ Its blind spots, which only a person reading upstream catches:
 - Update releases published in a separate repository are invisible; the next feature release's
   pre-release tags show up instead.
 - A version that is a single number (`v250`) makes every release a new major.
+- A version folder (`1.3/`) can exist before its release, holding only pre-releases: look
+  inside before taking it as the target.
 - Commit pins go through GitHub's unauthenticated API: 60 requests an hour.
 
 ## Phase 1 — choose the target

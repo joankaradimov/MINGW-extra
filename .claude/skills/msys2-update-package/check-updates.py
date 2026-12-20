@@ -15,6 +15,7 @@ Run with MSYS2's python, from the top of the checkout:
 import argparse
 import concurrent.futures as cf
 import functools
+import html
 import json
 import os
 import re
@@ -136,6 +137,17 @@ def listing(url):
 
 
 @functools.lru_cache(maxsize=None)
+def folders(url):
+    """The folders directly under a directory listing."""
+    def path(u):
+        return urllib.parse.unquote(urllib.parse.urlsplit(u).path)
+    hrefs = re.findall(r"""href\s*=\s*["']?([^"'\s>]+)""", http_get(url), re.I)
+    paths = (path(urllib.parse.urljoin(url, html.unescape(h))) for h in hrefs)
+    return tuple(sorted({p[len(path(url)):-1] for p in paths
+                         if re.fullmatch(re.escape(path(url)) + r"[^/]+/", p)}))
+
+
+@functools.lru_cache(maxsize=None)
 def pypi_releases(project):
     """The releases with files, and apart the yanked ones with the reason
     given: never a target, but they can still be the current release."""
@@ -160,6 +172,7 @@ def github_api(path):
 
 TOKEN = re.compile(r"\d+(?:\.\d+)*|\D+")
 ARCHIVE_EXT = re.compile(r"\.(?:tar\.(?:gz|xz|bz2|zst|lz|lzma)|tgz|tbz2?|txz|zip|7z)$")
+DATE = re.compile(r"(?<!\d)(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?!\d)")
 
 
 def norm(s):
@@ -172,7 +185,10 @@ def tokens(s):
 
 
 def shape(s):
-    return tuple("#" if t[0].isdigit() else t for t in tokens(s))
+    """The text between the numbers, and which numbers carry a date: the
+    snapshot 2.0.20260917 must not pass for a release after 1.9."""
+    return tuple(("#date" if DATE.search(t) else "#") if t[0].isdigit() else t
+                 for t in tokens(s))
 
 
 def numbers(s):
@@ -228,6 +244,19 @@ def sort_index(entries, current):
     newer = [e for e in newer if e not in majors]
     return (newer, majors, undetermined,
             len(buckets["older"]), len(buckets["ignored"]))
+
+
+def version_folders(url, current):
+    """The folders in a download URL named after the version of the file, or
+    after the start of it (1.2/foo-1.2.3.tar.gz), innermost first: the URL
+    they are in, and their name."""
+    parts = url.split("/")
+    file = norm(current)
+    for i in range(len(parts) - 2, 2, -1):
+        folder = urllib.parse.unquote(parts[i])
+        if name(norm(folder)) in ("", name(file)) and any(
+                v[:len(n)] == n for n in numbers(norm(folder)) for v in numbers(file)):
+            yield "/".join(parts[:i]) + "/", folder
 
 # ---------------------------------------------------------------- probes
 
@@ -342,6 +371,20 @@ def probe(recipe):
                     error=f"the current version is not in the {kind} index "
                           f"({len(entries)} entries)")
     newer, majors, undetermined, older, ignored = sort_index(entries, current)
+    if kind == "listing":
+        # A file in a folder of its own version has only that version beside
+        # it; the others are in the folders next to that one.
+        for parent, folder in version_folders(url, current):
+            siblings = folders(parent)
+            if folder not in siblings:
+                return dict(res, status="error",
+                            error=f"{folder}/ is not in the listing of {parent} "
+                                  f"({len(siblings)} folders)")
+            found = sort_index(siblings, folder)
+            for bucket, more in zip((newer, majors, undetermined), found):
+                bucket += [e + "/" for e in more]
+            older += found[3]
+            ignored += found[4]
     res.update(current=current, newer=newer, majors=majors,
                undetermined=undetermined, older=older, ignored=ignored,
                status="update" if newer else "major" if majors
