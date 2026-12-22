@@ -3,7 +3,7 @@
 _realname=alpmrpc
 pkgname=alpmrpcd
 pkgver=r30.9e594de
-pkgrel=1
+pkgrel=2
 pkgdesc="Serves MSYS2's libalpm to native mingw programs over a named pipe"
 arch=('x86_64')
 # An MSYS package in a MinGW repository. That is the point rather than an
