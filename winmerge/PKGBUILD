@@ -4,7 +4,7 @@ _realname=winmerge
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
 pkgver=2.16.60.2
-pkgrel=1
+pkgrel=2
 # Submodules, at the commits of the release.
 _cliphcat_commit=8205db8a18ce664aa32ceb2aa6c107509b503a13
 _darkmodelib_commit=570c94f6902ee0c37d336d9c43f1254e8d13b9ae
@@ -38,7 +38,8 @@ makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
              "${MINGW_PACKAGE_PREFIX}-ninja"
              "${MINGW_PACKAGE_PREFIX}-pkgconf"
              "${MINGW_PACKAGE_PREFIX}-boost"
-             "${MINGW_PACKAGE_PREFIX}-clang-retro-mfc"
+             # -2 fixes a crash in the options.
+             "${MINGW_PACKAGE_PREFIX}-clang-retro-mfc>=6.0.r568.6e685d8-2"
              "${MINGW_PACKAGE_PREFIX}-rapidjson"
              "${MINGW_PACKAGE_PREFIX}-tools"
              'lemon'
@@ -73,6 +74,7 @@ source=("${_realname}-${pkgver}.tar.gz::https://github.com/WinMerge/winmerge/arc
         0016-frhed-write-what-gcc-and-clang-accept-too.patch
         0017-winimerge-build-with-gcc-and-clang-on-mingw-w64.patch
         0018-winwebdiff-build-with-gcc-and-clang-on-mingw-w64.patch
+        test-options.ps1
         test-winmerge.sh)
 sha256sums=('c3362b3fe7b8c5a2a4dd2a0b2517d5a419d45ea0da0101a14f8b2fca7ad4e6a7'
             '9e66c050afad2e76fe5a3709962bf85b91fbd968c100d7bb037c62d46d6ffc2a'
@@ -99,7 +101,8 @@ sha256sums=('c3362b3fe7b8c5a2a4dd2a0b2517d5a419d45ea0da0101a14f8b2fca7ad4e6a7'
             '7a36fa0df883a4e026297d688ce00837d48aa5fa868d4b8f8af1749d021a25db'
             'f890ac83b061153749c6eec2392a0cdcc162b3993bf44055a09a6ce1c745b886'
             '1476ed51ae86adf697529ce832f64cd29a6b6bc01a3a37a10dfee3d292b1aca1'
-            'ca0ccd225c7a04c902645c318ae9b37ab96562fc9d7f2a7feca98cf22e0b7fe4')
+            '00076171c458192fd6b68ca616011598b16061a38bca8e3f22678c3316f63298'
+            '6f9a5fa7aefd589d215c46b27a03f5d4859c19f0c32a5258d5160ee3f68c59e4')
 
 apply_patch_with_msg() {
   for _patch in "$@"; do
@@ -168,8 +171,9 @@ check() {
   GTEST_FILTER=-CodepageDetectTest.GuessCodepageEncoding1 \
     ctest --test-dir "build-${MSYSTEM}" --output-on-failure
 
-  # The program itself: compare files of each kind and folders, and read the
-  # reports it writes. It looks for 7z.dll in its own directory.
+  # The program itself: compare files of each kind and folders, read the
+  # reports it writes, and open its options. It looks for 7z.dll in its own
+  # directory.
   rm -rf stage
   DESTDIR="${srcdir}/stage" cmake --install "build-${MSYSTEM}"
   cp "${MINGW_PREFIX}/bin/7z.dll" "stage${MINGW_PREFIX}/bin"

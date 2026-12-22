@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Compares files, folders and archives with an installed WinMergeU.exe, and
-# reads the reports and exit codes.
+# reads the reports and exit codes. Then opens each page of the options.
 #
 # Usage: test-winmerge.sh <prefix>
 set -euo pipefail
 
 winmerge=$(cd "$1" && pwd)/bin/WinMergeU.exe
+here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
 # WebView2 keeps its files open for a moment after WinMerge has closed.
 trap 'for _ in {1..20}; do rm -rf "${work}" 2> /dev/null && break; sleep 0.5; done' EXIT
@@ -76,3 +77,6 @@ if [[ -d $(cygpath -F 42)/Microsoft/EdgeWebView/Application ]]; then
 else
   echo 'SKIP: web pages, without the WebView2 runtime'
 fi
+
+"$(cygpath -S)/WindowsPowerShell/v1.0/powershell.exe" -NoProfile -ExecutionPolicy Bypass \
+  -File "$(cygpath -w "${here}/test-options.ps1")" "$(cygpath -w "${winmerge}")"
