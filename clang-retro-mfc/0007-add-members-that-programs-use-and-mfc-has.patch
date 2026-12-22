@@ -1,0 +1,322 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 21:09:12 +0200
+Subject: [PATCH] Add members that programs use and MFC has
+
+CControlBar::RecalcDelayShow, CEdit's cue banner, CHeaderCtrl::HitTest,
+CImageList::Copy, the hot item and MapAccelerator of CToolBarCtrl,
+CWnd::DragDetect and OnHelp, DDX_DateTimeCtrl and DDX_MonthCalCtrl with a
+CTime, AfxLoadString, AfxLoadSysColorBitmap, _wcstombsz and _mbstowcsz.
+CDC::m_bPrinting is public in MFC.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ include/afxcmn.h  | 22 +++++++++++++++++++
+ include/afxconv.h | 20 ++++++++++++++++++
+ include/afxext.h  |  1 +
+ include/afxpriv.h |  4 ++++
+ include/afxwin.h  | 19 ++++++++++++++++-
+ src/app.cpp       |  8 +++++++
+ src/bars.cpp      | 54 +++++++++++++++++++++++++++++++++++++++++++++++
+ src/cmnctls.cpp   | 25 ++++++++++++++++++++++
+ src/wincore.cpp   | 11 ++++++++++
+ 9 files changed, 163 insertions(+), 1 deletion(-)
+
+diff --git a/include/afxcmn.h b/include/afxcmn.h
+index 3600600..e1d50bc 100644
+--- a/include/afxcmn.h
++++ b/include/afxcmn.h
+@@ -57,6 +57,14 @@ public:
+   }
+   int Add(HICON hIcon) { return ImageList_ReplaceIcon(m_hImageList, -1, hIcon); }
+   BOOL Remove(int nImage) { return ImageList_Remove(m_hImageList, nImage); }
++#if !defined(_AFX_WIN16) && defined(ILCF_MOVE)
++  BOOL Copy(int iDst, int iSrc, UINT uFlags = ILCF_MOVE) {
++    return ImageList_Copy(m_hImageList, iDst, m_hImageList, iSrc, uFlags);
++  }
++  BOOL Copy(int iDst, CImageList* pSrc, int iSrc, UINT uFlags = ILCF_MOVE) {
++    return ImageList_Copy(m_hImageList, iDst, pSrc->m_hImageList, iSrc, uFlags);
++  }
++#endif
+   BOOL Replace(int nImage, CBitmap* pbmImage, CBitmap* pbmMask) {
+     return ImageList_Replace(m_hImageList, nImage, (HBITMAP)pbmImage->GetSafeHandle(),
+                              (HBITMAP)pbmMask->GetSafeHandle());
+@@ -95,6 +103,12 @@ public:
+   CToolBarCtrl() {}
+   virtual BOOL Create(DWORD dwStyle, const RECT& rect, CWnd* pParentWnd, UINT nID);
+ 
++  int GetHotItem() const { return (int)::SendMessage(m_hWnd, TB_GETHOTITEM, 0, 0); }
++  BOOL MapAccelerator(TCHAR chAccel, UINT* pIDBtn) {
++    return (BOOL)::SendMessage(m_hWnd, TB_MAPACCELERATOR, (WPARAM)chAccel, (LPARAM)pIDBtn);
++  }
++  int SetHotItem(int nHot) { return (int)::SendMessage(m_hWnd, TB_SETHOTITEM, nHot, 0); }
++
+   BOOL EnableButton(int nID, BOOL bEnable = TRUE) {
+     return (BOOL)::SendMessage(m_hWnd, TB_ENABLEBUTTON, nID, MAKELPARAM(bEnable, 0));
+   }
+@@ -434,6 +448,9 @@ class CHeaderCtrl : public CWnd {
+ public:
+   CHeaderCtrl() {}
+   virtual BOOL Create(DWORD dwStyle, const RECT& rect, CWnd* pParentWnd, UINT nID);
++  int HitTest(LPHDHITTESTINFO pHeaderHitTestInfo) {
++    return (int)::SendMessage(m_hWnd, HDM_HITTEST, 0, (LPARAM)pHeaderHitTestInfo);
++  }
+   int GetItemCount() const { return (int)::SendMessage(m_hWnd, HDM_GETITEMCOUNT, 0, 0); }
+   BOOL GetItem(int nPos, HDITEM* pHeaderItem) const {
+     return (BOOL)::SendMessage(m_hWnd, HDM_GETITEM, nPos, (LPARAM)pHeaderItem);
+@@ -940,6 +957,11 @@ public:
+ 
+ class COleDateTime;
+ 
++#ifndef _AFX_WIN16
++void AFXAPI DDX_DateTimeCtrl(CDataExchange* pDX, int nIDC, CTime& value);
++void AFXAPI DDX_MonthCalCtrl(CDataExchange* pDX, int nIDC, CTime& value);
++#endif
++
+ class CDateTimeCtrl : public CWnd {
+   DECLARE_DYNAMIC(CDateTimeCtrl)
+ public:
+diff --git a/include/afxconv.h b/include/afxconv.h
+index 4be659c..ca3a34e 100644
+--- a/include/afxconv.h
++++ b/include/afxconv.h
+@@ -5,4 +5,24 @@
+ #ifndef __AFXCONV_H__
+ #define __AFXCONV_H__
+ #include <atlconv.h>
++
++#if defined(_WIN32) && !defined(_AFX_WIN16)
++// Conversions between the ANSI code page and UTF-16 that always end the
++// result in a null, cutting it to count characters. Each returns what
++// WideCharToMultiByte or MultiByteToWideChar does: the characters written
++// with the null, or 0 when the result was cut.
++inline int _wcstombsz(char* mbstr, const wchar_t* wcstr, ULONG count) {
++  if (mbstr == NULL || count == 0) return 0;
++  int n = ::WideCharToMultiByte(CP_ACP, 0, wcstr, -1, mbstr, (int)count, NULL, NULL);
++  mbstr[n > 0 ? n - 1 : count - 1] = 0;
++  return n;
++}
++inline int _mbstowcsz(wchar_t* wcstr, const char* mbstr, ULONG count) {
++  if (wcstr == NULL || count == 0) return 0;
++  int n = ::MultiByteToWideChar(CP_ACP, 0, mbstr, -1, wcstr, (int)count);
++  wcstr[n > 0 ? n - 1 : count - 1] = 0;
++  return n;
++}
++#endif
++
+ #endif
+diff --git a/include/afxext.h b/include/afxext.h
+index 1f70172..dbb9a10 100644
+--- a/include/afxext.h
++++ b/include/afxext.h
+@@ -68,6 +68,7 @@ public:
+   BOOL IsVisible() const;
+   virtual BOOL IsDockBar() const { return FALSE; }
+   void DelayShow(BOOL bShow);
++  void RecalcDelayShow(AFX_SIZEPARENTPARAMS* lpLayout);
+ 
+   virtual CSize CalcFixedLayout(BOOL bStretch, BOOL bHorz);
+   virtual CSize CalcDynamicLayout(int nLength, DWORD nMode);
+diff --git a/include/afxpriv.h b/include/afxpriv.h
+index dd92265..c1e4cd1 100644
+--- a/include/afxpriv.h
++++ b/include/afxpriv.h
+@@ -301,4 +301,8 @@ public:
+   DECLARE_MESSAGE_MAP()
+ };
+ 
++#ifndef _AFX_WIN16
++HBITMAP AFXAPI AfxLoadSysColorBitmap(HINSTANCE hInst, HRSRC hRsrc, BOOL bMono = FALSE);
++#endif
++
+ #endif  // __AFXPRIV_H__
+diff --git a/include/afxwin.h b/include/afxwin.h
+index 42d0c64..83598bf 100644
+--- a/include/afxwin.h
++++ b/include/afxwin.h
+@@ -832,8 +832,10 @@ public:
+ 
+   static CBrush* PASCAL GetHalftoneBrush();
+ 
+-protected:
++public:
+   BOOL m_bPrinting;
++
++protected:
+   friend class CView;
+   friend class CDocObjectServer;
+   friend class CPreviewDC;
+@@ -1750,6 +1752,10 @@ public:
+ 
+   // Shell
+   void DragAcceptFiles(BOOL bAccept = TRUE) { ::DragAcceptFiles(m_hWnd, bAccept); }
++#ifndef _AFX_WIN16
++  BOOL DragDetect(POINT pt) const { return ::DragDetect(m_hWnd, pt); }
++#endif
++  afx_msg void OnHelp();  // F1, in the window's context
+ 
+   // Icons
+   HICON SetIcon(HICON hIcon, BOOL bBigIcon) {
+@@ -2277,6 +2283,16 @@ public:
+   CEdit() {}
+   virtual BOOL Create(DWORD dwStyle, const RECT& rect, CWnd* pParentWnd, UINT nID);
+ 
++#if !defined(_AFX_WIN16) && defined(EM_SETCUEBANNER)
++  // The grey text an empty edit control shows (comctl32 6).
++  BOOL SetCueBanner(LPCWSTR lpszText, BOOL fDrawIfFocused = FALSE) {
++    return (BOOL)::SendMessage(m_hWnd, EM_SETCUEBANNER, (WPARAM)fDrawIfFocused, (LPARAM)lpszText);
++  }
++  BOOL GetCueBanner(LPWSTR lpszText, int cchText) const {
++    return (BOOL)::SendMessage(m_hWnd, EM_GETCUEBANNER, (WPARAM)lpszText, (LPARAM)cchText);
++  }
++#endif
++
+   BOOL CanUndo() const { return (BOOL)::SendMessage(m_hWnd, EM_CANUNDO, 0, 0); }
+   int GetLineCount() const { return (int)::SendMessage(m_hWnd, EM_GETLINECOUNT, 0, 0); }
+   BOOL GetModify() const { return (BOOL)::SendMessage(m_hWnd, EM_GETMODIFY, 0, 0); }
+@@ -3453,6 +3469,7 @@ void AFXAPI AfxOleSetUserCtrl(BOOL bUserCtrl);
+ int AFXAPI AfxMessageBox(LPCTSTR lpszText, UINT nType = MB_OK, UINT nIDHelp = 0);
+ int AFXAPI AfxMessageBox(UINT nIDPrompt, UINT nType = MB_OK, UINT nIDHelp = (UINT)-1);
+ void AFXAPI AfxFormatString1(CString& rString, UINT nIDS, LPCTSTR lpsz1);
++int AFXAPI AfxLoadString(UINT nIDS, LPTSTR lpszBuf, UINT nMaxBuf = 256);
+ void AFXAPI AfxFormatString2(CString& rString, UINT nIDS, LPCTSTR lpsz1, LPCTSTR lpsz2);
+ void AFXAPI AfxFormatStrings(CString& rString, UINT nIDS, LPCTSTR const* rglpsz, int nString);
+ void AFXAPI AfxFormatStrings(CString& rString, LPCTSTR lpszFormat, LPCTSTR const* rglpsz,
+diff --git a/src/app.cpp b/src/app.cpp
+index 53804d7..50c9d9c 100644
+--- a/src/app.cpp
++++ b/src/app.cpp
+@@ -1283,3 +1283,11 @@ void CRecentFileList::WriteList() {
+       pApp->WriteProfileString(m_strSectionName, strEntry, m_arrNames[iMRU]);
+   }
+ }
++
++int AFXAPI AfxLoadString(UINT nIDS, LPTSTR lpszBuf, UINT nMaxBuf) {
++  if (lpszBuf == NULL || nMaxBuf == 0) return 0;
++  HINSTANCE hInst = AfxFindResourceHandle(MAKEINTRESOURCE((nIDS >> 4) + 1), RT_STRING);
++  int n = ::LoadString(hInst, nIDS, lpszBuf, (int)nMaxBuf);
++  if (n == 0) lpszBuf[0] = 0;
++  return n;
++}
+diff --git a/src/bars.cpp b/src/bars.cpp
+index 9c0671a..d8b3faf 100644
+--- a/src/bars.cpp
++++ b/src/bars.cpp
+@@ -116,6 +116,18 @@ CFrameWnd* CControlBar::GetDockingFrame() const {
+ 
+ BOOL CControlBar::IsVisible() const { return (GetStyle() & WS_VISIBLE) != 0; }
+ 
++/// DelayShow shows and hides at once here, so this only applies the flags
++/// that a program set itself.
++void CControlBar::RecalcDelayShow(AFX_SIZEPARENTPARAMS* /*lpLayout*/) {
++  if (m_nStateFlags & delayHide) {
++    m_nStateFlags &= ~(delayHide | delayShow);
++    if (m_hWnd != NULL) ShowWindow(SW_HIDE);
++  } else if (m_nStateFlags & delayShow) {
++    m_nStateFlags &= ~delayShow;
++    if (m_hWnd != NULL) ShowWindow(SW_SHOWNA);
++  }
++}
++
+ void CControlBar::DelayShow(BOOL bShow) {
+   if (m_hWnd == NULL) return;
+   ShowWindow(bShow ? SW_SHOWNA : SW_HIDE);
+@@ -1463,3 +1475,45 @@ BOOL CFrameWnd::OnToolTipText(UINT, NMHDR* pNMHDR, LRESULT* pResult) {
+                  SWP_NOACTIVATE | SWP_NOSIZE | SWP_NOMOVE | SWP_NOOWNERZORDER);
+   return TRUE;
+ }
++
++#ifndef _AFX_WIN16
++/// A bitmap resource with the classic toolbar colors (black, the two grays
++/// and white) changed to the system's button colors. bMono is taken for
++/// compatibility and does nothing.
++HBITMAP AFXAPI AfxLoadSysColorBitmap(HINSTANCE hInst, HRSRC hRsrc, BOOL /*bMono*/) {
++  HGLOBAL hGlobal = ::LoadResource(hInst, hRsrc);
++  if (hGlobal == NULL) return NULL;
++  const BITMAPINFOHEADER* pbih = (const BITMAPINFOHEADER*)::LockResource(hGlobal);
++  if (pbih == NULL || pbih->biSize < sizeof(BITMAPINFOHEADER)) return NULL;
++  UINT nColors = pbih->biClrUsed != 0 ? pbih->biClrUsed
++                 : pbih->biBitCount <= 8 ? 1u << pbih->biBitCount : 0;
++  DWORD cbInfo = pbih->biSize + nColors * sizeof(RGBQUAD);
++  if (pbih->biCompression == BI_BITFIELDS) cbInfo += 3 * sizeof(DWORD);
++  BITMAPINFO* pbmi = (BITMAPINFO*)::malloc(cbInfo);
++  if (pbmi == NULL) return NULL;
++  ::memcpy(pbmi, pbih, cbInfo);
++  static const struct { COLORREF rgb; int nSysColor; } map[] = {
++      {RGB(0, 0, 0), COLOR_BTNTEXT},
++      {RGB(128, 128, 128), COLOR_BTNSHADOW},
++      {RGB(192, 192, 192), COLOR_BTNFACE},
++      {RGB(255, 255, 255), COLOR_BTNHIGHLIGHT}};
++  RGBQUAD* pColors = (RGBQUAD*)((BYTE*)pbmi + pbih->biSize);
++  for (UINT i = 0; i < nColors; i++) {
++    COLORREF rgb = RGB(pColors[i].rgbRed, pColors[i].rgbGreen, pColors[i].rgbBlue);
++    for (const auto& m : map) {
++      if (rgb != m.rgb) continue;
++      COLORREF sys = ::GetSysColor(m.nSysColor);
++      pColors[i].rgbRed = GetRValue(sys);
++      pColors[i].rgbGreen = GetGValue(sys);
++      pColors[i].rgbBlue = GetBValue(sys);
++      break;
++    }
++  }
++  const BYTE* pBits = (const BYTE*)pbih + cbInfo;
++  HDC hDC = ::GetDC(NULL);
++  HBITMAP hbm = ::CreateDIBitmap(hDC, &pbmi->bmiHeader, CBM_INIT, pBits, pbmi, DIB_RGB_COLORS);
++  ::ReleaseDC(NULL, hDC);
++  ::free(pbmi);
++  return hbm;
++}
++#endif
+diff --git a/src/cmnctls.cpp b/src/cmnctls.cpp
+index 6b3f7fc..c30a040 100644
+--- a/src/cmnctls.cpp
++++ b/src/cmnctls.cpp
+@@ -949,3 +949,28 @@ BOOL CNetAddressCtrl::CreateEx(DWORD dwExStyle, DWORD dwStyle, const RECT& rect,
+   if (pfnInit == NULL || !pfnInit()) return FALSE;
+   return CWnd::CreateEx(dwExStyle, _T("msctls_netaddress"), NULL, dwStyle, rect, pParentWnd, nID);
+ }
++
++#ifndef _AFX_WIN16
++void AFXAPI DDX_DateTimeCtrl(CDataExchange* pDX, int nIDC, CTime& value) {
++  HWND hWndCtrl = pDX->PrepareCtrl(nIDC);
++  SYSTEMTIME st;
++  if (pDX->m_bSaveAndValidate) {
++    if (::SendMessage(hWndCtrl, DTM_GETSYSTEMTIME, 0, (LPARAM)&st) == GDT_VALID) value = CTime(st);
++  } else if (value.GetAsSystemTime(st)) {
++    ::SendMessage(hWndCtrl, DTM_SETSYSTEMTIME, GDT_VALID, (LPARAM)&st);
++  }
++}
++
++void AFXAPI DDX_MonthCalCtrl(CDataExchange* pDX, int nIDC, CTime& value) {
++  HWND hWndCtrl = pDX->PrepareCtrl(nIDC);
++  SYSTEMTIME st;
++  if (pDX->m_bSaveAndValidate) {
++    if (::SendMessage(hWndCtrl, MCM_GETCURSEL, 0, (LPARAM)&st)) {
++      st.wHour = st.wMinute = st.wSecond = st.wMilliseconds = 0;
++      value = CTime(st);
++    }
++  } else if (value.GetAsSystemTime(st)) {
++    ::SendMessage(hWndCtrl, MCM_SETCURSEL, 0, (LPARAM)&st);
++  }
++}
++#endif
+diff --git a/src/wincore.cpp b/src/wincore.cpp
+index 93584ff..6ef54da 100644
+--- a/src/wincore.cpp
++++ b/src/wincore.cpp
+@@ -938,3 +938,14 @@ BOOL AFXAPI AfxDeferRegisterClass(LONG fToRegister) {
+ }
+ 
+ void AFXAPI AfxPostQuitMessage(int nExitCode) { ::PostQuitMessage(nExitCode); }
++
++void CWnd::OnHelp() {
++  if (SendMessage(WM_COMMANDHELP, 0, 0)) return;
++  CFrameWnd* pFrame = GetTopLevelFrame();
++  if (pFrame != NULL && pFrame != this) {
++    pFrame->OnHelp();
++    return;
++  }
++  CWinApp* pApp = AfxGetApp();
++  if (pApp != NULL) pApp->WinHelp(0L, HELP_CONTENTS);
++}

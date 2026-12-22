@@ -1,0 +1,55 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 21:09:10 +0200
+Subject: [PATCH] Draw a CImage with a GDI+ interpolation mode
+
+The Draw overloads of MFC 11 that take a Gdiplus::InterpolationMode.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ include/atlimage.h | 31 +++++++++++++++++++++++++++++++
+ 1 file changed, 31 insertions(+)
+
+diff --git a/include/atlimage.h b/include/atlimage.h
+index 2b7f193..9f454d1 100644
+--- a/include/atlimage.h
++++ b/include/atlimage.h
+@@ -408,6 +408,37 @@ public:
+     return Draw(hDestDC, rectDest.left, rectDest.top, rectDest.right - rectDest.left,
+                 rectDest.bottom - rectDest.top);
+   }
++  // Scaled by GDI+ with the given interpolation, keeping the alpha channel.
++  BOOL Draw(HDC hDestDC, int xDest, int yDest, int nDestWidth, int nDestHeight, int xSrc, int ySrc,
++            int nSrcWidth, int nSrcHeight, Gdiplus::InterpolationMode interpolationMode) const {
++    using namespace Gdiplus;
++    if (m_hBitmap == NULL || !_AtlGdiPlus().Init()) return FALSE;
++    GpBitmap* pBitmap = NULL;
++    Status st;
++    if (m_nBPP == 32 || m_nBPP == 24)
++      st = DllExports::GdipCreateBitmapFromScan0(
++          m_nWidth, m_nHeight, m_nPitch,
++          m_nBPP == 24 ? PixelFormat24bppRGB : m_bHasAlphaChannel ? PixelFormat32bppARGB : PixelFormat32bppRGB,
++          (BYTE*)m_pBits, &pBitmap);
++    else
++      st = DllExports::GdipCreateBitmapFromHBITMAP(m_hBitmap, NULL, &pBitmap);
++    if (st != Ok) return FALSE;
++    GpGraphics* pGraphics = NULL;
++    st = DllExports::GdipCreateFromHDC(hDestDC, &pGraphics);
++    if (st == Ok) {
++      DllExports::GdipSetInterpolationMode(pGraphics, interpolationMode);
++      DllExports::GdipSetPixelOffsetMode(pGraphics, PixelOffsetModeHalf);
++      st = DllExports::GdipDrawImageRectRectI(pGraphics, pBitmap, xDest, yDest, nDestWidth, nDestHeight,
++                                              xSrc, ySrc, nSrcWidth, nSrcHeight, UnitPixel, NULL, NULL, NULL);
++      DllExports::GdipDeleteGraphics(pGraphics);
++    }
++    DllExports::GdipDisposeImage(pBitmap);
++    return st == Ok;
++  }
++  BOOL Draw(HDC hDestDC, const RECT& rectDest, Gdiplus::InterpolationMode interpolationMode) const {
++    return Draw(hDestDC, rectDest.left, rectDest.top, rectDest.right - rectDest.left,
++                rectDest.bottom - rectDest.top, 0, 0, m_nWidth, m_nHeight, interpolationMode);
++  }
+ 
+   // ---- files and resources
+ 

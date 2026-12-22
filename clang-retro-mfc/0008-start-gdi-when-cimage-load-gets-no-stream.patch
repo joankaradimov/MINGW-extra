@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 21:15:06 +0200
+Subject: [PATCH] Start GDI+ when CImage::Load gets no stream
+
+A program that uses the classes of gdiplus.h starts GDI+ with
+
+  CImage().Load((IStream*)NULL);
+
+because ATL starts it before it looks at the stream. Here the null pointer
+was found first, GDI+ stayed off, and every Gdiplus::Bitmap the program made
+afterwards failed.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ include/atlimage.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/include/atlimage.h b/include/atlimage.h
+index 9f454d1..ab56bf9 100644
+--- a/include/atlimage.h
++++ b/include/atlimage.h
+@@ -453,8 +453,8 @@ public:
+     return hr;
+   }
+   HRESULT Load(IStream* pStream) {
+-    if (pStream == NULL) return E_POINTER;
+     if (!_AtlGdiPlus().Init()) return E_FAIL;
++    if (pStream == NULL) return E_POINTER;
+     Gdiplus::GpBitmap* pBitmap = NULL;
+     if (Gdiplus::DllExports::GdipCreateBitmapFromStream(pStream, &pBitmap) != Gdiplus::Ok)
+       return E_FAIL;

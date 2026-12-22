@@ -1,0 +1,52 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 21:09:09 +0200
+Subject: [PATCH] Serialize elements that have no archive operators as bytes
+
+CArray::Serialize is virtual, so CArray<T> did not compile for a T without
+operator<< and operator>> for CArchive, even in a program that never
+serializes it. MFC's SerializeElements reads and writes such elements as
+their bytes.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ include/afxtempl.h | 16 ++++++++++++++--
+ 1 file changed, 14 insertions(+), 2 deletions(-)
+
+diff --git a/include/afxtempl.h b/include/afxtempl.h
+index 742c8c0..65315b7 100644
+--- a/include/afxtempl.h
++++ b/include/afxtempl.h
+@@ -58,6 +58,11 @@ template <class TYPE> struct _AfxSerializer<TYPE, true> {
+   }
+ };
+ template <class TYPE> struct _AfxIsObPtr { enum { value = 0 }; };
++template <class TYPE, class = void> struct _AfxHasArchiveOps : std::false_type {};
++template <class TYPE>
++struct _AfxHasArchiveOps<TYPE, std::void_t<decltype(std::declval<CArchive&>() << std::declval<TYPE&>()),
++                                           decltype(std::declval<CArchive&>() >> std::declval<TYPE&>())>>
++    : std::true_type {};
+ template <class T> struct _AfxIsObPtr<T*> {
+   enum { value = std::is_base_of<CObject, T>::value };
+ };
+@@ -74,10 +79,17 @@ template <class TYPE> struct _AfxSerializer<TYPE, false> {
+           *p = (TYPE)pOb;
+         }
+       }
++    } else if constexpr (_AfxHasArchiveOps<TYPE>::value) {
++      if (ar.IsStoring()) {
++        for (; n--; p++) ar << *p;
++      } else {
++        for (; n--; p++) ar >> *p;
++      }
+     } else if (ar.IsStoring()) {
+-      for (; n--; p++) ar << *p;
++      // No archive operators for the type: its bytes, as MFC writes them.
++      ar.Write((void*)p, (UINT)(n * sizeof(TYPE)));
+     } else {
+-      for (; n--; p++) ar >> *p;
++      ar.EnsureRead((void*)p, (UINT)(n * sizeof(TYPE)));
+     }
+   }
+ };

@@ -1,0 +1,74 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 21:09:11 +0200
+Subject: [PATCH] Add atldef.h, and include crtdbg.h from afx.h
+
+ATL has _ATL_VER in atldef.h, and Boost.Range includes that header by
+itself. Visual C++'s afx.h includes crtdbg.h, so MFC programs use _RPTn and
+_CrtSetDbgFlag without including it.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ include/afx.h     |  5 +++++
+ include/atlbase.h |  7 +------
+ include/atldef.h  | 16 ++++++++++++++++
+ 3 files changed, 22 insertions(+), 6 deletions(-)
+ create mode 100644 include/atldef.h
+
+diff --git a/include/afx.h b/include/afx.h
+index 4b1433f..b2d8235 100644
+--- a/include/afx.h
++++ b/include/afx.h
+@@ -63,6 +63,11 @@
+ #include <stdio.h>
+ #include <time.h>
+ #include <new>
++#if defined(_WIN32) && !defined(_WINPORT) && defined(__has_include)
++#if __has_include(<crtdbg.h>)
++#include <crtdbg.h>
++#endif
++#endif
+ 
+ // The Windows SDK's min and max macros are C-only in most MinGW headers.
+ // Programs written for MFC use them freely, so provide function
+diff --git a/include/atlbase.h b/include/atlbase.h
+index 5f5d33f..fd54f1e 100644
+--- a/include/atlbase.h
++++ b/include/atlbase.h
+@@ -12,12 +12,7 @@
+ #ifndef __ATLBASE_H__
+ #define __ATLBASE_H__
+ 
+-// The ATL this is: the module classes, CStringT, the checked functions
+-// and the trace categories are those of ATL 8 (Visual C++ 2005), and
+-// ATL 3's CComModule is kept. A program may define _ATL_VER itself.
+-#ifndef _ATL_VER
+-#define _ATL_VER 0x0800
+-#endif
++#include "atldef.h"  // _ATL_VER
+ 
+ #include <windows.h>
+ #include <ole2.h>
+diff --git a/include/atldef.h b/include/atldef.h
+new file mode 100644
+index 0000000..4f078dd
+--- /dev/null
++++ b/include/atldef.h
+@@ -0,0 +1,16 @@
++// atldef.h - the Active Template Library's basic definitions: _ATL_VER,
++// the version of ATL these headers are (see atlbase.h).
++//
++// Part of clang-retro MFC, an independent implementation of the MFC API.
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++#ifndef __ATLDEF_H__
++#define __ATLDEF_H__
++
++// The module classes, CStringT, the checked functions and the trace
++// categories are those of ATL 8 (Visual C++ 2005), and ATL 3's CComModule
++// is kept. A program may define _ATL_VER itself.
++#ifndef _ATL_VER
++#define _ATL_VER 0x0800
++#endif
++
++#endif  // __ATLDEF_H__

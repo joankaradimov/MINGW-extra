@@ -1,0 +1,55 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 21:49:37 +0200
+Subject: [PATCH] Start a program at its own WinMain
+
+The library's main went straight to AfxWinMain. Where mingw-w64's start-up
+code calls main, and the library is named on the command line, this main
+is the one linked, and a program with a WinMain of its own never got to
+it: it showed "This program has no CWinApp object." Call WinMain, as on
+Linux and macOS: the program's own, or else the library's.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ src/appmainc.cpp | 21 ++++++++++++---------
+ 1 file changed, 12 insertions(+), 9 deletions(-)
+
+diff --git a/src/appmainc.cpp b/src/appmainc.cpp
+index 82f5dd0..4458719 100644
+--- a/src/appmainc.cpp
++++ b/src/appmainc.cpp
+@@ -33,21 +33,24 @@ int main() {
+   return WinMain(::GetModuleHandle(NULL), NULL, p, nCmdShow);
+ }
+ #else
++// The program's own WinMain if it has one, else the library's. (With
++// mingw-w64 this main is linked too, instead of the C runtime's, when the
++// library is named before that.)
+ int main() {
+-  LPTSTR p = ::GetCommandLine();
+-  if (*p == _T('"')) {
+-    for (p++; *p != _T('\0') && *p != _T('"'); p++) {}
+-    if (*p == _T('"')) p++;
++  LPSTR p = ::GetCommandLineA();
++  if (*p == '"') {
++    for (p++; *p != '\0' && *p != '"'; p++) {}
++    if (*p == '"') p++;
+   } else {
+-    while (*p > _T(' ')) p++;
++    while (*p > ' ') p++;
+   }
+-  while (*p != _T('\0') && *p <= _T(' ')) p++;
+-  STARTUPINFO si;
++  while (*p != '\0' && *p <= ' ') p++;
++  STARTUPINFOA si;
+   memset(&si, 0, sizeof(si));
+   si.cb = sizeof(si);
+-  ::GetStartupInfo(&si);
++  ::GetStartupInfoA(&si);
+   int nCmdShow = (si.dwFlags & STARTF_USESHOWWINDOW) ? si.wShowWindow : SW_SHOWDEFAULT;
+-  return AfxWinMain(::GetModuleHandle(NULL), NULL, p, nCmdShow);
++  return WinMain(::GetModuleHandle(NULL), NULL, p, nCmdShow);
+ }
+ #endif
+ 

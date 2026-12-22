@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 21:35:13 +0200
+Subject: [PATCH] Leave a window object alone once it may be deleted
+
+CWnd::WindowProc read m_pDynamicLayout after every message. A frame or a
+view deletes itself when WM_NCDESTROY arrives, so closing one read freed
+memory, and now and then crashed (0xC000041D, an exception in a user
+callback). So did any message whose handler destroys the window, such as
+WM_CLOSE.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ src/wincore.cpp | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/src/wincore.cpp b/src/wincore.cpp
+index 6ef54da..d28498f 100644
+--- a/src/wincore.cpp
++++ b/src/wincore.cpp
+@@ -356,8 +356,9 @@ LRESULT CWnd::WindowProc(UINT message, WPARAM wParam, LPARAM lParam) {
+     lResult = DefWindowProc(message, wParam, lParam);
+ #ifndef _AFX_WIN16
+   // The child windows follow the new size; the layout goes with the
+-  // window.
+-  if (m_pDynamicLayout != NULL) {
++  // window. (Any other message may have destroyed the window, and with it
++  // this object: frames and views delete themselves in PostNcDestroy.)
++  if ((message == WM_SIZE || message == WM_DESTROY) && m_pDynamicLayout != NULL) {
+     if (message == WM_SIZE)
+       ResizeDynamicLayout();
+     else if (message == WM_DESTROY)

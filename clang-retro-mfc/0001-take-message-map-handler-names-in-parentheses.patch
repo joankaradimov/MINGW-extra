@@ -1,0 +1,73 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 21:09:04 +0200
+Subject: [PATCH] Take message map handler names in parentheses
+
+Visual C++ takes a handler name in parentheses, which is how a program
+passes a member of a template whose arguments have commas:
+
+  ON_BN_CLICKED(IDC_X, (OnClicked<IDC_X, 2>))
+
+Other compilers than clang-retro's got "this->(OnClicked<...>)()", which is
+not C++. Take the parentheses off first.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ include/afx.h     | 17 ++++++++++++-----
+ include/afxmsg_.h |  4 ++--
+ 2 files changed, 14 insertions(+), 7 deletions(-)
+
+diff --git a/include/afx.h b/include/afx.h
+index f407d82..4b1433f 100644
+--- a/include/afx.h
++++ b/include/afx.h
+@@ -203,17 +203,24 @@ inline bool _AfxIsNullPtr(const void* p) {
+ #define AFX_DEPRECATED(x)
+ #endif
+ // A member function as code of any age names it in a map: a plain name
+-// (OnAbout, CWinApp::OnFileNew) or a pointer to member
+-// (&CMyApp::OnAbout). clang-retro's compiler tells the two apart
+-// (__starts_with_ampersand); other compilers take plain names only.
++// (OnAbout, CWinApp::OnFileNew), a plain name in parentheses (a template
++// member whose arguments have commas: (OnClicked<IDC_X, 2>)) or a pointer
++// to member (&CMyApp::OnAbout). clang-retro's compiler tells the last
++// apart (__starts_with_ampersand); other compilers take plain names only.
++// _AFX_DEPAREN(f) takes the parentheses off a name that has them.
++#define _AFX_DEPAREN(f) _AFX_DEPAREN_ESC(_AFX_DEPAREN_ISH f)
++#define _AFX_DEPAREN_ISH(...) _AFX_DEPAREN_ISH __VA_ARGS__
++#define _AFX_DEPAREN_ESC(...) _AFX_DEPAREN_ESC2(__VA_ARGS__)
++#define _AFX_DEPAREN_ESC2(...) _AFX_DEPAREN_VAN##__VA_ARGS__
++#define _AFX_DEPAREN_VAN_AFX_DEPAREN_ISH
+ #ifdef __starts_with_ampersand
+ #define _AFX_PMF(theClass, f) _AFX_PMF_CAT(_AFX_PMF_, __starts_with_ampersand(f))(theClass, f)
+ #define _AFX_PMF_CAT(a, b) _AFX_PMF_CAT2(a, b)
+ #define _AFX_PMF_CAT2(a, b) a##b
+-#define _AFX_PMF_0(theClass, f) &theClass::f
++#define _AFX_PMF_0(theClass, f) &theClass::_AFX_DEPAREN(f)
+ #define _AFX_PMF_1(theClass, f) f
+ #else
+-#define _AFX_PMF(theClass, f) &theClass::f
++#define _AFX_PMF(theClass, f) &theClass::_AFX_DEPAREN(f)
+ #endif
+ 
+ // Module state. A regular DLL built with _AFXDLL has a state of its own
+diff --git a/include/afxmsg_.h b/include/afxmsg_.h
+index 4c23424..b77338a 100644
+--- a/include/afxmsg_.h
++++ b/include/afxmsg_.h
+@@ -102,12 +102,12 @@ protected: \
+ // pointers.
+ #if defined(__starts_with_ampersand) && !defined(_AFX_MSGMAP_MEMBER_POINTERS)
+ #define _AFX_CALL(memberFxn) _AFX_PMF_CAT(_AFX_CALL_, __starts_with_ampersand(memberFxn))(memberFxn)
+-#define _AFX_CALL_0(memberFxn) _AFX_THIS->memberFxn
++#define _AFX_CALL_0(memberFxn) _AFX_THIS->_AFX_DEPAREN(memberFxn)
+ #define _AFX_CALL_1(memberFxn) (_AFX_THIS->*memberFxn)
+ #elif defined(_AFX_MSGMAP_MEMBER_POINTERS)
+ #define _AFX_CALL(memberFxn) (_AFX_THIS->*memberFxn)
+ #else
+-#define _AFX_CALL(memberFxn) _AFX_THIS->memberFxn
++#define _AFX_CALL(memberFxn) _AFX_THIS->_AFX_DEPAREN(memberFxn)
+ #endif
+ 
+ // ---------------------------------------------------------------------

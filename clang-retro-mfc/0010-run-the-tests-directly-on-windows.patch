@@ -1,0 +1,337 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 21:15:07 +0200
+Subject: [PATCH] Run the tests directly on Windows
+
+In an MSYS2 shell the test programs run without Wine, and CXX,
+TARGET_FLAGS and RC can name GCC and GNU windres. The printer that the Wine
+prefix gets is not added to a real Windows, which has its own.
+
+core expected the ANSI code page to be 1252. compattest covers what the
+patches before this one add.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ tests/compattest.cpp | 134 +++++++++++++++++++++++++++++++++++++++++++
+ tests/compattest.rc  |  14 +++++
+ tests/core.cpp       |   2 +-
+ tests/run-tests.sh   |  50 ++++++++++++----
+ 4 files changed, 188 insertions(+), 12 deletions(-)
+ create mode 100644 tests/compattest.cpp
+ create mode 100644 tests/compattest.rc
+
+diff --git a/tests/compattest.cpp b/tests/compattest.cpp
+new file mode 100644
+index 0000000..eb2c99f
+--- /dev/null
++++ b/tests/compattest.cpp
+@@ -0,0 +1,134 @@
++// compattest.cpp - what programs written for later versions of MFC expect:
++// handler names in parentheses, virtual profile functions, a menu bar
++// that can be hidden, archives of plain structs, GDI+ started by CImage,
++// a satellite DLL.
++//
++// Part of clang-retro MFC, an independent implementation of the MFC API.
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++#include <afxwin.h>
++#include <afxext.h>
++#include <afxcmn.h>
++#include <afxpriv.h>
++#include <afxtempl.h>
++#include <atlimage.h>
++#include <stdio.h>
++
++static int nFailures = 0;
++#define CHECK(x) \
++  do { \
++    if (!(x)) { \
++      printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #x); \
++      nFailures++; \
++    } \
++  } while (0)
++
++class CTestFrame : public CFrameWnd {
++public:
++  int m_nCommand = 0;
++  template <int A, int B> void OnTemplate() { m_nCommand = A * 10 + B; }
++  void OnPlain() { m_nCommand = 1; }
++  using CFrameWnd::OnUpdateFrameMenu;
++  DECLARE_MESSAGE_MAP()
++};
++BEGIN_MESSAGE_MAP(CTestFrame, CFrameWnd)
++  ON_COMMAND(2001, (OnTemplate<4, 2>))
++  ON_COMMAND(2002, OnPlain)
++END_MESSAGE_MAP()
++
++// A struct with no archive operators, whose copy is not trivial.
++struct CPlain {
++  int n;
++  CPlain(int i = 0) : n(i) {}
++  CPlain(const CPlain& o) : n(o.n) {}
++  CPlain& operator=(const CPlain& o) { n = o.n; return *this; }
++};
++// One with operators of its own, the first of which takes no const.
++static int nStored = 0;
++struct CNamed {
++  CString str;
++};
++CArchive& operator<<(CArchive& ar, CNamed& v) { nStored++; return ar << v.str; }
++CArchive& operator>>(CArchive& ar, CNamed& v) { return ar >> v.str; }
++
++template <class T> static void RoundTrip(CArray<T, const T&>& from, CArray<T, const T&>& to) {
++  CMemFile file;
++  { CArchive ar(&file, CArchive::store); from.Serialize(ar); }
++  file.SeekToBegin();
++  { CArchive ar(&file, CArchive::load); to.Serialize(ar); }
++}
++
++class CTestApp : public CWinApp {
++public:
++  int m_nProfileCalls = 0;
++  virtual UINT GetProfileInt(LPCTSTR, LPCTSTR, int) { m_nProfileCalls++; return 7; }
++  virtual BOOL InitInstance();
++  virtual int ExitInstance() { return nFailures; }
++};
++CTestApp theApp;
++
++BOOL CTestApp::InitInstance() {
++  // Nothing asks for the settings before the program is ready.
++  CHECK(m_nProfileCalls == 0);
++  CWinApp* pApp = AfxGetApp();
++  CHECK(pApp->GetProfileInt(_T("a"), _T("b"), 1) == 7);
++
++  CTestFrame* pFrame = new CTestFrame;
++  CHECK(pFrame->Create(NULL, _T("compattest"), WS_OVERLAPPEDWINDOW, CFrameWnd::rectDefault, NULL, MAKEINTRESOURCE(100)));
++  pFrame->SendMessage(WM_COMMAND, 2001);
++  CHECK(pFrame->m_nCommand == 42);
++  pFrame->SendMessage(WM_COMMAND, 2002);
++  CHECK(pFrame->m_nCommand == 1);
++
++  HMENU hMenu = ::GetMenu(pFrame->m_hWnd);
++  CHECK(hMenu != NULL && pFrame->GetMenuBarState() == AFX_MBS_VISIBLE);
++  CHECK(!pFrame->SetMenuBarState(AFX_MBS_VISIBLE));
++  CHECK(pFrame->SetMenuBarState(AFX_MBS_HIDDEN) && ::GetMenu(pFrame->m_hWnd) == NULL);
++  pFrame->OnUpdateFrameMenu(hMenu);
++  CHECK(::GetMenu(pFrame->m_hWnd) == NULL);
++  CHECK(pFrame->SetMenuBarState(AFX_MBS_VISIBLE) && ::GetMenu(pFrame->m_hWnd) == hMenu);
++  pFrame->DestroyWindow();
++
++  CArray<CPlain, const CPlain&> plain, plain2;
++  plain.Add(CPlain(3));
++  plain.Add(CPlain(5));
++  RoundTrip(plain, plain2);
++  CHECK(plain2.GetSize() == 2 && plain2[0].n == 3 && plain2[1].n == 5);
++  CArray<CNamed, const CNamed&> named, named2;
++  named.SetSize(1);
++  named[0].str = _T("name");
++  RoundTrip(named, named2);
++  CHECK(nStored == 1 && named2.GetSize() == 1 && named2[0].str == _T("name"));
++
++  // Loading from no stream fails, but starts GDI+.
++  CImage image;
++  CHECK(image.Load((IStream*)NULL) == E_POINTER);
++  Gdiplus::Bitmap bitmap(4, 4, PixelFormat32bppARGB);
++  CHECK(bitmap.GetLastStatus() == Gdiplus::Ok);
++  CHECK(image.Create(2, 2, 24));
++  for (int i = 0; i < 4; i++) image.SetPixel(i % 2, i / 2, RGB(200, 100, 50));
++  CImage big;
++  CHECK(big.Create(20, 20, 24));
++  CHECK(image.Draw(big.GetDC(), CRect(0, 0, 20, 20), Gdiplus::InterpolationModeNearestNeighbor));
++  big.ReleaseDC();
++  CHECK(big.GetPixel(10, 10) == RGB(200, 100, 50));
++
++  TCHAR sz[32];
++  CHECK(AfxLoadString(1001, sz, 32) == 17 && lstrcmp(sz, _T("a string resource")) == 0);
++  CHECK(AfxLoadString(1002, sz, 32) == 0 && sz[0] == 0);
++  char szA[4];
++  CHECK(_wcstombsz(szA, L"abc", 4) == 4 && lstrcmpA(szA, "abc") == 0);
++  CHECK(_wcstombsz(szA, L"abcdef", 4) == 0 && szA[3] == 0);
++
++  // <name>LOC.dll beside the program is its satellite DLL.
++  CHECK(LoadAppLangResourceDLL() == NULL);
++  TCHAR szExe[MAX_PATH];
++  ::GetModuleFileName(NULL, szExe, MAX_PATH);
++  CString strDll = szExe;
++  strDll = strDll.Left(strDll.ReverseFind('.')) + _T("LOC.dll");
++  CHECK(::CopyFile(szExe, strDll, FALSE));
++  HINSTANCE hLang = LoadAppLangResourceDLL();
++  CHECK(hLang != NULL && ::LoadString(hLang, 1001, sz, 32) == 17);
++  if (hLang != NULL) ::FreeLibrary(hLang);
++  ::DeleteFile(strDll);
++  return FALSE;
++}
+diff --git a/tests/compattest.rc b/tests/compattest.rc
+new file mode 100644
+index 0000000..d71e9aa
+--- /dev/null
++++ b/tests/compattest.rc
+@@ -0,0 +1,14 @@
++#include <afxres.h>
++
++100 MENU
++BEGIN
++  POPUP "&File"
++  BEGIN
++    MENUITEM "E&xit", ID_APP_EXIT
++  END
++END
++
++STRINGTABLE
++BEGIN
++  1001 "a string resource"
++END
+diff --git a/tests/core.cpp b/tests/core.cpp
+index cc3464c..97d57f3 100644
+--- a/tests/core.cpp
++++ b/tests/core.cpp
+@@ -225,7 +225,7 @@ static void TestConversion() {
+ #else
+   LPCWSTR pszW = A2W("caf\xe9");  // e-acute in Windows-1252
+ #endif
+-  CHECK(lstrlenW(pszW) == 4 && pszW[3] == 0xE9);
++  CHECK(lstrlenW(pszW) == 4 && (pszW[3] == 0xE9 || ::GetACP() != 1252));
+   CHECK(lstrcmpA(W2A(L"plain"), "plain") == 0);
+   CHECK(lstrcmp(A2T("abc"), _T("abc")) == 0);
+   CHECK(lstrcmpA(T2A(_T("xyz")), "xyz") == 0);
+diff --git a/tests/run-tests.sh b/tests/run-tests.sh
+index ca1473e..72cd508 100755
+--- a/tests/run-tests.sh
++++ b/tests/run-tests.sh
+@@ -6,6 +6,10 @@
+ # script starts itself under xvfb-run when there is none. Without Wine the
+ # tests are only built.
+ #
++# On Windows, in an MSYS2 shell, the programs run directly. CXX,
++# TARGET_FLAGS and RC then name the compiler, so GCC and GNU windres do as
++# well as clang.
++#
+ # Logs and screenshots go to $OUT/tests/a (ANSI) and $OUT/tests/u
+ # (Unicode), and those of the tests built with the shared library
+ # (SHARED_TESTS) to $OUT/tests/sa and $OUT/tests/su.
+@@ -16,11 +20,15 @@ OUT=${OUT:-build/$TARGET}
+ SYSROOT=${SYSROOT:-}
+ CFG=${CFG:-}
+ BIN=${BIN:-}
+-CXX=${BIN:+$BIN/}clang++
++case "$(uname -s)" in
++  MSYS*|MINGW*|CYGWIN*) ON_WINDOWS=1 ;;
++  *) ON_WINDOWS=0 ;;
++esac
++[ $ON_WINDOWS = 1 ] && [ -n "${CXX:-}" ] || CXX=${BIN:+$BIN/}clang++
+ RC=${RC:-${BIN:+$BIN/}llvm-windres}
+ LDFLAGS=${LDFLAGS:-}
+ SHARED_TESTS=${SHARED_TESTS-"exttest core sditest dlgtest dlltest"}
+-TESTS=${TESTS:-"core memtest wintest disptest isapitest daotest socktest inettest dlgtest sditest mditest docktest splittest richtest dbtest rvtest dvtest autotest conntest dragtest oletest srvtest linktest richsrvtest iptest docobtest occtest htmltest ctltest cmntest wltest bindtest dlltest atltest atlwintest atlctltest atlutiltest wtltest cdlgtest vistatest oledbtest atldbtest atlnettest atlsnaptest atlperftest comdeftest fptest fpctrltest fpframetest fpribbontest fpribbonxmltest animtest d2dtest layouttest win7test rmtest iotest audiotest"}
++TESTS=${TESTS:-"core compattest memtest wintest disptest isapitest daotest socktest inettest dlgtest sditest mditest docktest splittest richtest dbtest rvtest dvtest autotest conntest dragtest oletest srvtest linktest richsrvtest iptest docobtest occtest htmltest ctltest cmntest wltest bindtest dlltest atltest atlwintest atlctltest atlutiltest wtltest cdlgtest vistatest oledbtest atldbtest atlnettest atlsnaptest atlperftest comdeftest fptest fpctrltest fpframetest fpribbontest fpribbonxmltest animtest d2dtest layouttest win7test rmtest iotest audiotest"}
+ 
+ if [ -z "${DISPLAY:-}" ] && [ -z "${MFC_TEST_NO_XVFB:-}" ] && command -v xvfb-run >/dev/null 2>&1; then
+   MFC_TEST_NO_XVFB=1 exec xvfb-run -a -s "-screen 0 1024x768x24" "$0" "$@"
+@@ -252,7 +260,12 @@ python3 tests/gen-toolbar-bmp.py "$T/toolbar32.bmp" 6 2 || exit 1
+ fi
+ 
+ HAVE_WINE=1
+-command -v wine >/dev/null 2>&1 || HAVE_WINE=0
++WINE=wine
++if [ $ON_WINDOWS = 1 ]; then
++  WINE=
++else
++  command -v wine >/dev/null 2>&1 || HAVE_WINE=0
++fi
+ export WINEDEBUG=${WINEDEBUG:--all}
+ 
+ T=$OUT/tests
+@@ -266,17 +279,21 @@ if [ -n "$CFG" ]; then
+   [ -z "$SYSROOT" ] && SYSROOT=$(sed -n 's/^--sysroot=//p' "$CFG" | sed "s|<CFGDIR>|$(dirname "$CFG")|")
+ else
+   CXXFLAGS="--target=$TARGET ${SYSROOT:+--sysroot=$SYSROOT}"
++  [ $ON_WINDOWS = 1 ] && CXXFLAGS=${TARGET_FLAGS-$CXXFLAGS}
+ fi
+ CXXFLAGS="$CXXFLAGS -fuse-ld=lld ${STDLIB--stdlib=libc++} -std=c++17"
+ CXXFLAGS="$CXXFLAGS -Wall -Wno-unused-function -Wno-overloaded-virtual -Wno-missing-exception-spec -Iinclude -Itests"
+-RCFLAGS="--target=i686-w64-mingw32 -I tests -I include -I $T ${SYSROOT:+-I $SYSROOT/include}"
++RC_TARGET=--target=i686-w64-mingw32
++[ $ON_WINDOWS = 1 ] && RC_TARGET=
++RCFLAGS="$RC_TARGET -I tests -I include -I $T ${SYSROOT:+-I $SYSROOT/include}"
+ 
+ nfail=0
+ npass=0
+ 
+ # The tests run in a Wine prefix of their own, with a printer for the
+-# printing and print preview tests (Wine has none without CUPS).
+-if [ $HAVE_WINE = 1 ]; then
++# printing and print preview tests (Wine has none without CUPS). Windows
++# has its own printers; nothing is to be added to them.
++if [ $HAVE_WINE = 1 ] && [ $ON_WINDOWS = 0 ]; then
+   export WINEPREFIX=${MFC_TEST_WINEPREFIX:-$(pwd)/$T/wineprefix}
+   export WINEDLLOVERRIDES="mscoree,mshtml=;winemenubuilder.exe=d"
+   if [ ! -f "$WINEPREFIX/system.reg" ]; then
+@@ -295,6 +312,10 @@ fi
+ 
+ # Turns a Unix path into the Windows path Wine sees.
+ winpath() {
++  if [ $ON_WINDOWS = 1 ]; then
++    cygpath -w "$(cd "$1" && pwd)"
++    return
++  fi
+   echo "Z:$(cd "$1" && pwd)" | tr / '\\'
+ }
+ 
+@@ -304,7 +325,7 @@ run_test() {  # name exe outdir label
+     echo "built  $label-$v (no wine; not run)"
+     return
+   fi
+-  MFC_TEST_OUT=$(winpath "$3") timeout 300 wine "$2" > "$3/$1.out" 2>&1
++  MFC_TEST_OUT=$(winpath "$3") timeout 300 $WINE "$2" > "$3/$1.out" 2>&1
+   status=$?
+   if [ $status = 0 ]; then
+     echo "PASS   $label-$v"
+@@ -316,7 +337,7 @@ run_test() {  # name exe outdir label
+     nfail=$((nfail + 1))
+   fi
+   # Screenshots as PNG, when ImageMagick is around.
+-  if command -v convert >/dev/null 2>&1; then
++  if [ $ON_WINDOWS = 0 ] && command -v convert >/dev/null 2>&1; then
+     for bmp in "$3"/*.bmp; do
+       [ -f "$bmp" ] && convert "$bmp" "${bmp%.bmp}.png" && rm -f "$bmp"
+     done
+@@ -387,7 +408,7 @@ build_and_run() {  # name label exe outdir shared ldflags
+   if [ ! -f tests/$name.rc ]; then
+     # The console tests (no resources) report on standard output.
+     if [ $HAVE_WINE = 1 ]; then
+-      if timeout 120 wine "$exe" > "$outdir/$name.log" 2>&1; then
++      if timeout 120 $WINE "$exe" > "$outdir/$name.log" 2>&1; then
+         echo "PASS   $label-$v"; npass=$((npass + 1))
+         # Notes a passing test leaves, such as checks it could not run.
+         grep '^note:' "$outdir/$name.log" | sed 's/^/       /'
+@@ -405,8 +426,12 @@ build_and_run() {  # name label exe outdir shared ldflags
+ for v in a u; do
+   flags=
+   [ $v = u ] && flags="-DUNICODE -D_UNICODE"
++  # The library's operator delete has to come before that of a C++ runtime
++  # in a DLL, so name the library; afx.h only adds it at the end.
++  lib=
++  [ $ON_WINDOWS = 1 ] && lib=-lmfc && [ $v = u ] && lib=-lmfcu
+   for name in $TESTS; do
+-    build_and_run "$name" "$name" "$T/$name-$v.exe" "$T/$v" 0 "$LDFLAGS"
++    build_and_run "$name" "$name" "$T/$name-$v.exe" "$T/$v" 0 "$lib $LDFLAGS"
+   done
+ done
+ 
+@@ -424,12 +449,15 @@ if [ -n "$SHARED_TESTS" ] && [ -f "$OUT/mfc.dll" ]; then
+     [ -f "$p" ] && winepath="$winepath;$(winpath "$(dirname "$p")")"
+   done
+   export WINEPATH="$winepath"
++  [ $ON_WINDOWS = 1 ] && export PATH="$(cd "$OUT" && pwd):$PATH"
+   for v in a u; do
+     flags=
+     [ $v = u ] && flags="-DUNICODE -D_UNICODE"
++    lib=
++    [ $ON_WINDOWS = 1 ] && lib=-lmfcs && [ $v = u ] && lib=-lmfcus
+     mkdir -p "$T/s$v"
+     for name in $SHARED_TESTS; do
+-      build_and_run "$name" "$name-shared" "$T/$name-shared-$v.exe" "$T/s$v" 1 "$shared_ldflags"
++      build_and_run "$name" "$name-shared" "$T/$name-shared-$v.exe" "$T/s$v" 1 "$lib $shared_ldflags"
+     done
+   done
+ fi

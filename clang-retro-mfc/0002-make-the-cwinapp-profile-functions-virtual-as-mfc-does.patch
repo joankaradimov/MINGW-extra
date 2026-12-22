@@ -1,0 +1,152 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 21:09:07 +0200
+Subject: [PATCH] Make the CWinApp profile functions virtual, as MFC does
+
+MFC's CWinApp::GetProfileInt and the other profile functions are virtual,
+and programs keep their settings elsewhere by overriding them. That makes
+it matter that InitApplication called LoadStdProfileSettings: in MFC the
+program does that itself, from InitInstance, and an override called before
+then reads settings the program has not set up yet.
+
+CSplitterWnd::TrackRowSize and TrackColumnSize are virtual in MFC too.
+LoadAppLangResourceDLL, also virtual, finds the satellite DLL that
+m_hLangResourceDLL was there for.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ include/afxext.h |  4 ++--
+ include/afxwin.h | 15 ++++++++------
+ src/app.cpp      | 52 +++++++++++++++++++++++++++++++++++++++++++++++-
+ 3 files changed, 62 insertions(+), 9 deletions(-)
+
+diff --git a/include/afxext.h b/include/afxext.h
+index 682b71a..1f70172 100644
+--- a/include/afxext.h
++++ b/include/afxext.h
+@@ -488,8 +488,8 @@ public:
+   int HitTest(CPoint pt) const;
+   void GetInsideRect(CRect& rect) const;
+   void GetHitRect(int ht, CRect& rect);
+-  void TrackRowSize(int y, int row);
+-  void TrackColumnSize(int x, int col);
++  virtual void TrackRowSize(int y, int row);
++  virtual void TrackColumnSize(int x, int col);
+   void DrawAllSplitBars(CDC* pDC, int cxInside, int cyInside);
+   void StartTracking(int ht);
+   void StopTracking(BOOL bAccept);
+diff --git a/include/afxwin.h b/include/afxwin.h
+index 42c6585..efccaec 100644
+--- a/include/afxwin.h
++++ b/include/afxwin.h
+@@ -3258,12 +3258,12 @@ public:
+   HICON LoadStandardIcon(LPCTSTR lpszIconName) const { return ::LoadIcon(NULL, lpszIconName); }
+   HICON LoadOEMIcon(UINT nIDIcon) const { return ::LoadIcon(NULL, MAKEINTRESOURCE(nIDIcon)); }
+ 
+-  UINT GetProfileInt(LPCTSTR lpszSection, LPCTSTR lpszEntry, int nDefault);
+-  BOOL WriteProfileInt(LPCTSTR lpszSection, LPCTSTR lpszEntry, int nValue);
+-  CString GetProfileString(LPCTSTR lpszSection, LPCTSTR lpszEntry, LPCTSTR lpszDefault = NULL);
+-  BOOL WriteProfileString(LPCTSTR lpszSection, LPCTSTR lpszEntry, LPCTSTR lpszValue);
+-  BOOL GetProfileBinary(LPCTSTR lpszSection, LPCTSTR lpszEntry, LPBYTE* ppData, UINT* pBytes);
+-  BOOL WriteProfileBinary(LPCTSTR lpszSection, LPCTSTR lpszEntry, LPBYTE pData, UINT nBytes);
++  virtual UINT GetProfileInt(LPCTSTR lpszSection, LPCTSTR lpszEntry, int nDefault);
++  virtual BOOL WriteProfileInt(LPCTSTR lpszSection, LPCTSTR lpszEntry, int nValue);
++  virtual CString GetProfileString(LPCTSTR lpszSection, LPCTSTR lpszEntry, LPCTSTR lpszDefault = NULL);
++  virtual BOOL WriteProfileString(LPCTSTR lpszSection, LPCTSTR lpszEntry, LPCTSTR lpszValue);
++  virtual BOOL GetProfileBinary(LPCTSTR lpszSection, LPCTSTR lpszEntry, LPBYTE* ppData, UINT* pBytes);
++  virtual BOOL WriteProfileBinary(LPCTSTR lpszSection, LPCTSTR lpszEntry, LPBYTE pData, UINT nBytes);
+   void SetRegistryKey(LPCTSTR lpszRegistryKey);
+   void SetRegistryKey(UINT nIDRegistryKey);
+   HKEY GetAppRegistryKey();
+@@ -3278,6 +3278,9 @@ public:
+   virtual BOOL InitInstance();
+   virtual int ExitInstance();
+   virtual int Run();
++  // The satellite DLL with the program's resources in the user's language
++  // (MFC 7): AfxWinInit makes what this returns the resource handle.
++  virtual HINSTANCE LoadAppLangResourceDLL();
+   virtual BOOL OnIdle(LONG lCount);
+   virtual LRESULT ProcessWndProcException(CException* e, const MSG* pMsg);
+ 
+diff --git a/src/app.cpp b/src/app.cpp
+index e93e622..53804d7 100644
+--- a/src/app.cpp
++++ b/src/app.cpp
+@@ -61,6 +61,9 @@ CWinApp::CWinApp(LPCTSTR lpszAppName) {
+ }
+ 
+ CWinApp::~CWinApp() {
++#ifndef _AFX_WIN16
++  if (m_hLangResourceDLL != NULL) ::FreeLibrary(m_hLangResourceDLL);
++#endif
+   // The handler cleans up the record of this run (when the run ends
+   // normally), which needs the profile settings below.
+   delete m_pDataRecoveryHandler;
+@@ -142,10 +145,55 @@ BOOL AFXAPI AfxWinInit(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCm
+     pApp->m_lpCmdLine = lpCmdLine;
+     pApp->m_nCmdShow = nCmdShow;
+     _AfxSetCurrentHandles(pApp);
++#ifndef _AFX_WIN16
++    if (pApp->m_hLangResourceDLL == NULL) {
++      pApp->m_hLangResourceDLL = pApp->LoadAppLangResourceDLL();
++      if (pApp->m_hLangResourceDLL != NULL)
++        pModuleState->m_hCurrentResourceHandle = pApp->m_hLangResourceDLL;
++    }
++#endif
+   }
+   return TRUE;
+ }
+ 
++/// Looks beside the program for <name><LNG>.dll, where <name> is the
++/// program's file name without its extension and <LNG> the three-letter
++/// abbreviation of the user's user interface language, then of the
++/// system's, then <name>LOC.dll. The DLL is loaded for its resources
++/// only. 16-bit Windows and the portable layer have no satellite DLLs.
++HINSTANCE CWinApp::LoadAppLangResourceDLL() {
++#if defined(_AFX_WIN16) || defined(_WINPORT)
++  return NULL;
++#else
++  TCHAR szPath[MAX_PATH];
++  DWORD n = ::GetModuleFileName(m_hInstance, szPath, MAX_PATH);
++  if (n == 0 || n >= MAX_PATH) return NULL;
++  LPTSTR pDot = _tcsrchr(szPath, _T('.'));
++  LPTSTR pSlash = _tcsrchr(szPath, _T('\\'));
++  if (pDot == NULL || (pSlash != NULL && pDot < pSlash)) pDot = szPath + n;
++  *pDot = 0;
++  size_t nBase = (size_t)(pDot - szPath);
++  if (nBase + 8 >= MAX_PATH) return NULL;
++
++  LANGID langs[2] = {::GetUserDefaultUILanguage(), ::GetSystemDefaultUILanguage()};
++  for (int i = 0; i < 3; ++i) {
++    TCHAR szLang[8];
++    if (i < 2) {
++      if (i == 1 && langs[1] == langs[0]) continue;
++      if (::GetLocaleInfo(MAKELCID(langs[i], SORT_DEFAULT), LOCALE_SABBREVLANGNAME, szLang, 8) == 0)
++        continue;
++    } else {
++      lstrcpy(szLang, _T("LOC"));
++    }
++    wsprintf(szPath + nBase, _T("%s.dll"), szLang);
++    if (::GetFileAttributes(szPath) == INVALID_FILE_ATTRIBUTES) continue;
++    HINSTANCE h = ::LoadLibraryEx(szPath, NULL, LOAD_LIBRARY_AS_DATAFILE);
++    if (h != NULL) return h;
++  }
++  return NULL;
++#endif
++}
++
+ void AFXAPI AfxWinTerm() {
+   if (_afxD2DHooks != NULL) _afxD2DHooks->pfnTerm();
+   AfxLockTempMaps();
+@@ -177,7 +225,9 @@ InitFailure:
+ }
+ 
+ BOOL CWinApp::InitApplication() {
+-  LoadStdProfileSettings(0);
++  // As in MFC, a program loads its profile settings itself, with
++  // LoadStdProfileSettings in InitInstance: the profile functions are
++  // virtual, and an override may not be ready before InitInstance.
+   return TRUE;
+ }
+ 

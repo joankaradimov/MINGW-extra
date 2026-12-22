@@ -1,0 +1,106 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 21:09:07 +0200
+Subject: [PATCH] Add CFrameWnd::SetMenuBarState and GetMenuBarState
+
+MFC 10 can take a frame's menu bar off its window and put it back. While it
+is off, the menu that the frame would show is kept, for a document's own
+menu as well. SetMenuBarVisibility, which shows a hidden menu bar while Alt
+is down, is not there.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ include/afxwin.h | 13 +++++++++++++
+ src/frame.cpp    | 23 +++++++++++++++++++++++
+ src/winmdi.cpp   |  5 +++++
+ 3 files changed, 41 insertions(+)
+
+diff --git a/include/afxwin.h b/include/afxwin.h
+index efccaec..42d0c64 100644
+--- a/include/afxwin.h
++++ b/include/afxwin.h
+@@ -2406,6 +2406,10 @@ struct CCreateContext {
+ // Style of the view a frame creates for its document
+ #define AFX_WS_DEFAULT_VIEW (WS_CHILD | WS_VISIBLE | WS_BORDER)
+ 
++// CFrameWnd::SetMenuBarState (MFC 10)
++#define AFX_MBS_VISIBLE 0x01L
++#define AFX_MBS_HIDDEN 0x02L
++
+ class CFrameWnd : public CWnd {
+   DECLARE_DYNCREATE(CFrameWnd)
+ public:
+@@ -2488,6 +2492,15 @@ public:
+   // or without COM). The frame keeps the reference.
+   ITaskbarList3* _AfxGetTaskbarList3();
+   struct _AFX_FRAME_TASKBAR* m_pTaskbar;  // the button's state, made on first use
++
++
++  // The menu bar (MFC 10). While it is hidden, the menu the frame would
++  // show is kept in m_hMenuBarHidden for when it comes back.
++  virtual BOOL SetMenuBarState(DWORD dwState);
++  virtual DWORD GetMenuBarState() const { return m_dwMenuBarState; }
++  DWORD m_dwMenuBarState;
++  HMENU m_hMenuBarHidden;
++
+   void _AfxTaskbarButtonCreated();
+   void _AfxReleaseTaskbar();
+ 
+diff --git a/src/frame.cpp b/src/frame.cpp
+index d8328fa..2bc11bb 100644
+--- a/src/frame.cpp
++++ b/src/frame.cpp
+@@ -72,6 +72,25 @@ CFrameWnd::CFrameWnd() {
+   m_bAutoMenuEnable = TRUE;
+   m_nWindow = -1;
+   m_pTaskbar = NULL;
++  m_dwMenuBarState = AFX_MBS_VISIBLE;
++  m_hMenuBarHidden = NULL;
++}
++
++BOOL CFrameWnd::SetMenuBarState(DWORD dwState) {
++  if (dwState != AFX_MBS_VISIBLE && dwState != AFX_MBS_HIDDEN) return FALSE;
++  if (dwState == m_dwMenuBarState) return FALSE;
++  m_dwMenuBarState = dwState;
++  if (m_hWnd == NULL || (GetStyle() & WS_CHILD)) return TRUE;
++  if (dwState == AFX_MBS_HIDDEN) {
++    m_hMenuBarHidden = ::GetMenu(m_hWnd);
++    ::SetMenu(m_hWnd, NULL);
++  } else {
++    HMENU hMenu = m_hMenuBarHidden != NULL ? m_hMenuBarHidden : m_hMenuDefault;
++    m_hMenuBarHidden = NULL;
++    ::SetMenu(m_hWnd, hMenu);
++  }
++  ::DrawMenuBar(m_hWnd);
++  return TRUE;
+ }
+ 
+ CFrameWnd::~CFrameWnd() {
+@@ -332,6 +351,10 @@ void CFrameWnd::OnUpdateFrameMenu(HMENU hMenuAlt) {
+     if (pDoc != NULL) hMenuAlt = pDoc->GetDefaultMenu();
+     if (hMenuAlt == NULL) hMenuAlt = m_hMenuDefault;
+   }
++  if (m_dwMenuBarState == AFX_MBS_HIDDEN) {
++    m_hMenuBarHidden = hMenuAlt;
++    return;
++  }
+   if (::GetMenu(m_hWnd) != hMenuAlt) ::SetMenu(m_hWnd, hMenuAlt);
+ }
+ 
+diff --git a/src/winmdi.cpp b/src/winmdi.cpp
+index a8b5491..716ca55 100644
+--- a/src/winmdi.cpp
++++ b/src/winmdi.cpp
+@@ -162,6 +162,11 @@ static void _AfxSetMDIMenu(CMDIFrameWnd* pFrame, HMENU hMenu) {
+                 MAKELONG((UINT)hMenu, (UINT)hWindowMenu));
+ #else
+   ::SendMessage(pFrame->m_hWndMDIClient, WM_MDISETMENU, (WPARAM)hMenu, (LPARAM)hWindowMenu);
++  // The MDI client puts the menu on the frame; a hidden menu bar keeps it off.
++  if (pFrame->GetMenuBarState() == AFX_MBS_HIDDEN && ::GetMenu(pFrame->m_hWnd) != NULL) {
++    pFrame->m_hMenuBarHidden = ::GetMenu(pFrame->m_hWnd);
++    ::SetMenu(pFrame->m_hWnd, NULL);
++  }
+ #endif
+   ::DrawMenuBar(pFrame->m_hWnd);
+ }

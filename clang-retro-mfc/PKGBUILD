@@ -1,0 +1,106 @@
+# Maintainer: Joan Karadimov <joan.karadimov@gmail.com>
+
+_realname=clang-retro-mfc
+pkgbase=mingw-w64-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
+_commit=6e685d8e7cf2e4def99039f2c71e96b44287a8c8
+# Upstream tags no releases: 6.0 is the version its .pc files give.
+pkgver=6.0.r568.6e685d8
+pkgrel=1
+pkgdesc="Independent implementation of the MFC and ATL APIs (mingw-w64)"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64')
+url='https://clang-retro.github.io/mfc/'
+msys2_repository_url='https://github.com/clang-retro/mfc'
+# The ribbon (afxribbon*.h, fpribbon*.cpp) still says AGPL-3.0-only, in spite
+# of the LICENSE. A program that does not use it gets none of it from
+# libmfc.a or libmfcu.a, but mfc.dll and mfcu.dll contain it.
+license=('spdx:Apache-2.0 WITH LLVM-exception AND AGPL-3.0-only')
+depends=("${MINGW_PACKAGE_PREFIX}-cc-libs")
+makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
+             "${MINGW_PACKAGE_PREFIX}-lld")
+checkdepends=("${MINGW_PACKAGE_PREFIX}-python")
+# GNU strip fails on the import libraries, which LLD writes. Nothing here has
+# debug information, and the linker strips the DLLs.
+options=('staticlibs' '!strip')
+source=("${_realname}-${_commit}.tar.gz::https://github.com/clang-retro/mfc/archive/${_commit}.tar.gz"
+        0001-take-message-map-handler-names-in-parentheses.patch
+        0002-make-the-cwinapp-profile-functions-virtual-as-mfc-does.patch
+        0003-add-cframewnd-setmenubarstate-and-getmenubarstate.patch
+        0004-serialize-elements-that-have-no-archive-operators-as-bytes.patch
+        0005-draw-a-cimage-with-a-gdi-interpolation-mode.patch
+        0006-add-atldef-h-and-include-crtdbg-h-from-afx-h.patch
+        0007-add-members-that-programs-use-and-mfc-has.patch
+        0008-start-gdi-when-cimage-load-gets-no-stream.patch
+        0009-start-a-program-at-its-own-winmain.patch
+        0010-run-the-tests-directly-on-windows.patch
+        0011-leave-a-window-object-alone-once-it-may-be-deleted.patch)
+sha256sums=('27b0211e91c33a9458ab5e0f2282963b2203007ddb1eb555123d373293c88855'
+            '6b9a54628b0c912d1dcc82881c3a01a7a387dc330d68b8f205dbab60ac536edf'
+            '40372bac45e8d401ee5118fa89448f4e79122dbb972132a8491ae5d398e6503f'
+            'be2eedb1833a115a80022e04181f9d3f312cccfc0e72c009e1cb8f9935662a52'
+            '3e2377572ed3156491295612eba544f4ae323706f7fab1226eac211ffc0e9b01'
+            '186fc02c87a45e708ed4c0d56d8fb51466610146b401115b1e724f4d03f4f7a0'
+            'bf52382c279b8ac7e2a5011d98a39c6c9484422b794996eba6555b1b292be25e'
+            'd2e03e84bb5b923966f26886ffbb4779f7a27d8ee818f23a3942eb651c15df4a'
+            'b3eb44583eac8122269e4d5531a2be79238dc8a217ed8b80dbffbfd5d9ed533c'
+            'bf305403c1cd278adc831c5172f02b16f47c8cf1b96a5b93f40c1a91669c3eb4'
+            'cfddba456bdbd9d7bfa460aa7c7d4c0f592bf674fc005c4adcbe29f16bb5ae3b'
+            'f0b675535861583814bc70b0efce857e2b5f46f196f16f1c340ab5d86ae9d9dd')
+
+apply_patch_with_msg() {
+  for _patch in "$@"; do
+    msg2 "Applying ${_patch}"
+    patch -Np1 -i "${srcdir}/${_patch}"
+  done
+}
+
+prepare() {
+  cd "mfc-${_commit}"
+
+  apply_patch_with_msg \
+    0001-take-message-map-handler-names-in-parentheses.patch \
+    0002-make-the-cwinapp-profile-functions-virtual-as-mfc-does.patch \
+    0003-add-cframewnd-setmenubarstate-and-getmenubarstate.patch \
+    0004-serialize-elements-that-have-no-archive-operators-as-bytes.patch \
+    0005-draw-a-cimage-with-a-gdi-interpolation-mode.patch \
+    0006-add-atldef-h-and-include-crtdbg-h-from-afx-h.patch \
+    0007-add-members-that-programs-use-and-mfc-has.patch \
+    0008-start-gdi-when-cimage-load-gets-no-stream.patch \
+    0009-start-a-program-at-its-own-winmain.patch \
+    0010-run-the-tests-directly-on-windows.patch \
+    0011-leave-a-window-object-alone-once-it-may-be-deleted.patch
+}
+
+_make() {
+  make -C "mfc-${_commit}" \
+    CXX="${CXX}" \
+    AR=ar \
+    NM=nm \
+    TARGET="${MINGW_CHOST}" \
+    TARGET_FLAGS= \
+    STDLIB= \
+    DLL_LDFLAGS=-s \
+    TEST_RC=windres \
+    OUT="../build-${MSYSTEM}" \
+    "$@"
+}
+
+build() {
+  _make all
+}
+
+check() {
+  # Left out: tests that need Wine's answers, an ODBC driver or a serial
+  # port, and those that move the mouse, take the clipboard or register COM
+  # classes.
+  TESTS='core compattest memtest disptest dlgtest sditest mditest splittest layouttest atlwintest' \
+  SHARED_TESTS='exttest sditest dlgtest' \
+    _make check
+}
+
+package() {
+  _make install PREFIX="${MINGW_PREFIX}" DESTDIR="${pkgdir}"
+  install -Dm644 "mfc-${_commit}/LICENSE" \
+    "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/LICENSE"
+}
