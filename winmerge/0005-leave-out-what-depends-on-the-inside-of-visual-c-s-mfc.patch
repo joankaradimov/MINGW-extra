@@ -1,0 +1,177 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 21:39:55 +0200
+Subject: [PATCH] Leave out what depends on the inside of Visual C++'s MFC
+
+WinMerge sets members of afxData, reads the thread state and the docking
+context, and replaces a function of COccManager, which only works in
+Microsoft's MFC. clang-retro MFC asks GetSysColor each time, so it needs no
+update of its colors.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ Src/Common/BCMenu.cpp           | 5 +++++
+ Src/Common/PropertyPageHost.cpp | 5 ++++-
+ Src/Common/SuperComboBox.cpp    | 2 ++
+ Src/Common/sizecbar.cpp         | 2 +-
+ Src/FrameWndHelper.cpp          | 4 ++++
+ Src/Merge.cpp                   | 4 ++++
+ Src/MergeFrameCommon.cpp        | 2 ++
+ 7 files changed, 22 insertions(+), 2 deletions(-)
+
+diff --git a/Src/Common/BCMenu.cpp b/Src/Common/BCMenu.cpp
+index 5fd086d71..99abc6dab 100644
+--- a/Src/Common/BCMenu.cpp
++++ b/Src/Common/BCMenu.cpp
+@@ -27,7 +27,10 @@
+ #include "BCMenu.h"        // BCMenu class declaration
+ #include "DarkModeLib.h"   // Dark mode
+ #include <afxpriv.h>       //SK: makes A2W and other spiffy AFX macros work
++#include <vssym32.h>
++#ifndef _CLANG_RETRO_MFC
+ #include <../src/mfc/afximpl.h>
++#endif
+ #include <cmath>
+ 
+ #pragma comment(lib, "uxtheme.lib")
+@@ -240,11 +243,13 @@ void BCMenu::DisableOwnerDraw()
+ 
+ void BCMenu::RecreateRadioDotBitmap()
+ {
++#ifndef _CLANG_RETRO_MFC
+ 	CBitmap* pBitmap = CreateRadioDotBitmap();
+ 	if (afxData.hbmMenuDot)
+ 		DeleteObject(afxData.hbmMenuDot);
+ 	afxData.hbmMenuDot = reinterpret_cast<HBITMAP>(pBitmap->Detach());
+ 	delete pBitmap;
++#endif
+ }
+ 
+ bool BCMenu::IsMenu(HMENU submenu)
+diff --git a/Src/Common/PropertyPageHost.cpp b/Src/Common/PropertyPageHost.cpp
+index 706bc828d..abf4569e7 100644
+--- a/Src/Common/PropertyPageHost.cpp
++++ b/Src/Common/PropertyPageHost.cpp
+@@ -11,7 +11,7 @@
+ #include "StdAfx.h"
+ #include "PropertyPageHost.h"
+ 
+-#ifdef _WIN64
++#if defined(_WIN64) && !defined(_CLANG_RETRO_MFC)
+ #	include <../src/mfc/occimpl.h>
+ #else // _WIN64
+ #	include <afxocc.h>
+@@ -235,6 +235,7 @@ BOOL CPropertyPageHost::PreTranslateMessage(MSG* pMsg)
+ 	return FALSE;
+ }
+ 
++#ifndef _CLANG_RETRO_MFC
+ // unfortunately there is a bug in MFC that can cause an infinite loop
+ // when the property page is hosting an OLE control so we fix
+ // it by providing a replacement to the buggy code
+@@ -278,6 +279,8 @@ BOOL COccManager::IsDialogMessage(CWnd* pWndDlg, LPMSG lpMsg)
+ 	// because this is where the MFC bug existed
+ 	return ::IsDialogMessage(pWndDlg->GetSafeHwnd(), lpMsg);
+ }
++#endif
++
+ 
+ void CPropertyPageHost::OnSize(UINT nType, int cx, int cy) 
+ {
+diff --git a/Src/Common/SuperComboBox.cpp b/Src/Common/SuperComboBox.cpp
+index ff4f2d0a6..d6c2d6647 100644
+--- a/Src/Common/SuperComboBox.cpp
++++ b/Src/Common/SuperComboBox.cpp
+@@ -40,8 +40,10 @@ CSuperComboBox::CSuperComboBox()
+ 
+ 	// Initialize OLE libraries if not yet initialized
+ 	m_bMustUninitOLE = false;
++#ifndef _CLANG_RETRO_MFC
+ 	_AFX_THREAD_STATE* pState = AfxGetThreadState();
+ 	if (!pState->m_bNeedTerm)
++#endif
+ 	{
+ 		SCODE sc = ::OleInitialize(nullptr);
+ 		if (FAILED(sc))
+diff --git a/Src/Common/sizecbar.cpp b/Src/Common/sizecbar.cpp
+index f0f989c41..d1a7d4909 100644
+--- a/Src/Common/sizecbar.cpp
++++ b/Src/Common/sizecbar.cpp
+@@ -270,7 +270,7 @@ CSize CSizingControlBar::CalcDynamicLayout(int nLength, DWORD dwMode)
+     if (dwMode & LM_MRUWIDTH) return m_szFloat;
+     if (dwMode & LM_COMMIT) return m_szFloat; // already committed
+ 
+-#ifndef _SCB_REPLACE_MINIFRAME
++#if !defined(_SCB_REPLACE_MINIFRAME) && !defined(_CLANG_RETRO_MFC)
+     // check for dialgonal resizing hit test
+     int nHitTest = m_pDockContext->m_nHitTest;
+     if (IsFloating() &&
+diff --git a/Src/FrameWndHelper.cpp b/Src/FrameWndHelper.cpp
+index c7b46ac71..2142b26d2 100644
+--- a/Src/FrameWndHelper.cpp
++++ b/Src/FrameWndHelper.cpp
+@@ -1,6 +1,8 @@
+ #include "StdAfx.h"
+ #include "FrameWndHelper.h"
++#ifndef _CLANG_RETRO_MFC
+ #include <../src/mfc/afximpl.h>
++#endif
+ 
+ namespace FrameWndHelper
+ {
+@@ -39,8 +41,10 @@ bool EnsureValidDockState(CFrameWnd* pFrameWnd, CDockState& state)
+ 
+ void RemoveBarBorder(CFrameWnd* pFrameWnd)
+ {
++#ifndef _CLANG_RETRO_MFC
+ 	afxData.cxBorder2 = 0;
+ 	afxData.cyBorder2 = 0;
++#endif
+ 	for (int i = 0; i < 4; ++i)
+ 	{
+ 		CControlBar* pBar = pFrameWnd->GetControlBar(i + AFX_IDW_DOCKBAR_TOP);
+diff --git a/Src/Merge.cpp b/Src/Merge.cpp
+index 22f22ebb3..4f0a551dd 100644
+--- a/Src/Merge.cpp
++++ b/Src/Merge.cpp
+@@ -78,7 +78,9 @@
+ #include "SyntaxParserRegistry.h"
+ #include "7zCommon.h"
+ #include "PluginMenu.h"
++#ifndef _CLANG_RETRO_MFC
+ #include <../src/mfc/afximpl.h>
++#endif
+ 
+ #ifdef _DEBUG
+ #define new DEBUG_NEW
+@@ -1780,6 +1782,7 @@ void CMergeApp::ReloadCustomSysColors()
+ 	SysColorHook::Deserialize(GetOptionsMgr()->GetString(OPT_SYSCOLOR_HOOK_COLORS));
+ 	if (GetOptionsMgr()->GetBool(OPT_SYSCOLOR_HOOK_ENABLED))
+ 		SysColorHook::Hook(AfxGetInstanceHandle());
++#ifndef _CLANG_RETRO_MFC // clang-retro's bars ask GetSysColor, which the hook answers
+ 	afxData.clrBtnFace = ::GetSysColor(COLOR_BTNFACE);
+ 	afxData.clrBtnShadow = ::GetSysColor(COLOR_BTNSHADOW);
+ 	afxData.clrBtnHilite = ::GetSysColor(COLOR_BTNHIGHLIGHT);
+@@ -1787,6 +1790,7 @@ void CMergeApp::ReloadCustomSysColors()
+ 	afxData.clrWindowFrame = ::GetSysColor(COLOR_WINDOWFRAME);
+ 	afxData.hbrBtnFace = ::GetSysColorBrush(COLOR_BTNFACE);
+ 	afxData.hbrWindowFrame = ::GetSysColorBrush(COLOR_WINDOWFRAME);
++#endif
+ 	BCMenu::RecreateRadioDotBitmap();
+ }
+ 
+diff --git a/Src/MergeFrameCommon.cpp b/Src/MergeFrameCommon.cpp
+index 65c97d402..c04838289 100644
+--- a/Src/MergeFrameCommon.cpp
++++ b/Src/MergeFrameCommon.cpp
+@@ -19,7 +19,9 @@
+ #include "IAsyncTask.h"
+ #include "EditorFilePathBar.h"
+ #include "ShellContextMenu.h"
++#ifndef _CLANG_RETRO_MFC
+ #include <../src/mfc/afximpl.h>
++#endif
+ 
+ IMPLEMENT_DYNCREATE(CMergeFrameCommon, CMDIChildWnd)
+ 

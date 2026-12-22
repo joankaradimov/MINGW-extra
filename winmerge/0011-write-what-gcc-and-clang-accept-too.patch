@@ -1,0 +1,1249 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 21:40:01 +0200
+Subject: [PATCH] Write what GCC and Clang accept too
+
+Names in templates are looked up where the template is, and need a
+declaration there. A friend or an elaborated enum does not declare a name.
+A type in sizeof needs parentheses, "not" and "default" are keywords, a
+LONG converts to int and bool equally well, a CString becomes a std::wstring
+only through its characters, and the address of an imported function is no
+constant. The headers that Visual C++'s MFC includes have to be named.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ .../crystaledit/editlib/ccrystaltextview.cpp     |  3 ++-
+ Externals/crystaledit/editlib/ccrystaltextview.h |  4 +++-
+ Externals/crystaledit/editlib/crystalparser.h    |  3 +++
+ .../editlib/dialogs/ctextmarkerdlg.cpp           | 12 ++++++------
+ Externals/crystaledit/editlib/parsers/php.cpp    |  2 +-
+ Externals/crystaledit/editlib/parsers/smarty.cpp |  2 +-
+ .../renderers/ccrystalrendererdirectwrite.cpp    |  1 +
+ Externals/crystaledit/editlib/utils/ctchar.h     |  1 +
+ Externals/crystaledit/editlib/utils/icu.cpp      |  4 ++++
+ Src/BasicFlatStatusBar.cpp                       |  2 +-
+ Src/Common/BCMenu.cpp                            |  2 +-
+ Src/Common/BCMenu.h                              |  2 ++
+ Src/Common/CMoveConstraint.cpp                   |  2 ++
+ Src/Common/Clipboard.h                           |  2 +-
+ Src/Common/Concurrent.h                          |  7 +++++--
+ Src/Common/LanguageSelect.cpp                    |  2 +-
+ Src/Common/MDITabBar.cpp                         |  8 ++++----
+ Src/Common/MessageBoxDialog.cpp                  |  8 +++++---
+ Src/Common/OptionsMgr.h                          |  3 +++
+ Src/Common/SortHeaderCtrl.cpp                    |  2 +-
+ Src/Common/charsets.c                            | 10 +++++-----
+ Src/Common/cio.h                                 |  9 +++++----
+ Src/Common/lwdisp.c                              |  4 ++--
+ Src/Common/unicoder.h                            |  1 +
+ Src/ConfigLog.cpp                                |  6 ++++++
+ Src/DirActions.h                                 |  1 +
+ Src/DirCmpReport.cpp                             |  2 +-
+ Src/DirColsDlg.cpp                               |  2 +-
+ Src/DirDoc.cpp                                   |  2 +-
+ Src/DirItemIterator.h                            |  2 +-
+ Src/DirView.cpp                                  |  2 +-
+ Src/DirView.h                                    |  2 +-
+ Src/EditorFilepathBar.cpp                        |  4 ++--
+ Src/FileFilterHelperMenu.cpp                     |  4 ++--
+ Src/FileFilterHelperMenu.h                       |  2 +-
+ Src/FileFiltersDlg.cpp                           |  6 +++---
+ Src/FilepathEdit.cpp                             |  2 +-
+ Src/GhostTextView.cpp                            |  2 +-
+ Src/LineFilterHelperMenu.cpp                     |  4 ++--
+ Src/LineFilterHelperMenu.h                       |  2 +-
+ Src/LineFiltersDlg.cpp                           |  2 +-
+ Src/LocationView.cpp                             |  2 +-
+ Src/MainFrm.cpp                                  |  6 ++++--
+ Src/MenuBar.cpp                                  |  5 +++--
+ Src/Merge.cpp                                    |  9 +++++----
+ Src/MergeAppCOMClass.h                           |  1 +
+ Src/MergeDiffNavigation.h                        |  1 +
+ Src/MergeDoc.cpp                                 |  5 +++++
+ Src/MergeDoc.h                                   |  3 ++-
+ Src/MergeStatusBar.cpp                           |  2 +-
+ Src/MruHelper.cpp                                |  2 +-
+ Src/OpenView.cpp                                 |  5 +++--
+ Src/OptionsFont.cpp                              | 16 ++++++++--------
+ Src/OptionsPanel.h                               |  3 +--
+ Src/PatchDlg.h                                   |  1 +
+ Src/Plugins.cpp                                  |  4 ++--
+ Src/Plugins.h                                    |  2 +-
+ Src/PropMessageBoxes.cpp                         |  4 ++--
+ Src/SelectPluginDlg.cpp                          |  2 +-
+ Src/SelectPluginDlg.h                            |  2 +-
+ Src/SubstitutionFiltersDlg.cpp                   |  4 ++--
+ Src/TitleBarHelper.cpp                           |  2 +-
+ Src/TreeSitterParser.cpp                         |  3 ++-
+ Src/WebPageDiffFrm.cpp                           |  4 ++--
+ Src/WindowListCtrl.cpp                           |  2 +-
+ Src/WindowsManagerDialog.cpp                     |  8 ++++----
+ 66 files changed, 144 insertions(+), 97 deletions(-)
+
+diff --git a/Externals/crystaledit/editlib/ccrystaltextview.cpp b/Externals/crystaledit/editlib/ccrystaltextview.cpp
+index 6f3af5796..5358e8997 100644
+--- a/Externals/crystaledit/editlib/ccrystaltextview.cpp
++++ b/Externals/crystaledit/editlib/ccrystaltextview.cpp
+@@ -86,6 +86,7 @@
+  */
+ 
+ #include "StdAfx.h"
++#include <windowsx.h>
+ #include "ccrystaltextview.h"
+ #include "editcmd.h"
+ #include "editreg.h"
+@@ -3347,7 +3348,7 @@ void CCrystalTextView::
+ OnInitialUpdate ()
+ {
+   CView::OnInitialUpdate ();
+-  std::basic_string<tchar_t> sDoc = GetDocument ()->GetPathName (), sExt = GetExt (sDoc);
++  std::basic_string<tchar_t> sDoc = GetDocument ()->GetPathName ().GetString (), sExt = GetExt (sDoc);
+   if (!sExt.empty ())
+     SetTextType (sExt.c_str ());
+   AttachToBuffer (nullptr);
+diff --git a/Externals/crystaledit/editlib/ccrystaltextview.h b/Externals/crystaledit/editlib/ccrystaltextview.h
+index b70c6dd6f..093399930 100644
+--- a/Externals/crystaledit/editlib/ccrystaltextview.h
++++ b/Externals/crystaledit/editlib/ccrystaltextview.h
+@@ -44,6 +44,8 @@
+ #include <vector>
+ #include <memory>
+ 
++enum class CRLFSTYLE;
++
+ ////////////////////////////////////////////////////////////////////////////
+ // Forward class declarations
+ 
+@@ -692,7 +694,7 @@ public :
+ 
+     // Attributes
+ public :
+-    enum class CRLFSTYLE GetCRLFMode ();
++    CRLFSTYLE GetCRLFMode ();
+     void SetCRLFMode (CRLFSTYLE nCRLFMode);
+     bool GetViewTabs () const { return m_bViewTabs; }
+     void SetViewTabs (bool bViewTabs);
+diff --git a/Externals/crystaledit/editlib/crystalparser.h b/Externals/crystaledit/editlib/crystalparser.h
+index 3e5a1b234..3077d9927 100644
+--- a/Externals/crystaledit/editlib/crystalparser.h
++++ b/Externals/crystaledit/editlib/crystalparser.h
+@@ -17,6 +17,9 @@
+ 
+ #include <vector>
+ 
++class CCrystalTextView;
++class CCrystalEditView;
++
+ /**
+ Objects of this class are used to describe language properties. At this time
+ language properties are:
+diff --git a/Externals/crystaledit/editlib/dialogs/ctextmarkerdlg.cpp b/Externals/crystaledit/editlib/dialogs/ctextmarkerdlg.cpp
+index c3074189a..8f54c180d 100644
+--- a/Externals/crystaledit/editlib/dialogs/ctextmarkerdlg.cpp
++++ b/Externals/crystaledit/editlib/dialogs/ctextmarkerdlg.cpp
+@@ -65,12 +65,12 @@ DoDataExchange (CDataExchange * pDX)
+ BEGIN_MESSAGE_MAP (CTextMarkerDlg, CDialog)
+ //{{AFX_MSG_MAP(CTextMarkerDlg)
+ ON_BN_CLICKED(IDC_EDIT_REGEXP, OnBnclickedEditRegExp)
+-ON_BN_CLICKED(IDC_EDIT_MARKER_NEW, &CTextMarkerDlg::OnBnClickedEditMarkerNew)
+-ON_BN_CLICKED(IDC_EDIT_MARKER_DELETE, &CTextMarkerDlg::OnBnClickedEditMarkerDelete)
+-ON_BN_CLICKED(ID_APPLY_NOW, &CTextMarkerDlg::OnBnClickedApplyNow)
+-ON_NOTIFY(LVN_ITEMCHANGED, IDC_EDIT_MARKER_LIST, &CTextMarkerDlg::OnItemchangedEditMarkerList)
+-ON_CBN_EDITCHANGE(IDC_EDIT_FINDTEXT, &CTextMarkerDlg::OnEditchangeEditFindtext)
+-ON_NOTIFY(LVN_ITEMCHANGING, IDC_EDIT_MARKER_LIST, &CTextMarkerDlg::OnItemchangingEditMarkerList)
++ON_BN_CLICKED(IDC_EDIT_MARKER_NEW, OnBnClickedEditMarkerNew)
++ON_BN_CLICKED(IDC_EDIT_MARKER_DELETE, OnBnClickedEditMarkerDelete)
++ON_BN_CLICKED(ID_APPLY_NOW, OnBnClickedApplyNow)
++ON_NOTIFY(LVN_ITEMCHANGED, IDC_EDIT_MARKER_LIST, OnItemchangedEditMarkerList)
++ON_CBN_EDITCHANGE(IDC_EDIT_FINDTEXT, OnEditchangeEditFindtext)
++ON_NOTIFY(LVN_ITEMCHANGING, IDC_EDIT_MARKER_LIST, OnItemchangingEditMarkerList)
+ //}}AFX_MSG_MAP
+ END_MESSAGE_MAP ()
+ 
+diff --git a/Externals/crystaledit/editlib/parsers/php.cpp b/Externals/crystaledit/editlib/parsers/php.cpp
+index 8fcc21788..25417d383 100644
+--- a/Externals/crystaledit/editlib/parsers/php.cpp
++++ b/Externals/crystaledit/editlib/parsers/php.cpp
+@@ -254,7 +254,7 @@ IsPhp2Keyword (const tchar_t *pszChars, int nLength)
+ }
+ 
+ static inline void
+-DefineIdentiferBlock(const tchar_t *pszChars, int nLength, std::vector<CrystalLineParser::TEXTBLOCK>* pBuf, int nIdentBegin, int I, DWORD dwCookie)
++DefineIdentiferBlock(const tchar_t *pszChars, int nLength, std::vector<CrystalLineParser::TEXTBLOCK>* pBuf, int nIdentBegin, int I, unsigned dwCookie)
+ {
+   if (dwCookie & COOKIE_USER2)
+     {
+diff --git a/Externals/crystaledit/editlib/parsers/smarty.cpp b/Externals/crystaledit/editlib/parsers/smarty.cpp
+index 2cd3fb314..280b856a0 100644
+--- a/Externals/crystaledit/editlib/parsers/smarty.cpp
++++ b/Externals/crystaledit/editlib/parsers/smarty.cpp
+@@ -162,7 +162,7 @@ IsUser2Keyword (const tchar_t *pszChars, int nLength)
+ }
+ 
+ static inline void
+-DefineIdentiferBlock(const tchar_t *pszChars, int nLength, std::vector<CrystalLineParser::TEXTBLOCK>* pBuf, int nIdentBegin, int I, DWORD dwCookie)
++DefineIdentiferBlock(const tchar_t *pszChars, int nLength, std::vector<CrystalLineParser::TEXTBLOCK>* pBuf, int nIdentBegin, int I, unsigned dwCookie)
+ {
+   if (dwCookie & COOKIE_USER2)
+     {
+diff --git a/Externals/crystaledit/editlib/renderers/ccrystalrendererdirectwrite.cpp b/Externals/crystaledit/editlib/renderers/ccrystalrendererdirectwrite.cpp
+index b25d2aec3..ab1e17092 100644
+--- a/Externals/crystaledit/editlib/renderers/ccrystalrendererdirectwrite.cpp
++++ b/Externals/crystaledit/editlib/renderers/ccrystalrendererdirectwrite.cpp
+@@ -8,6 +8,7 @@
+ #undef WINVER
+ #define WINVER 0x0a00
+ #include <afxwin.h>
++#include <atlbase.h>
+ #include "ccrystalrendererdirectwrite.h"
+ #include "utils/ctchar.h"
+ #include "resource.h"
+diff --git a/Externals/crystaledit/editlib/utils/ctchar.h b/Externals/crystaledit/editlib/utils/ctchar.h
+index 9e3508420..a2dcece1e 100644
+--- a/Externals/crystaledit/editlib/utils/ctchar.h
++++ b/Externals/crystaledit/editlib/utils/ctchar.h
+@@ -6,6 +6,7 @@
+ #include <cstdlib>
+ #include <cstdarg>
+ #include <ctime>
++#include <cwchar>
+ 
+ #if defined(_WIN32)
+ #define STRSAFE_NO_DEPRECATE
+diff --git a/Externals/crystaledit/editlib/utils/icu.cpp b/Externals/crystaledit/editlib/utils/icu.cpp
+index b974d788d..2aeb09da2 100644
+--- a/Externals/crystaledit/editlib/utils/icu.cpp
++++ b/Externals/crystaledit/editlib/utils/icu.cpp
+@@ -1,6 +1,10 @@
+ // SPDX-License-Identifier: BSL-1.0
+ // Copyright (c) 2019 Takashi Sawanaka
++#ifdef _MSC_VER
+ #include "StdAfx.h"
++#else
++#include <windows.h>
++#endif
+ #define ICU_EXTERN
+ #include "icu.hpp"
+ #include "icurules.h"
+diff --git a/Src/BasicFlatStatusBar.cpp b/Src/BasicFlatStatusBar.cpp
+index cfa19174f..c2e56fc49 100644
+--- a/Src/BasicFlatStatusBar.cpp
++++ b/Src/BasicFlatStatusBar.cpp
+@@ -241,7 +241,7 @@ void CBasicFlatStatusBar::OnMouseMove(UINT nFlags, CPoint point)
+ {
+ 	if (!m_bMouseTracking)
+ 	{
+-		TRACKMOUSEEVENT tme = { sizeof TRACKMOUSEEVENT, TME_LEAVE, m_hWnd };
++		TRACKMOUSEEVENT tme = { sizeof(TRACKMOUSEEVENT), TME_LEAVE, m_hWnd };
+ 		TrackMouseEvent(&tme);
+ 		m_bMouseTracking = true;
+ 	}
+diff --git a/Src/Common/BCMenu.cpp b/Src/Common/BCMenu.cpp
+index 99abc6dab..b9508411f 100644
+--- a/Src/Common/BCMenu.cpp
++++ b/Src/Common/BCMenu.cpp
+@@ -747,7 +747,7 @@ void BCMenu::MeasureItem( LPMEASUREITEMSTRUCT lpMIS )
+ 	}
+ 	else{
+ 		CFont fontMenu;
+-		NONCLIENTMETRICS nm = { sizeof NONCLIENTMETRICS };
++		NONCLIENTMETRICS nm = { sizeof(NONCLIENTMETRICS) };
+ 		VERIFY(::SystemParametersInfo(SPI_GETNONCLIENTMETRICS,
+ 			nm.cbSize,&nm,0)); 
+ 		fontMenu.CreateFontIndirect (&nm.lfMenuFont);
+diff --git a/Src/Common/BCMenu.h b/Src/Common/BCMenu.h
+index 3978f3cee..e5a38f83f 100644
+--- a/Src/Common/BCMenu.h
++++ b/Src/Common/BCMenu.h
+@@ -25,6 +25,8 @@
+ 
+ #pragma once
+ 
++#include <uxtheme.h>
++
+ #include <afxtempl.h>
+ 
+ // BCMenuData class. Fill this class structure to define a single menu item:
+diff --git a/Src/Common/CMoveConstraint.cpp b/Src/Common/CMoveConstraint.cpp
+index df896edd4..939dba9a2 100644
+--- a/Src/Common/CMoveConstraint.cpp
++++ b/Src/Common/CMoveConstraint.cpp
+@@ -16,6 +16,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
+ 
+ 
+ #include "StdAfx.h"
++#include <uxtheme.h>
++#include <vssym32.h>
+ #include "CMoveConstraint.h"
+ #include "Win_VersionHelper.h"
+ #include <afxtempl.h>       // MFC template collection classes
+diff --git a/Src/Common/Clipboard.h b/Src/Common/Clipboard.h
+index b87f5ba4c..bf32d2b05 100644
+--- a/Src/Common/Clipboard.h
++++ b/Src/Common/Clipboard.h
+@@ -26,7 +26,7 @@ void PutFiles(const Container& list, WindowHandle currentWindowHandle)
+ 	strPaths.reserve(list.size() * MaxPathFull);
+ 	strPathsSepSpc.reserve(list.size() * MaxPathFull);
+ 
+-	for (Container::const_iterator it = list.begin(); it != list.end(); ++it)
++	for (typename Container::const_iterator it = list.begin(); it != list.end(); ++it)
+ 	{
+ 		String path = *it;
+ 
+diff --git a/Src/Common/Concurrent.h b/Src/Common/Concurrent.h
+index c380523f3..957efca00 100644
+--- a/Src/Common/Concurrent.h
++++ b/Src/Common/Concurrent.h
+@@ -1,8 +1,13 @@
+ /* Later delete this file and use Parallel Patterns Library instead */
+ #pragma once
+ 
++#include <process.h>
++
+ namespace Concurrent
+ {
++	extern CRITICAL_SECTION g_cs;
++	extern bool g_initialized;
++
+ 	template <class ResultType>
+ 	class Task
+ 	{
+@@ -101,6 +106,4 @@ namespace Concurrent
+ 		return Task<decltype(func())>::Create(func);
+ 	}
+ 
+-	extern CRITICAL_SECTION g_cs;
+-	extern bool g_initialized;
+ }
+diff --git a/Src/Common/LanguageSelect.cpp b/Src/Common/LanguageSelect.cpp
+index 6e1275022..b4df41142 100644
+--- a/Src/Common/LanguageSelect.cpp
++++ b/Src/Common/LanguageSelect.cpp
+@@ -786,7 +786,7 @@ void CLanguageSelect::TranslateMenu(HMENU h) const
+ 		--i;
+ 		MENUITEMINFO mii = {0};
+ #if(WINVER >= 0x0500)
+-		mii.cbSize = sizeof mii - sizeof HBITMAP;
++		mii.cbSize = sizeof mii - sizeof(HBITMAP);
+ #else
+ 		mii.cbSize = sizeof mii;
+ #endif
+diff --git a/Src/Common/MDITabBar.cpp b/Src/Common/MDITabBar.cpp
+index 3c3d74159..6a7b0eaed 100644
+--- a/Src/Common/MDITabBar.cpp
++++ b/Src/Common/MDITabBar.cpp
+@@ -213,7 +213,7 @@ void CMyTabCtrl::OnContextMenu(CWnd *pWnd, CPoint point)
+ 	m_pMainFrame->MDIActivate(pMDIChild);
+ 	CMenu* pPopup = pMDIChild->GetSystemMenu(FALSE);
+ 	if (pPopup == nullptr) return;
+-	MENUITEMINFO mii = { sizeof MENUITEMINFO };
++	MENUITEMINFO mii = { sizeof(MENUITEMINFO) };
+ 	if (!pPopup->GetMenuItemInfo(ID_CLOSE_OTHER_TABS, &mii, FALSE))
+ 	{
+ 		pPopup->AppendMenu(MF_SEPARATOR, 0, _T(""));
+@@ -463,7 +463,7 @@ void CMyTabCtrl::OnMouseMove(UINT nFlags, CPoint point)
+ 	m_rcCurrentCloseButtom = rc;
+ 	if (!m_bMouseTracking)
+ 	{
+-		TRACKMOUSEEVENT tme = { sizeof TRACKMOUSEEVENT };
++		TRACKMOUSEEVENT tme = { sizeof(TRACKMOUSEEVENT) };
+ 		tme.dwFlags = TME_LEAVE;
+ 		tme.hwndTrack = m_hWnd;
+ 		TrackMouseEvent(&tme);
+@@ -752,8 +752,8 @@ BOOL CMDITabBar::Create(CMDIFrameWnd* pMainFrame)
+ 	const int sw = pointToPixel(RR_SHADOWWIDTH);
+ 	m_tabCtrl.SetPadding(CSize(sw + pd * 2 + determineIconSize() / 2, sw + pd));
+ 
+-	NONCLIENTMETRICS ncm = { sizeof NONCLIENTMETRICS };
+-	SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof NONCLIENTMETRICS, &ncm, 0);
++	NONCLIENTMETRICS ncm = { sizeof(NONCLIENTMETRICS) };
++	SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof(NONCLIENTMETRICS), &ncm, 0);
+ 	m_font.CreateFontIndirect(&ncm.lfMenuFont);
+ 	m_tabCtrl.SetFont(&m_font);
+ 
+diff --git a/Src/Common/MessageBoxDialog.cpp b/Src/Common/MessageBoxDialog.cpp
+index 497b4548c..5c352d2a3 100644
+--- a/Src/Common/MessageBoxDialog.cpp
++++ b/Src/Common/MessageBoxDialog.cpp
+@@ -40,6 +40,8 @@
+  */
+ 
+ #include "StdAfx.h"
++#include <uxtheme.h>
++#include <vssym32.h>
+ 
+ #include "MessageBoxDialog.h"
+ #include "DarkModeLib.h"
+@@ -94,7 +96,7 @@ IMPLEMENT_DYNAMIC(CMessageBoxDialog, CDialog)
+ 	CString strTitle, UINT nStyle, UINT nHelp, const CString& strRegistryKey ) 
+ 	: CDialog ( CMessageBoxDialog::IDD, pParent )
+ 	, m_strMessage(strMessage)
+-	, m_strTitle(strTitle.IsEmpty() ? AfxGetAppName() : strTitle)
++	, m_strTitle(strTitle.IsEmpty() ? CString(AfxGetAppName()) : strTitle)
+ 	, m_nStyle(nStyle)
+ 	, m_nHelp(nHelp)
+ 	, m_hIcon(nullptr)
+@@ -118,8 +120,8 @@ IMPLEMENT_DYNAMIC(CMessageBoxDialog, CDialog)
+ 
+ 	m_aButtons.clear();
+ 
+-	NONCLIENTMETRICS ncm = { sizeof NONCLIENTMETRICS };
+-	SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof NONCLIENTMETRICS, &ncm, 0);
++	NONCLIENTMETRICS ncm = { sizeof(NONCLIENTMETRICS) };
++	SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof(NONCLIENTMETRICS), &ncm, 0);
+ 	m_font.CreateFontIndirect(&ncm.lfMessageFont);
+ 
+ 	LOGFONT lf = { 0 };
+diff --git a/Src/Common/OptionsMgr.h b/Src/Common/OptionsMgr.h
+index 5f3ba06b3..13da9d6c4 100644
+--- a/Src/Common/OptionsMgr.h
++++ b/Src/Common/OptionsMgr.h
+@@ -101,6 +101,9 @@ typedef std::map<String, COption> OptionsMap;
+  * Option must be first initialized before it can be read/set. Initialization
+  * is done with InitOption() method.
+  */
++class COptionsMgr;
++COptionsMgr * GetOptionsMgr();
++
+ class COptionsMgr
+ {
+ 	template <class... T> struct always_false : std::false_type {};
+diff --git a/Src/Common/SortHeaderCtrl.cpp b/Src/Common/SortHeaderCtrl.cpp
+index 204fe7659..1ea1f9685 100644
+--- a/Src/Common/SortHeaderCtrl.cpp
++++ b/Src/Common/SortHeaderCtrl.cpp
+@@ -137,7 +137,7 @@ void CSortHeaderCtrl::OnMouseMove(UINT nFlags, CPoint point)
+ 	{
+ 		if (!m_bMouseTracking)
+ 		{
+-			TRACKMOUSEEVENT tme = { sizeof TRACKMOUSEEVENT, TME_LEAVE, m_hWnd };
++			TRACKMOUSEEVENT tme = { sizeof(TRACKMOUSEEVENT), TME_LEAVE, m_hWnd };
+ 			TrackMouseEvent(&tme);
+ 			m_bMouseTracking = true;
+ 		}
+diff --git a/Src/Common/charsets.c b/Src/Common/charsets.c
+index 8caa28c23..c4b4af362 100644
+--- a/Src/Common/charsets.c
++++ b/Src/Common/charsets.c
+@@ -998,7 +998,7 @@ static struct _charsetInfo const *FindByName(const char *name)
+ 	{
+ 		struct _charsetInfo const key = {0, name, 0, no};
+ 		struct _charsetInfo const *pkey = &key;
+-		struct _charsetInfo const **pinfo = (struct _charsetInfo **)bsearch(&pkey, index1, numCharsetInfo, sizeof *index1, CompareByName);
++		struct _charsetInfo const **pinfo = (struct _charsetInfo const **)bsearch(&pkey, index1, numCharsetInfo, sizeof *index1, CompareByName);
+ 		if (pinfo != NULL)
+ 		{
+ 			info = *pinfo;
+@@ -1021,7 +1021,7 @@ static struct _charsetInfo const *FindByCodePage(unsigned codepage)
+ 	{
+ 		struct _charsetInfo const key = {0, 0, codepage, no};
+ 		struct _charsetInfo const *pkey = &key;
+-		struct _charsetInfo const **pinfo = (struct _charsetInfo **)bsearch(&pkey, index3, numIndex, sizeof(void *), CompareByCodePage);
++		struct _charsetInfo const **pinfo = (struct _charsetInfo const **)bsearch(&pkey, index3, numIndex, sizeof(void *), CompareByCodePage);
+ 		if (pinfo != NULL) do
+ 		{
+ 			info = *pinfo;
+@@ -1034,9 +1034,9 @@ void charsets_init(void)
+ {
+ 	size_t i;
+ 	size_t numIndex = charsetInfo[numCharsetInfo - 1].id + 1;
+-	index1 = (struct _charsetInfo **)calloc(numCharsetInfo, sizeof(void *));
+-	index2 = (struct _charsetInfo **)calloc(numIndex, sizeof(void *));
+-	index3 = (struct _charsetInfo **)calloc(numIndex, sizeof(void *));
++	index1 = (struct _charsetInfo const **)calloc(numCharsetInfo, sizeof(void *));
++	index2 = (struct _charsetInfo const **)calloc(numIndex, sizeof(void *));
++	index3 = (struct _charsetInfo const **)calloc(numIndex, sizeof(void *));
+ 	if (!index1 || !index2 || !index3)
+ 		return;
+ 	for (i = numCharsetInfo ; i-- ; )
+diff --git a/Src/Common/cio.h b/Src/Common/cio.h
+index 8437e10c3..35be9c62c 100644
+--- a/Src/Common/cio.h
++++ b/Src/Common/cio.h
+@@ -6,6 +6,7 @@
+ #include <fcntl.h>
+ #ifdef _WIN32
+ #include <io.h>
++#include <share.h>
+ extern "C" int myfstat(int fd, struct _stat64 *buf);
+ #else
+ #include <unistd.h>
+@@ -19,13 +20,13 @@ namespace cio
+ #ifdef _WIN32
+ 	typedef intptr_t ssize_t;
+ 	typedef struct _stat64 stat;
+-	constexpr auto read_i = _read;
+-	constexpr auto write_i = _write;
++	inline const auto read_i = _read;
++	inline const auto write_i = _write;
+ 	ssize_t read(int fd, void* buf, size_t size);
+ 	ssize_t write(int fd, const void* buf, size_t size);
+-	constexpr auto close = ::_close;
++	inline const auto close = ::_close;
+ 	constexpr auto fstat = ::myfstat;
+-	constexpr auto pipe = ::_pipe;
++	inline const auto pipe = ::_pipe;
+ #else
+ #define O_BINARY (0)
+ #define _SH_DENYNO (0)
+diff --git a/Src/Common/lwdisp.c b/Src/Common/lwdisp.c
+index 3dfb7bb33..8fddfcd85 100644
+--- a/Src/Common/lwdisp.c
++++ b/Src/Common/lwdisp.c
+@@ -187,7 +187,7 @@ LPDISPATCH CreateDispatchBySourceAndCLSID(LPCTSTR source, CLSID *pObjectCLSID)
+ 			IClassFactory *piClassFactory;
+ 			if (SUCCEEDED(sc = DllGetClassObject(pObjectCLSID, &IID_IClassFactory, &piClassFactory)))
+ 			{
+-				sc = piClassFactory->lpVtbl->CreateInstance(piClassFactory, 0, &IID_IDispatch, &pv);
++				sc = piClassFactory->lpVtbl->CreateInstance(piClassFactory, 0, &IID_IDispatch, (void **)&pv);
+ 				piClassFactory->lpVtbl->Release(piClassFactory);
+ 			}
+ 		}
+@@ -373,7 +373,7 @@ static BOOL NeedsConversion(LPDISPATCH pi, DISPID id, VARIANT *argv, int cArgs)
+ 		{
+ 			FUNCDESC* pFuncDesc = NULL;
+ 			ITypeInfo2* pTypeInfo2 = NULL;
+-			pTypeInfo->lpVtbl->QueryInterface(pTypeInfo, &IID_ITypeInfo2, &pTypeInfo2);
++			pTypeInfo->lpVtbl->QueryInterface(pTypeInfo, &IID_ITypeInfo2, (void **)&pTypeInfo2);
+ 			if (pTypeInfo2 != NULL)
+ 			{
+ 				UINT nIndex;
+diff --git a/Src/Common/unicoder.h b/Src/Common/unicoder.h
+index 670700457..18c052a1f 100644
+--- a/Src/Common/unicoder.h
++++ b/Src/Common/unicoder.h
+@@ -8,6 +8,7 @@
+  */
+ #pragma once
+ 
++#include <cstdint>
+ #include "UnicodeString.h"
+ 
+ namespace ucr
+diff --git a/Src/ConfigLog.cpp b/Src/ConfigLog.cpp
+index ebe2440dd..b50699341 100644
+--- a/Src/ConfigLog.cpp
++++ b/Src/ConfigLog.cpp
+@@ -66,10 +66,16 @@ static String GetCompilerVersion()
+ #endif
+ #endif
+ 
++#ifdef _MSC_VER
+ 	return strutils::format(_T("%sC/C++ Compiler %02i.%02i.%05i.%i"),
+ 		sVisualStudio,
+ 		(int)(_MSC_VER / 100), (int)(_MSC_VER % 100), (int)(_MSC_FULL_VER % 100000), _MSC_BUILD
+ 	);
++#elif defined(__clang__)
++	return strutils::format(_T("Clang %d.%d.%d"), __clang_major__, __clang_minor__, __clang_patchlevel__);
++#else
++	return strutils::format(_T("GCC %d.%d.%d"), __GNUC__, __GNUC_MINOR__, __GNUC_PATCHLEVEL__);
++#endif
+ }
+ 
+ static String maskUserNameInPath(const String& filePath)
+diff --git a/Src/DirActions.h b/Src/DirActions.h
+index b14df8ebd..ebb45928d 100644
+--- a/Src/DirActions.h
++++ b/Src/DirActions.h
+@@ -9,6 +9,7 @@
+ #include "FileTransform.h"
+ #include "FileFilterHelper.h"
+ #include "7zCommon.h"
++#include "OptionsDef.h"
+ 
+ class CDiffContext;
+ class PathContext;
+diff --git a/Src/DirCmpReport.cpp b/Src/DirCmpReport.cpp
+index eb56da7e8..9af21ae61 100644
+--- a/Src/DirCmpReport.cpp
++++ b/Src/DirCmpReport.cpp
+@@ -36,7 +36,7 @@ static String GetCurrentTimeString()
+ {
+ 	time_t nTime = 0;
+ 	time(&nTime);
+-	_int64 nTime64 = nTime;
++	int64_t nTime64 = nTime;
+ 	String str = locality::TimeString(&nTime64);
+ 	return str;
+ }
+diff --git a/Src/DirColsDlg.cpp b/Src/DirColsDlg.cpp
+index 382fd9b95..9300f4848 100644
+--- a/Src/DirColsDlg.cpp
++++ b/Src/DirColsDlg.cpp
+@@ -155,7 +155,7 @@ bool CDirColsDlg::CompareColumnsByLogicalOrder( const column & el1, const column
+ void CDirColsDlg::MoveItem(int index, int newIndex)
+ {
+ 	// Get current column data
+-	String text =  m_listColumns.GetItemText(index, 0);
++	String text =  m_listColumns.GetItemText(index, 0).GetString();
+ 	bool checked = !!m_listColumns.GetCheck(index);
+ 	UINT state = m_listColumns.GetItemState(index, LVIS_SELECTED);
+ 	DWORD_PTR data = m_listColumns.GetItemData(index);
+diff --git a/Src/DirDoc.cpp b/Src/DirDoc.cpp
+index 43768875d..841b9a460 100644
+--- a/Src/DirDoc.cpp
++++ b/Src/DirDoc.cpp
+@@ -708,7 +708,7 @@ void CDirDoc::UpdateChangedItem(const PathContext &paths,
+ 	// Update status if paths were found for items.
+ 	// Fail means we had unique items compared as 'renamed' items
+ 	// so there really is not status to update.
+-	if (pos > 0)
++	if (pos != nullptr)
+ 	{
+ 		// Figure out new status code
+ 		UINT diffcode = (bIdentical ? DIFFCODE::SAME : DIFFCODE::DIFF);
+diff --git a/Src/DirItemIterator.h b/Src/DirItemIterator.h
+index d56bae0a2..8d50f616f 100644
+--- a/Src/DirItemIterator.h
++++ b/Src/DirItemIterator.h
+@@ -142,7 +142,7 @@ public:
+ 
+ 	~DirItemIterator() = default;
+ 
+-	DirItemIterator::DirItemIterator(const DirItemIterator& it)
++	DirItemIterator(const DirItemIterator& it)
+ 	{
+ 		m_sel = it.m_sel;
+ 		m_pList = it.m_pList;
+diff --git a/Src/DirView.cpp b/Src/DirView.cpp
+index 84930a8e5..e03190916 100644
+--- a/Src/DirView.cpp
++++ b/Src/DirView.cpp
+@@ -3656,7 +3656,7 @@ void CDirView::RefreshOptions()
+ 	m_nExpandSubdirs = static_cast<eExpandSubfoldersType>(GetOptionsMgr()->GetInt(OPT_DIRVIEW_EXPAND_SUBDIRS));
+ 	Options::DirColors::Load(GetOptionsMgr(), m_cachedColors);
+ 	m_bUseColors = GetOptionsMgr()->GetBool(OPT_DIRCLR_USE_COLORS);
+-	m_pList->SetBkColor(m_bUseColors ? m_cachedColors.clrDirMargin : GetSysColor(COLOR_WINDOW));
++	m_pList->SetBkColor(m_bUseColors ? static_cast<COLORREF>(m_cachedColors.clrDirMargin) : GetSysColor(COLOR_WINDOW));
+ 	Invalidate();
+ }
+ 
+diff --git a/Src/DirView.h b/Src/DirView.h
+index 3831624f9..8955f46bf 100644
+--- a/Src/DirView.h
++++ b/Src/DirView.h
+@@ -185,7 +185,7 @@ public:
+ 	public:
+ 		CompareState(const CDiffContext *pCtxt, const DirViewColItems *pColItems, int sortCol, bool bSortAscending, bool bTreeMode);
+ 		static int CALLBACK CompareFunc(LPARAM lParam1, LPARAM lParam2, LPARAM lParamSort);
+-	} friend;
++	};
+ 	void UpdateDiffItemStatus(UINT nIdx);
+ private:
+ 	void InitiateSort();
+diff --git a/Src/EditorFilepathBar.cpp b/Src/EditorFilepathBar.cpp
+index f919ac2c8..ba675dde9 100644
+--- a/Src/EditorFilepathBar.cpp
++++ b/Src/EditorFilepathBar.cpp
+@@ -67,8 +67,8 @@ BOOL CEditorFilePathBar::Create(CWnd* pParentWnd)
+ 			CBRS_ALIGN_TOP | CBRS_TOOLTIPS | CBRS_FLYBY, AFX_IDW_CONTROLBAR_FIRST+29))
+ 		return FALSE;
+ 
+-	NONCLIENTMETRICS ncm = { sizeof NONCLIENTMETRICS };
+-	if (SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof NONCLIENTMETRICS, &ncm, 0))
++	NONCLIENTMETRICS ncm = { sizeof(NONCLIENTMETRICS) };
++	if (SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof(NONCLIENTMETRICS), &ncm, 0))
+ 	{
+ 		ncm.lfStatusFont.lfWeight = FW_BOLD;
+ 		m_font.CreateFontIndirect(&ncm.lfStatusFont);
+diff --git a/Src/FileFilterHelperMenu.cpp b/Src/FileFilterHelperMenu.cpp
+index 3a20e8343..b5f9bf02b 100644
+--- a/Src/FileFilterHelperMenu.cpp
++++ b/Src/FileFilterHelperMenu.cpp
+@@ -159,9 +159,9 @@ String CFileFilterHelperMenu::defaultDiffProp(const String& name, int i) const
+ 	return m_propName.empty() ? (prop + name) : (prop + _T("Prop(\"") + m_propName + _T("\")"));
+ }
+ 
+-String CFileFilterHelperMenu::defaultAllProp(const String& name, bool not) const
++String CFileFilterHelperMenu::defaultAllProp(const String& name, bool negate) const
+ {
+-	return GenerateAllEqualCondition(m_propName.empty() ? name : _T("Prop(\"") + m_propName + _T("\")"), not);
++	return GenerateAllEqualCondition(m_propName.empty() ? name : _T("Prop(\"") + m_propName + _T("\")"), negate);
+ }
+ 
+ std::optional<String> CFileFilterHelperMenu::OnCommand(const String& masks, int command, CWnd* pParentWnd)
+diff --git a/Src/FileFilterHelperMenu.h b/Src/FileFilterHelperMenu.h
+index 51a7813bf..b3513dde4 100644
+--- a/Src/FileFilterHelperMenu.h
++++ b/Src/FileFilterHelperMenu.h
+@@ -18,7 +18,7 @@ private:
+ 	String defaultProp(const String& name) const;
+ 	String folderPropName(const String& name) const;
+ 	String defaultDiffProp(const String& name, int i) const;
+-	String defaultAllProp(const String& name, bool not) const;
++	String defaultAllProp(const String& name, bool negate) const;
+ 	std::optional<String> OnCommand(const String& masks, int command, CWnd* pParentWnd);
+ 	// Note: m_targetSide and m_targetDiffSide are now inherited from CFilterHelperMenuBase
+ 	bool m_recursive = false;
+diff --git a/Src/FileFiltersDlg.cpp b/Src/FileFiltersDlg.cpp
+index 538c0e93c..580e108f6 100644
+--- a/Src/FileFiltersDlg.cpp
++++ b/Src/FileFiltersDlg.cpp
+@@ -210,7 +210,7 @@ static void SetCheckedState(CListCtrl& list, std::vector<String>& presetFilters)
+ 	const int count = list.GetItemCount();
+ 	for (int i = 0; i < count; i++)
+ 	{
+-		String desc = list.GetItemText(i, 0);
++		String desc = list.GetItemText(i, 0).GetString();
+ 		const bool isChecked = std::find(presetFilters.begin(), presetFilters.end(), desc) != presetFilters.end();
+ 		list.SetCheck(i, isChecked);
+ 	}
+@@ -333,7 +333,7 @@ void FileFiltersDlg::OnFiltersEditbtn()
+ {
+ 	int sel = -1;
+ 	sel = m_listFilters.GetNextItem(sel, LVNI_SELECTED);
+-	String path = m_listFilters.GetItemText(sel, 2);
++	String path = m_listFilters.GetItemText(sel, 2).GetString();
+ 	EditFileFilter(path);
+ 	if (!m_pDirWatcher)
+ 		m_pDirWatcher = std::make_unique<DirWatcher>();
+@@ -602,7 +602,7 @@ void FileFiltersDlg::OnBnClickedFilterfileDelete()
+ {
+ 	int sel = -1;
+ 	sel = m_listFilters.GetNextItem(sel, LVNI_SELECTED);
+-	const String path = m_listFilters.GetItemText(sel, 2);
++	const String path = m_listFilters.GetItemText(sel, 2).GetString();
+ 
+ 	String sConfirm = strutils::format_string1(_("Are you sure you want to delete\n\n%1 ?"), path);
+ 	int res = AfxMessageBox(sConfirm.c_str(), MB_ICONWARNING | MB_YESNO);
+diff --git a/Src/FilepathEdit.cpp b/Src/FilepathEdit.cpp
+index 6a3341a2f..441b32a81 100644
+--- a/Src/FilepathEdit.cpp
++++ b/Src/FilepathEdit.cpp
+@@ -563,7 +563,7 @@ BOOL CFilepathEdit::PreTranslateMessage(MSG *pMsg)
+ 				String windowText = m_sOriginalText;
+ 				if (!(text == orgtext.c_str() || text.IsEmpty()))
+ 				{
+-					String path = text;
++					String path = text.GetString();
+ 					bool existing = true;
+ 					if (!paths::IsURLorCLSID(path))
+ 					{
+diff --git a/Src/GhostTextView.cpp b/Src/GhostTextView.cpp
+index f68209829..cc8cdd22e 100644
+--- a/Src/GhostTextView.cpp
++++ b/Src/GhostTextView.cpp
+@@ -328,7 +328,7 @@ std::pair<int, int> CGhostTextView::GetSelectedLineAndCharacterCount()
+  */
+ void CGhostTextView::HandleHorizontalScrollWheel(short zDelta)
+ {
+-	SCROLLINFO si = { sizeof SCROLLINFO };
++	SCROLLINFO si = { sizeof(SCROLLINFO) };
+ 	si.fMask = SIF_PAGE | SIF_POS | SIF_RANGE;
+ 
+ 	VERIFY(GetScrollInfo(SB_HORZ, &si));
+diff --git a/Src/LineFilterHelperMenu.cpp b/Src/LineFilterHelperMenu.cpp
+index 42d0b150a..16ee4d4d0 100644
+--- a/Src/LineFilterHelperMenu.cpp
++++ b/Src/LineFilterHelperMenu.cpp
+@@ -353,9 +353,9 @@ String CLineFilterHelperMenu::defaultDiffProp(const String& name, int i) const
+ 	return GetDiffSidePrefix(m_targetDiffSide, i) + name;
+ }
+ 
+-String CLineFilterHelperMenu::defaultAllProp(const String& name, bool not) const
++String CLineFilterHelperMenu::defaultAllProp(const String& name, bool negate) const
+ {
+-	return GenerateAllEqualCondition(name, not);
++	return GenerateAllEqualCondition(name, negate);
+ }
+ 
+ std::optional<String> CLineFilterHelperMenu::OnCommand(const String& filterExpr, int command, CWnd* pParentWnd)
+diff --git a/Src/LineFilterHelperMenu.h b/Src/LineFilterHelperMenu.h
+index 4e8e8ee6c..a6f60a974 100644
+--- a/Src/LineFilterHelperMenu.h
++++ b/Src/LineFilterHelperMenu.h
+@@ -20,7 +20,7 @@ public:
+ private:
+ 	String defaultProp(const String& name) const;
+ 	String defaultDiffProp(const String& name, int i) const;
+-	String defaultAllProp(const String& name, bool not) const;
++	String defaultAllProp(const String& name, bool negate) const;
+ 	String op() const;
+ 	std::optional<String> OnCommand(const String& filterExpr, int command, CWnd* pParentWnd);
+ 	// Note: m_targetSide and m_targetDiffSide are now inherited from CFilterHelperMenuBase
+diff --git a/Src/LineFiltersDlg.cpp b/Src/LineFiltersDlg.cpp
+index 24c235b27..d09b0b03a 100644
+--- a/Src/LineFiltersDlg.cpp
++++ b/Src/LineFiltersDlg.cpp
+@@ -170,7 +170,7 @@ BOOL LineFiltersDlg::OnApply()
+ 
+ 	for (int i = 0; i < m_filtersList.GetItemCount(); i++)
+ 	{
+-		String text = m_filtersList.GetItemText(i, 0);
++		String text = m_filtersList.GetItemText(i, 0).GetString();
+ 		bool enabled = !!m_filtersList.GetCheck(i);
+ 
+ 		m_pList->AddFilter(text, enabled);
+diff --git a/Src/LocationView.cpp b/Src/LocationView.cpp
+index 205d6bbb8..a2fd32c97 100644
+--- a/Src/LocationView.cpp
++++ b/Src/LocationView.cpp
+@@ -601,7 +601,7 @@ void CLocationView::OnMouseMove(UINT nFlags, CPoint point)
+ 		// Just a random choose as both view share the same scroll bar.
+ 		CWnd *pView = pDoc->GetView(nGroup, 0);
+ 
+-		SCROLLINFO si = { sizeof SCROLLINFO };
++		SCROLLINFO si = { sizeof(SCROLLINFO) };
+ 		si.fMask = SIF_POS;
+ 		si.nPos = nSubLine;
+ 		pView->SetScrollInfo(SB_VERT, &si);
+diff --git a/Src/MainFrm.cpp b/Src/MainFrm.cpp
+index 6ac239ee1..28bddca6a 100644
+--- a/Src/MainFrm.cpp
++++ b/Src/MainFrm.cpp
+@@ -11,6 +11,8 @@
+  */
+ 
+ #include "StdAfx.h"
++#include <windowsx.h>
++#undef SubclassWindow // windowsx.h's, not CWnd's
+ #include "MainFrm.h"
+ #include "EditorFilepathBar.h"
+ #include <vector>
+@@ -302,7 +304,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CMDIFrameWnd)
+ 	ON_COMMAND_RANGE(ID_MRU_FIRST, ID_MRU_LAST, OnMRUs)
+ 	ON_UPDATE_COMMAND_UI(ID_MRU_FIRST, OnUpdateNoMRUs)
+ 	ON_UPDATE_COMMAND_UI(ID_NO_MRU, OnUpdateNoMRUs)
+-	ON_COMMAND(ID_ACCEL_QUIT, &CMainFrame::OnAccelQuit)
++	ON_COMMAND(ID_ACCEL_QUIT, OnAccelQuit)
+ 	// [Edit] menu
+ 	ON_COMMAND(ID_OPTIONS, OnOptions)
+ 	// [View] menu
+@@ -2323,7 +2325,7 @@ void CMainFrame::OnToolsGeneratePatch()
+ 			modified = true;
+ 
+ 		bool checked = (doc == dynamic_cast<CMergeDoc*>(GetActiveIMergeDoc()));
+-		String title = doc->GetTitle();
++		String title = doc->GetTitle().GetString();
+ 
+ 		// Determine diff status based on diff count
+ 		int diffStatus = (doc->GetDiffCount() == 0) ? DIFFIMG_TEXTSAME : DIFFIMG_TEXTDIFF;
+diff --git a/Src/MenuBar.cpp b/Src/MenuBar.cpp
+index ff10ed903..80fc9b679 100644
+--- a/Src/MenuBar.cpp
++++ b/Src/MenuBar.cpp
+@@ -7,6 +7,7 @@
+  */
+ 
+ #include "StdAfx.h"
++#include <windowsx.h>
+ #include "MenuBar.h"
+ 
+ HHOOK CMenuBar::m_hHook = nullptr;
+@@ -119,7 +120,7 @@ bool CMenuBar::AttachMenu(CMenu* pMenu)
+ 		for (int i = 0; i < nItems; i++)
+ 		{
+ 			TCHAR szString[256]{};
+-			MENUITEMINFO mii{ sizeof MENUITEMINFO, MIIM_TYPE | MIIM_STATE | MIIM_SUBMENU, MFT_STRING, 0, 0, nullptr, nullptr, nullptr, 0, szString, sizeof(szString) / sizeof(szString[0]) };
++			MENUITEMINFO mii{ sizeof(MENUITEMINFO), MIIM_TYPE | MIIM_STATE | MIIM_SUBMENU, MFT_STRING, 0, 0, nullptr, nullptr, nullptr, 0, szString, sizeof(szString) / sizeof(szString[0]) };
+ 			pMenu->GetMenuItemInfo(i, &mii, TRUE);
+ 			menuStrings[i] = std::basic_string<TCHAR>(L" ") + szString + L" ";
+ 
+@@ -307,7 +308,7 @@ void CMenuBar::OnMouseMove(UINT nFlags, CPoint point)
+ 	m_nMDIButtonHot = rcMDIButtons.PtInRect(point) ? GetMDIButtonIndexFromPoint(point) : -1;
+ 	if (!m_bMouseTracking)
+ 	{
+-		TRACKMOUSEEVENT tme = { sizeof TRACKMOUSEEVENT, TME_LEAVE, m_hWnd };
++		TRACKMOUSEEVENT tme = { sizeof(TRACKMOUSEEVENT), TME_LEAVE, m_hWnd };
+ 		TrackMouseEvent(&tme);
+ 		m_bMouseTracking = true;
+ 	}
+diff --git a/Src/Merge.cpp b/Src/Merge.cpp
+index 4f0a551dd..020888e91 100644
+--- a/Src/Merge.cpp
++++ b/Src/Merge.cpp
+@@ -12,6 +12,7 @@
+  */
+ 
+ #include "stdafx.h"
++#include <htmlhelp.h>
+ #include "Merge.h"
+ #include "Constants.h"
+ #include "UnicodeString.h"
+@@ -180,7 +181,7 @@ static HWND ActivatePreviousInstanceAndSendCommandline(tchar_t* cmdLine)
+ 	tchar_t szCurrentDirectory[MAX_PATH]{};
+ 	GetCurrentDirectory(sizeof(szCurrentDirectory) / sizeof(szCurrentDirectory[0]), szCurrentDirectory);
+ 	String cmdLineCurDir = cmdLine + String(1, '\0') + szCurrentDirectory;
+-	COPYDATASTRUCT data = { 0, static_cast<DWORD>(cmdLineCurDir.length() + 1) * sizeof(tchar_t), (void*)cmdLineCurDir.c_str()};
++	COPYDATASTRUCT data = { 0, static_cast<DWORD>((cmdLineCurDir.length() + 1) * sizeof(tchar_t)), (void*)cmdLineCurDir.c_str()};
+ 	if (!SendMessage(hWnd, WM_COPYDATA, NULL, (LPARAM)&data))
+ 		return nullptr;
+ 	return hWnd;
+@@ -419,8 +420,8 @@ BOOL CMergeApp::InitInstance()
+ 	FileTransform::AutoUnpacking = GetOptionsMgr()->GetBool(OPT_PLUGINS_UNPACKER_MODE);
+ 	FileTransform::AutoPrediffing = GetOptionsMgr()->GetBool(OPT_PLUGINS_PREDIFFER_MODE);
+ 
+-	NONCLIENTMETRICS ncm = { sizeof NONCLIENTMETRICS };
+-	if (SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof NONCLIENTMETRICS, &ncm, 0))
++	NONCLIENTMETRICS ncm = { sizeof(NONCLIENTMETRICS) };
++	if (SystemParametersInfo(SPI_GETNONCLIENTMETRICS, sizeof(NONCLIENTMETRICS), &ncm, 0))
+ 	{
+ 		const int lfHeight = -MulDiv(9, CClientDC(CWnd::GetDesktopWindow()).GetDeviceCaps(LOGPIXELSY), 72);
+ 		if (abs(ncm.lfMenuFont.lfHeight) > abs(lfHeight))
+@@ -1230,7 +1231,7 @@ void CMergeApp::OpenFileToExternalEditor(const String& file, int nLineNumber/* =
+ 	}
+ 
+ 	bool retVal = false;
+-	STARTUPINFO stInfo = { sizeof STARTUPINFO };
++	STARTUPINFO stInfo = { sizeof(STARTUPINFO) };
+ 	PROCESS_INFORMATION processInfo;
+ 
+ 	retVal = !!CreateProcess(nullptr, (tchar_t*)sCmd.c_str(),
+diff --git a/Src/MergeAppCOMClass.h b/Src/MergeAppCOMClass.h
+index 3815087e5..2641c7d4e 100644
+--- a/Src/MergeAppCOMClass.h
++++ b/Src/MergeAppCOMClass.h
+@@ -1,6 +1,7 @@
+ #pragma once
+ 
+ #include <oleauto.h>
++#include "UnicodeString.h"
+ #include "MergeAppLib.h"
+ #ifdef __CRT_UUID_DECL
+ // MIDL's header gives IMergeApp its GUID with __declspec(uuid), which GCC ignores.
+diff --git a/Src/MergeDiffNavigation.h b/Src/MergeDiffNavigation.h
+index db014f528..5173cfe97 100644
+--- a/Src/MergeDiffNavigation.h
++++ b/Src/MergeDiffNavigation.h
+@@ -5,6 +5,7 @@
+ #pragma once
+ 
+ #include "MergeDoc.h"
++#include "IDirDoc.h"
+ 
+ class CCmdUI;
+ 
+diff --git a/Src/MergeDoc.cpp b/Src/MergeDoc.cpp
+index 9282a7ea8..bba645269 100644
+--- a/Src/MergeDoc.cpp
++++ b/Src/MergeDoc.cpp
+@@ -271,6 +271,11 @@ BOOL CMergeDoc::OnNewDocument()
+ /**
+  * @brief Return active merge edit view (or left one if neither active)
+  */
++int CMergeDoc::GetActiveMergeViewGroup()
++{
++	return GetActiveMergeView()->m_nThisGroup;
++}
++
+ CMergeEditView * CMergeDoc::GetActiveMergeView()
+ {
+ 	CView * pActiveView = GetParentFrame() ? GetParentFrame()->GetActiveView() : nullptr;
+diff --git a/Src/MergeDoc.h b/Src/MergeDoc.h
+index df776cd6c..6d0f66aef 100644
+--- a/Src/MergeDoc.h
++++ b/Src/MergeDoc.h
+@@ -161,6 +161,7 @@ public:
+ 	String m_strBothFilenames;
+ 
+ 	CMergeEditView* GetActiveMergeView();
++	int GetActiveMergeViewGroup();
+ 	CMergeEditView* GetActiveMergeGroupView(int nBuffer);
+ 	void UpdateHeaderPath(int pane);
+ 	void UpdateHeaderActivity(int pane, bool bActivate);
+@@ -265,7 +266,7 @@ public:
+ 	}
+ 	template <typename Function>
+ 	void ForEachActiveGroupView(Function func) {
+-		int nGroup = GetActiveMergeView()->m_nThisGroup;
++		int nGroup = GetActiveMergeViewGroup();
+ 		for (int nBuffer = 0; nBuffer < m_nBuffers; ++nBuffer)
+ 			func(m_pView[nGroup][nBuffer]);
+ 	}
+diff --git a/Src/MergeStatusBar.cpp b/Src/MergeStatusBar.cpp
+index 81ceb40cf..cd297ca99 100644
+--- a/Src/MergeStatusBar.cpp
++++ b/Src/MergeStatusBar.cpp
+@@ -176,7 +176,7 @@ void CMergeStatusBar::OnPaint()
+ 			{
+ 				memDC.SetTextColor(m_cachedColors.clrWordDiffText == -1 ?
+ 					theApp.GetMainSyntaxColors()->GetColor(COLORINDEX_NORMALTEXT) : m_cachedColors.clrWordDiffText);
+-				DrawRoundedRect(memDC.m_hDC, rcPart.left, rcPart.top, rcPart.Width(), rcPart.Height(), radius, lighten ? clrWordDiffLight : m_cachedColors.clrWordDiff, clr3DFace);
++				DrawRoundedRect(memDC.m_hDC, rcPart.left, rcPart.top, rcPart.Width(), rcPart.Height(), radius, lighten ? static_cast<COLORREF>(clrWordDiffLight) : static_cast<COLORREF>(m_cachedColors.clrWordDiff), clr3DFace);
+ 			}
+ 			else
+ 			{
+diff --git a/Src/MruHelper.cpp b/Src/MruHelper.cpp
+index 07e49a4ec..2681c66b4 100644
+--- a/Src/MruHelper.cpp
++++ b/Src/MruHelper.cpp
+@@ -66,7 +66,7 @@ namespace MruHelper
+ 		list.reserve(cnt);
+ 		for (UINT i = 0; i < cnt && i < nMaxItems; ++i)
+ 		{
+-			String s = AfxGetApp()->GetProfileString(szRegSubKey, strutils::format(_T("Item_%d"), i).c_str());
++			String s = AfxGetApp()->GetProfileString(szRegSubKey, strutils::format(_T("Item_%d"), i).c_str()).GetString();
+ 			if (!s.empty())
+ 				list.push_back(s);
+ 		}
+diff --git a/Src/OpenView.cpp b/Src/OpenView.cpp
+index e8220aca5..99d758d76 100644
+--- a/Src/OpenView.cpp
++++ b/Src/OpenView.cpp
+@@ -11,6 +11,7 @@
+  */
+ 
+ #include "stdafx.h"
++#include <vssym32.h>
+ #include "OpenView.h"
+ #include "OpenFrm.h"
+ #include <vector>
+@@ -361,7 +362,7 @@ void COpenView::OnInitialUpdate()
+ 			{
+ 				if (text.IsEmpty())
+ 					return true;
+-				String pipeline = text;
++				String pipeline = text.GetString();
+ 				auto pPluginPipeline = std::make_unique<PackingInfo>(pipeline);
+ 				String errorMessage;
+ 				bool result = pPluginPipeline->Validate(errorMessage);
+@@ -379,7 +380,7 @@ void COpenView::OnInitialUpdate()
+ 			{
+ 				if (text.IsEmpty())
+ 					return true;
+-				String pipeline = text;
++				String pipeline = text.GetString();
+ 				auto pPluginPipeline = std::make_unique<PrediffingInfo>(pipeline);
+ 				String errorMessage;
+ 				bool result = pPluginPipeline->Validate(errorMessage);
+diff --git a/Src/OptionsFont.cpp b/Src/OptionsFont.cpp
+index cfe29bcbe..519f3bdf5 100644
+--- a/Src/OptionsFont.cpp
++++ b/Src/OptionsFont.cpp
+@@ -95,10 +95,10 @@ void Init(COptionsMgr *pOptionsMgr)
+ 
+ 		pOptionsMgr->InitOption(name + OPT_FONT_USECUSTOM, false);
+ 		pOptionsMgr->InitOption(name + OPT_FONT_POINTSIZE, ::MulDiv(abs(thisFont.lfHeight), 72, logPixelsY), 1, 72);
+-		pOptionsMgr->InitOption(name + OPT_FONT_HEIGHT, thisFont.lfHeight);
+-		pOptionsMgr->InitOption(name + OPT_FONT_ESCAPEMENT, thisFont.lfEscapement);
+-		pOptionsMgr->InitOption(name + OPT_FONT_ORIENTATION, thisFont.lfOrientation);
+-		pOptionsMgr->InitOption(name + OPT_FONT_WEIGHT, thisFont.lfWeight);
++		pOptionsMgr->InitOption(name + OPT_FONT_HEIGHT, static_cast<int>(thisFont.lfHeight));
++		pOptionsMgr->InitOption(name + OPT_FONT_ESCAPEMENT, static_cast<int>(thisFont.lfEscapement));
++		pOptionsMgr->InitOption(name + OPT_FONT_ORIENTATION, static_cast<int>(thisFont.lfOrientation));
++		pOptionsMgr->InitOption(name + OPT_FONT_WEIGHT, static_cast<int>(thisFont.lfWeight));
+ 		pOptionsMgr->InitOption(name + OPT_FONT_ITALIC, thisFont.lfItalic != 0);
+ 		pOptionsMgr->InitOption(name + OPT_FONT_UNDERLINE, thisFont.lfUnderline != 0);
+ 		pOptionsMgr->InitOption(name + OPT_FONT_STRIKEOUT, thisFont.lfStrikeOut != 0);
+@@ -146,10 +146,10 @@ void Save(COptionsMgr *pOptionsMgr, const String& name, const LOGFONT* lf, bool
+ 	HDC hDC = GetDC(nullptr);
+ 	pOptionsMgr->SaveOption(name + OPT_FONT_USECUSTOM, bUseCustom);
+ 	pOptionsMgr->SaveOption(name + OPT_FONT_POINTSIZE, -MulDiv(lf->lfHeight, 72, GetDeviceCaps(hDC, LOGPIXELSY)));
+-	pOptionsMgr->SaveOption(name + OPT_FONT_HEIGHT, lf->lfHeight);
+-	pOptionsMgr->SaveOption(name + OPT_FONT_ESCAPEMENT, lf->lfEscapement);
+-	pOptionsMgr->SaveOption(name + OPT_FONT_ORIENTATION, lf->lfOrientation);
+-	pOptionsMgr->SaveOption(name + OPT_FONT_WEIGHT, lf->lfWeight);
++	pOptionsMgr->SaveOption(name + OPT_FONT_HEIGHT, static_cast<int>(lf->lfHeight));
++	pOptionsMgr->SaveOption(name + OPT_FONT_ESCAPEMENT, static_cast<int>(lf->lfEscapement));
++	pOptionsMgr->SaveOption(name + OPT_FONT_ORIENTATION, static_cast<int>(lf->lfOrientation));
++	pOptionsMgr->SaveOption(name + OPT_FONT_WEIGHT, static_cast<int>(lf->lfWeight));
+ 	pOptionsMgr->SaveOption(name + OPT_FONT_ITALIC, lf->lfItalic != 0);
+ 	pOptionsMgr->SaveOption(name + OPT_FONT_UNDERLINE, lf->lfUnderline != 0);
+ 	pOptionsMgr->SaveOption(name + OPT_FONT_STRIKEOUT, lf->lfStrikeOut != 0);
+diff --git a/Src/OptionsPanel.h b/Src/OptionsPanel.h
+index ac7d40030..d5855aafc 100644
+--- a/Src/OptionsPanel.h
++++ b/Src/OptionsPanel.h
+@@ -10,8 +10,7 @@
+ #include "TrDialogs.h"
+ #include <vector>
+ #include <afxwin.h>
+-
+-class COptionsMgr;
++#include "OptionsMgr.h"
+ 
+ /**
+  * @brief A base class for WinMerge options dialogs.
+diff --git a/Src/PatchDlg.h b/Src/PatchDlg.h
+index 9a4dcd6cc..a42befa67 100644
+--- a/Src/PatchDlg.h
++++ b/Src/PatchDlg.h
+@@ -10,6 +10,7 @@
+ #include "TrDialogs.h"
+ #include "SuperComboBox.h"
+ #include "UnicodeString.h"
++#include "diff.h"
+ #include "WindowListCtrl.h"
+ 
+ struct PATCHFILES;
+diff --git a/Src/Plugins.cpp b/Src/Plugins.cpp
+index da2e74348..065bcbd1f 100644
+--- a/Src/Plugins.cpp
++++ b/Src/Plugins.cpp
+@@ -404,7 +404,7 @@ static std::unordered_map<String, std::unordered_map<String, String>> GetCustomS
+ 	return map;
+ }
+ 
+-static String GetCustomSetting(const String& name, const String& key, const String& default)
++static String GetCustomSetting(const String& name, const String& key, const String& defaultValue)
+ {
+ 	FastMutex::ScopedLock lock(scriptletsSem);
+ 	if (customSettingsMap.empty())
+@@ -414,7 +414,7 @@ static String GetCustomSetting(const String& name, const String& key, const Stri
+ 	{
+ 		return strutils::to_str(customSettingsMap[name][key]);
+ 	}
+-	return default;
++	return defaultValue;
+ }
+ 
+ /**
+diff --git a/Src/Plugins.h b/Src/Plugins.h
+index f90f282c5..922bcddeb 100644
+--- a/Src/Plugins.h
++++ b/Src/Plugins.h
+@@ -54,7 +54,7 @@ public:
+ 	bool TestAgainstRegList(const String& szTest) const;
+ 
+ 	static std::optional<StringView> GetExtendedPropertyValue(const String& extendedProperties, const String& name);
+-	std::optional<StringView> PluginInfo::GetExtendedPropertyValue(const String& name) const
++	std::optional<StringView> GetExtendedPropertyValue(const String& name) const
+ 	{
+ 		return GetExtendedPropertyValue(m_extendedProperties, name);
+ 	}
+diff --git a/Src/PropMessageBoxes.cpp b/Src/PropMessageBoxes.cpp
+index dbb227c5f..1e367ae68 100644
+--- a/Src/PropMessageBoxes.cpp
++++ b/Src/PropMessageBoxes.cpp
+@@ -152,7 +152,7 @@ void PropMessageBoxes::ReadOptions()
+ 	m_answers.clear();
+ 	for (unsigned i = 0; i < static_cast<unsigned>(std::size(MessageBoxes)); i++)
+ 	{
+-		CString key = (MessageBoxes[i].key != nullptr) ? MessageBoxes[i].key : CMessageBoxDialog::GenerateRegistryKey(
++		CString key = (MessageBoxes[i].key != nullptr) ? CString(MessageBoxes[i].key) : CMessageBoxDialog::GenerateRegistryKey(
+ 			MessageBoxes[i].nID, MessageBoxes[i].nHelpID);
+ 		m_answers.push_back(AfxGetApp()->GetProfileInt(_T("MessageBoxes"), key, -1));
+ 	}
+@@ -166,7 +166,7 @@ void PropMessageBoxes::WriteOptions()
+ 	CMessageBoxDialog::ResetMessageBoxes();
+ 	for (unsigned i = 0; i < static_cast<unsigned>(std::size(MessageBoxes)); i++)
+ 	{
+-		CString key = (MessageBoxes[i].key != nullptr) ? MessageBoxes[i].key :
++		CString key = (MessageBoxes[i].key != nullptr) ? CString(MessageBoxes[i].key) :
+ 			CMessageBoxDialog::GenerateRegistryKey(
+ 			MessageBoxes[i].nID, MessageBoxes[i].nHelpID);
+ 		int ans = m_answers[i];
+diff --git a/Src/SelectPluginDlg.cpp b/Src/SelectPluginDlg.cpp
+index 074809548..6aaa13da6 100644
+--- a/Src/SelectPluginDlg.cpp
++++ b/Src/SelectPluginDlg.cpp
+@@ -149,7 +149,7 @@ BOOL CSelectPluginDlg::OnInitDialog()
+ 			{
+ 				if (text.IsEmpty())
+ 					return true;
+-				String pipeline = text;
++				String pipeline = text.GetString();
+ 				std::unique_ptr<PluginForFile> pPluginPipeline;
+ 				if (m_pluginType == PluginType::Unpacker)
+ 					pPluginPipeline = std::make_unique<PackingInfo>(pipeline);
+diff --git a/Src/SelectPluginDlg.h b/Src/SelectPluginDlg.h
+index b2f7e27c3..8c480ced2 100644
+--- a/Src/SelectPluginDlg.h
++++ b/Src/SelectPluginDlg.h
+@@ -37,7 +37,7 @@ public:
+ 	CSelectPluginDlg(const String& pluginPipeline, const String& filename, PluginType pluginType, bool argumentsRequired = false, CWnd* pParent = nullptr);
+ 	~CSelectPluginDlg();
+ 
+-	const String& CSelectPluginDlg::GetPluginPipeline() const { return m_strPluginPipeline; }
++	const String& GetPluginPipeline() const { return m_strPluginPipeline; }
+ 
+ // Dialog Data
+ 	//{{AFX_DATA(CSelectPluginDlg)
+diff --git a/Src/SubstitutionFiltersDlg.cpp b/Src/SubstitutionFiltersDlg.cpp
+index 3b8c4dfe7..bbd1527a3 100644
+--- a/Src/SubstitutionFiltersDlg.cpp
++++ b/Src/SubstitutionFiltersDlg.cpp
+@@ -161,8 +161,8 @@ BOOL SubstitutionFiltersDlg::OnApply()
+ 
+ 	for (int i = 0; i < m_listFilters.GetItemCount(); i++)
+ 	{
+-		String symbolBeforeRename = m_listFilters.GetItemText(i, 0);
+-		String symbolAfterRename = m_listFilters.GetItemText(i, 1);
++		String symbolBeforeRename = m_listFilters.GetItemText(i, 0).GetString();
++		String symbolAfterRename = m_listFilters.GetItemText(i, 1).GetString();
+ 		bool useRegExp = m_listFilters.GetItemBooleanValue(i, 2);
+ 		bool caseSensitive = m_listFilters.GetItemBooleanValue(i, 3);
+ 		bool matchWholeWordOnly = m_listFilters.GetItemBooleanValue(i, 4);
+diff --git a/Src/TitleBarHelper.cpp b/Src/TitleBarHelper.cpp
+index 07f4be6df..d698ce1d2 100644
+--- a/Src/TitleBarHelper.cpp
++++ b/Src/TitleBarHelper.cpp
+@@ -226,7 +226,7 @@ void CTitleBarHelper::OnNcMouseMove(UINT nHitTest, CPoint point)
+ {
+ 	if (!m_bMouseTracking)
+ 	{
+-		TRACKMOUSEEVENT tme = { sizeof TRACKMOUSEEVENT, TME_LEAVE | TME_NONCLIENT, m_pWnd->m_hWnd };
++		TRACKMOUSEEVENT tme = { sizeof(TRACKMOUSEEVENT), TME_LEAVE | TME_NONCLIENT, m_pWnd->m_hWnd };
+ 		TrackMouseEvent(&tme);
+ 		m_bMouseTracking = true;
+ 	}
+diff --git a/Src/TreeSitterParser.cpp b/Src/TreeSitterParser.cpp
+index 6b992f05e..b4a27fb82 100644
+--- a/Src/TreeSitterParser.cpp
++++ b/Src/TreeSitterParser.cpp
+@@ -18,6 +18,7 @@
+ 
+ #include <tree_sitter/api.h>
+ 
++#include <filesystem>
+ #include <fstream>
+ #include <algorithm>
+ #include <climits>
+@@ -237,7 +238,7 @@ CTreeSitterLanguage::~CTreeSitterLanguage()
+ 
+ TSQuery* CTreeSitterLanguage::LoadQuery(const std::wstring& sPath)
+ {
+-	std::ifstream file(sPath, std::ios::binary);
++	std::ifstream file(std::filesystem::path(sPath), std::ios::binary);
+ 	if (!file.is_open())
+ 		return nullptr;
+ 
+diff --git a/Src/WebPageDiffFrm.cpp b/Src/WebPageDiffFrm.cpp
+index 7a969b45f..0742d61ca 100644
+--- a/Src/WebPageDiffFrm.cpp
++++ b/Src/WebPageDiffFrm.cpp
+@@ -677,8 +677,8 @@ void CWebPageDiffFrame::SaveOptions()
+ 		SplitterPositions::SavePaneRatios(OPT_CMP_WEB_SPLITTER_RATIOS, 0, m_pWebDiffWindow->GetPaneCount(),
+ 			[this](int i) { return m_pWebDiffWindow->GetSplitterRatio(i); });
+ 	SIZE size = m_pWebDiffWindow->GetSize();
+-	GetOptionsMgr()->SaveOption(OPT_CMP_WEB_VIEW_WIDTH, size.cx);
+-	GetOptionsMgr()->SaveOption(OPT_CMP_WEB_VIEW_HEIGHT, size.cy);
++	GetOptionsMgr()->SaveOption(OPT_CMP_WEB_VIEW_WIDTH, static_cast<int>(size.cx));
++	GetOptionsMgr()->SaveOption(OPT_CMP_WEB_VIEW_HEIGHT, static_cast<int>(size.cy));
+ 	GetOptionsMgr()->SaveOption(OPT_CMP_WEB_FIT_TO_WINDOW, m_pWebDiffWindow->GetFitToWindow());
+ 	GetOptionsMgr()->SaveOption(OPT_CMP_WEB_SHOWDIFFERENCES, m_pWebDiffWindow->GetShowDifferences());
+ 	GetOptionsMgr()->SaveOption(OPT_CMP_WEB_ZOOM, static_cast<int>(m_pWebDiffWindow->GetZoom() * 1000));
+diff --git a/Src/WindowListCtrl.cpp b/Src/WindowListCtrl.cpp
+index b3fb9e23a..359db1b19 100644
+--- a/Src/WindowListCtrl.cpp
++++ b/Src/WindowListCtrl.cpp
+@@ -14,7 +14,7 @@ CWindowListCtrl::~CWindowListCtrl()
+ {}
+ 
+ BEGIN_MESSAGE_MAP(CWindowListCtrl, CListCtrl)
+-	ON_NOTIFY_REFLECT_EX(LVN_ITEMCHANGED, &CWindowListCtrl::OnItemChanged)
++	ON_NOTIFY_REFLECT_EX(LVN_ITEMCHANGED, OnItemChanged)
+ END_MESSAGE_MAP()
+ 
+ BOOL CWindowListCtrl::PreTranslateMessage(MSG* pMsg)
+diff --git a/Src/WindowsManagerDialog.cpp b/Src/WindowsManagerDialog.cpp
+index b75a57496..ce5543af2 100644
+--- a/Src/WindowsManagerDialog.cpp
++++ b/Src/WindowsManagerDialog.cpp
+@@ -48,11 +48,11 @@ BEGIN_MESSAGE_MAP(CWindowsManagerDialog, CDialog)
+ 	ON_WM_CLOSE()
+ 	ON_WM_ACTIVATE()
+ 	ON_WM_DESTROY()
+-	ON_NOTIFY(NM_CUSTOMDRAW, IDC_LIST_FILE, &CWindowsManagerDialog::OnNMCustomdrawListFile)
+-	ON_NOTIFY(NM_DBLCLK, IDC_LIST_FILE, &CWindowsManagerDialog::OnNMDblclkListFile)
++	ON_NOTIFY(NM_CUSTOMDRAW, IDC_LIST_FILE, OnNMCustomdrawListFile)
++	ON_NOTIFY(NM_DBLCLK, IDC_LIST_FILE, OnNMDblclkListFile)
+ 	//}}AFX_MSG_MAP
+-	ON_MESSAGE(WMU_ISOPEN, &CWindowsManagerDialog::OnIsOpen)
+-	ON_MESSAGE(WMU_SELECTNEXT, &CWindowsManagerDialog::OnSelectNext)
++	ON_MESSAGE(WMU_ISOPEN, OnIsOpen)
++	ON_MESSAGE(WMU_SELECTNEXT, OnSelectNext)
+ END_MESSAGE_MAP()
+ 
+ /////////////////////////////////////////////////////////////////////////////

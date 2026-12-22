@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 21:39:53 +0200
+Subject: [PATCH] Append to the output document before it has a view
+
+The document of the output pane exists before the pane is first shown, with
+no view in it. GetNextView must not be given a NULL position.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ Src/OutputDoc.cpp | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/Src/OutputDoc.cpp b/Src/OutputDoc.cpp
+index 46242b121..b06190e86 100644
+--- a/Src/OutputDoc.cpp
++++ b/Src/OutputDoc.cpp
+@@ -52,7 +52,7 @@ void COutputDoc::AppendLineWithAutoTrim(const String& text)
+ 	CCrystalTextBuffer& buf = m_xTextBuffer;
+ 	int nEndLine, nEndChar;
+ 	POSITION pos = GetFirstViewPosition();
+-	COutputView* pOutputView = static_cast<COutputView*>(GetNextView(pos));
++	COutputView* pOutputView = pos ? static_cast<COutputView*>(GetNextView(pos)) : nullptr; // no view until the pane is shown
+ 	const bool isCursorAtLastLine = (pOutputView && pOutputView->GetCursorPos().y + 1 == buf.GetLineCount());
+ 	buf.InsertText(pOutputView, buf.GetLineCount() - 1, 0, text.c_str(), text.length(), nEndLine, nEndChar, 0, false);
+ 	if (buf.GetLineCount() > m_nMaxLineCount)
+@@ -76,7 +76,7 @@ void COutputDoc::ClearAll()
+ {
+ 	CCrystalTextBuffer& buf = m_xTextBuffer;
+ 	POSITION pos = GetFirstViewPosition();
+-	COutputView* pOutputView = static_cast<COutputView*>(GetNextView(pos));
++	COutputView* pOutputView = pos ? static_cast<COutputView*>(GetNextView(pos)) : nullptr; // no view until the pane is shown
+ 	buf.DeleteText(pOutputView, 0, 0, 
+ 		buf.GetLineCount() - 1, 0, 0, false);
+ }

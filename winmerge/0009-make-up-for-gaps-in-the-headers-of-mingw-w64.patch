@@ -1,0 +1,121 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 21:39:59 +0200
+Subject: [PATCH] Make up for gaps in the headers of mingw-w64
+
+It has no PropVariantCompare, its comip.h needs comdef.h first, comdefsp.h
+and its smart pointers are off without Visual C++'s __uuidof, and GCC takes
+no GUID from __declspec(uuid).
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ Src/Common/PidlContainer.cpp       | 3 +++
+ Src/Common/ShellContextMenu.h      | 3 +++
+ Src/Common/ShellFileOperations.cpp | 2 +-
+ Src/DropHandler.cpp                | 2 +-
+ Src/Merge7zFormatShellImpl.cpp     | 2 +-
+ Src/MergeAppCOMClass.h             | 4 ++++
+ Src/PropertySystem.cpp             | 7 +++++++
+ 7 files changed, 20 insertions(+), 3 deletions(-)
+
+diff --git a/Src/Common/PidlContainer.cpp b/Src/Common/PidlContainer.cpp
+index 40a836c23..b79a2652b 100644
+--- a/Src/Common/PidlContainer.cpp
++++ b/Src/Common/PidlContainer.cpp
+@@ -17,6 +17,9 @@
+ #include <shlobj.h>
+ #pragma warning (pop)
+ #include <comdef.h>
++#if defined(__MINGW32__) && !__MINGW_USE___UUIDOF
++_COM_SMARTPTR_TYPEDEF(IMalloc, __uuidof(IMalloc));
++#endif
+ 
+ CPidlContainer::~CPidlContainer()
+ {
+diff --git a/Src/Common/ShellContextMenu.h b/Src/Common/ShellContextMenu.h
+index 581d9ae1b..88f4bd20a 100644
+--- a/Src/Common/ShellContextMenu.h
++++ b/Src/Common/ShellContextMenu.h
+@@ -21,6 +21,9 @@ struct __declspec(uuid("000214e4-0000-0000-c000-000000000046")) IContextMenu;
+ struct __declspec(uuid("000214f4-0000-0000-c000-000000000046")) IContextMenu2;
+ struct __declspec(uuid("bcfce0a0-ec17-11d0-8d10-00a0c90f2719")) IContextMenu3;
+ 
++#if defined(__MINGW32__) && !__MINGW_USE___UUIDOF
++_COM_SMARTPTR_TYPEDEF(IShellFolder, __uuidof(IShellFolder));
++#endif
+ _COM_SMARTPTR_TYPEDEF(IContextMenu, __uuidof(IContextMenu));
+ _COM_SMARTPTR_TYPEDEF(IContextMenu2, __uuidof(IContextMenu2));
+ _COM_SMARTPTR_TYPEDEF(IContextMenu3, __uuidof(IContextMenu3));
+diff --git a/Src/Common/ShellFileOperations.cpp b/Src/Common/ShellFileOperations.cpp
+index f7f869300..67627b1da 100644
+--- a/Src/Common/ShellFileOperations.cpp
++++ b/Src/Common/ShellFileOperations.cpp
+@@ -15,7 +15,7 @@
+ #include <shlobj.h>
+ #pragma warning (pop)
+ #include <shlobj.h>
+-#include <comip.h>
++#include <comdef.h>
+ #include "UnicodeString.h"
+ #include "paths.h"
+ #include "TFile.h"
+diff --git a/Src/DropHandler.cpp b/Src/DropHandler.cpp
+index 1c1aaa957..6512bf9a2 100644
+--- a/Src/DropHandler.cpp
++++ b/Src/DropHandler.cpp
+@@ -5,7 +5,7 @@
+ #pragma warning (disable:4091)	// VC bug when using XP enabled toolsets.
+ #include <shlobj.h>
+ #pragma warning (pop)
+-#include <comip.h>
++#include <comdef.h>
+ #include "paths.h"
+ #include "Environment.h"
+ #include "unicoder.h"
+diff --git a/Src/Merge7zFormatShellImpl.cpp b/Src/Merge7zFormatShellImpl.cpp
+index d3195ead9..05c287672 100644
+--- a/Src/Merge7zFormatShellImpl.cpp
++++ b/Src/Merge7zFormatShellImpl.cpp
+@@ -10,7 +10,7 @@
+ #include <shlobj.h>
+ #pragma warning (pop)
+ #include <ShObjIdl.h>
+-#include <comip.h>
++#include <comdef.h>
+ #include "unicoder.h"
+ #include "Merge7zFormatRegister.h"
+ #include "paths.h"
+diff --git a/Src/MergeAppCOMClass.h b/Src/MergeAppCOMClass.h
+index accccfb9c..3815087e5 100644
+--- a/Src/MergeAppCOMClass.h
++++ b/Src/MergeAppCOMClass.h
+@@ -2,6 +2,10 @@
+ 
+ #include <oleauto.h>
+ #include "MergeAppLib.h"
++#ifdef __CRT_UUID_DECL
++// MIDL's header gives IMergeApp its GUID with __declspec(uuid), which GCC ignores.
++__CRT_UUID_DECL(IMergeApp, 0xa719a330, 0xc39a, 0x4d8b, 0xbf, 0x5a, 0x8e, 0x52, 0xf4, 0xdd, 0x8d, 0xa3)
++#endif
+ 
+ enum
+ {
+diff --git a/Src/PropertySystem.cpp b/Src/PropertySystem.cpp
+index e1e5a77d7..cd62caee5 100644
+--- a/Src/PropertySystem.cpp
++++ b/Src/PropertySystem.cpp
+@@ -10,6 +10,13 @@
+ #include <shobjidl.h>
+ #include <propsys.h>
+ #include <propvarutil.h>
++#if defined(__MINGW32__)
++// The Windows SDK defines this inline; mingw-w64 does not.
++inline int PropVariantCompare(REFPROPVARIANT propvar1, REFPROPVARIANT propvar2)
++{
++	return PropVariantCompareEx(propvar1, propvar2, PVCU_DEFAULT, PVCF_DEFAULT);
++}
++#endif
+ #include <strsafe.h>
+ #endif
+ 

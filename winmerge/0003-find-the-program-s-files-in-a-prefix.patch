@@ -1,0 +1,176 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 21:39:52 +0200
+Subject: [PATCH] Find the program's files in a prefix
+
+WinMerge looks for everything next to WinMergeU.exe. Installed in a prefix
+that is bin, so look in share/winmerge for the filters, translations,
+plugins and color schemes, and in lib/winmerge for the DLLs that WinMerge
+loads itself. The plugins run jq, tidy, md2html and the gettext tools of
+the prefix, in place of the copies that the installer brings.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ Plugins/Commands/gettext/msgcat.bat |  2 +-
+ Plugins/Commands/gettext/msgfmt.bat |  2 +-
+ Plugins/Commands/md4c/md2html.bat   |  2 +-
+ Plugins/Plugins.xml                 | 12 ++++++------
+ Src/Common/Environment.cpp          | 17 +++++++++++++++++
+ Src/Common/Environment.h            |  1 +
+ Src/Merge.cpp                       |  2 +-
+ 7 files changed, 28 insertions(+), 10 deletions(-)
+
+diff --git a/Plugins/Commands/gettext/msgcat.bat b/Plugins/Commands/gettext/msgcat.bat
+index 405d711bc..3ea80ce85 100644
+--- a/Plugins/Commands/gettext/msgcat.bat
++++ b/Plugins/Commands/gettext/msgcat.bat
+@@ -6,7 +6,7 @@ rem Find msgcat.exe in known locations and execute it
+ set TOOL=msgcat.exe
+ set FOUND=
+ 
+-set "SEARCH_PATHS=%ProgramFiles%\Poedit\GettextTools\bin;%ProgramFiles(x86)%\Poedit\GettextTools\bin;C:\msys64\usr\bin"
++set "SEARCH_PATHS=%~dp0..\..\..\..\bin;%ProgramFiles%\Poedit\GettextTools\bin;%ProgramFiles(x86)%\Poedit\GettextTools\bin;C:\msys64\usr\bin"
+ 
+ for %%D in ("%SEARCH_PATHS:;=" "%") do (
+     if exist "%%~D\%TOOL%" (
+diff --git a/Plugins/Commands/gettext/msgfmt.bat b/Plugins/Commands/gettext/msgfmt.bat
+index 7f84bfddb..ef67815e3 100644
+--- a/Plugins/Commands/gettext/msgfmt.bat
++++ b/Plugins/Commands/gettext/msgfmt.bat
+@@ -6,7 +6,7 @@ rem Find msgfmt.exe in known locations and execute it
+ set TOOL=msgfmt.exe
+ set FOUND=
+ 
+-set "SEARCH_PATHS=%ProgramFiles%\Poedit\GettextTools\bin;%ProgramFiles(x86)%\Poedit\GettextTools\bin;C:\msys64\usr\bin"
++set "SEARCH_PATHS=%~dp0..\..\..\..\bin;%ProgramFiles%\Poedit\GettextTools\bin;%ProgramFiles(x86)%\Poedit\GettextTools\bin;C:\msys64\usr\bin"
+ 
+ for %%D in ("%SEARCH_PATHS:;=" "%") do (
+     if exist "%%~D\%TOOL%" (
+diff --git a/Plugins/Commands/md4c/md2html.bat b/Plugins/Commands/md4c/md2html.bat
+index 44a74e95d..5ad323890 100644
+--- a/Plugins/Commands/md4c/md2html.bat
++++ b/Plugins/Commands/md4c/md2html.bat
+@@ -7,6 +7,6 @@ echo ^<meta name="generator" content="md2html"^>
+ echo ^<base href="file:///%~dp1"^>
+ echo ^</head^>
+ echo ^<body^>
+-type %1 | "%~dp0\md2html.exe" %2 %3 %4 %5 %6 %7 %8 %9
++type %1 | "%~dp0..\..\..\..\bin\md2html.exe" %2 %3 %4 %5 %6 %7 %8 %9
+ echo ^</body^>
+ echo ^</html^>
+diff --git a/Plugins/Plugins.xml b/Plugins/Plugins.xml
+index 3f63aa237..24f8c4dbb 100644
+--- a/Plugins/Plugins.xml
++++ b/Plugins/Plugins.xml
+@@ -31,7 +31,7 @@
+     <is-automatic value="true" />
+     <arguments value="" />
+     <unpack-file>
+-      <command>"${WINMERGE_HOME}\Commands\cliphcat\cliphcat.exe" "${SRC_FILE}" -o "${DST_FILE}" ${*}</command>
++      <command>"${WINMERGE_HOME}\..\..\lib\winmerge\cliphcat.exe" "${SRC_FILE}" -o "${DST_FILE}" ${*}</command>
+     </unpack-file>
+   </plugin>
+   <plugin name="PrettifyHTML">
+@@ -43,7 +43,7 @@
+     <extended-properties value="ProcessType=Prettification;MenuCaption=Prettify HTML;GenerateEditorScript" />
+     <arguments value="--tidy-mark no -indent --indent-attributes yes --tab-size 4 --indent-spaces 4 -wrap 0 --sort-attributes alpha " />
+     <unpack-file>
+-      <command>cmd /c type "${SRC_FILE}" | "${WINMERGE_HOME}\Commands\tidy-html5\tidy.exe" ${*} --force-output yes -o "${DST_FILE}" | exit 0</command>
++      <command>cmd /c type "${SRC_FILE}" | "${WINMERGE_HOME}\..\..\bin\tidy.exe" ${*} --force-output yes -o "${DST_FILE}" | exit 0</command>
+     </unpack-file>
+   </plugin>
+   <plugin name="PrettifyXML">
+@@ -55,7 +55,7 @@
+     <extended-properties value="ProcessType=Prettification;MenuCaption=Prettify XML;GenerateEditorScript" />
+     <arguments value="-xml -indent --indent-attributes yes --tab-size 4 --indent-spaces 4 -wrap 0 --sort-attributes alpha" />
+     <unpack-file>
+-      <command>cmd /c type "${SRC_FILE}" | "${WINMERGE_HOME}\Commands\tidy-html5\tidy.exe" ${*} --force-output yes -o "${DST_FILE}" | exit 0</command>
++      <command>cmd /c type "${SRC_FILE}" | "${WINMERGE_HOME}\..\..\bin\tidy.exe" ${*} --force-output yes -o "${DST_FILE}" | exit 0</command>
+     </unpack-file>
+   </plugin>
+   <plugin name="PrettifyJSON">
+@@ -67,7 +67,7 @@
+     <extended-properties value="ProcessType=Prettification;MenuCaption=Prettify JSON;GenerateEditorScript" />
+     <arguments value="&quot;.&quot;" />
+     <unpack-file>
+-    <command>cmd /c type "${SRC_FILE}" | "${WINMERGE_HOME}\Commands\jq\jq.exe" ${*} &gt; "${DST_FILE}"</command>
++    <command>cmd /c type "${SRC_FILE}" | "${WINMERGE_HOME}\..\..\bin\jq.exe" ${*} &gt; "${DST_FILE}"</command>
+     </unpack-file>
+   </plugin>
+   <plugin name="PrettifyYAML">
+@@ -127,7 +127,7 @@
+     <extended-properties value="ProcessType=Data Query;MenuCaption=Query JSON Data...;ArgumentsRequired" />
+     <arguments value="&quot;.&quot;" />
+     <unpack-file>
+-      <command>cmd /c type "${SRC_FILE}" | "${WINMERGE_HOME}\Commands\jq\jq.exe" ${*} &gt; "${DST_FILE}"</command>
++      <command>cmd /c type "${SRC_FILE}" | "${WINMERGE_HOME}\..\..\bin\jq.exe" ${*} &gt; "${DST_FILE}"</command>
+     </unpack-file>
+   </plugin>
+   <plugin name="QueryYAML">
+@@ -151,7 +151,7 @@
+     <extended-properties value="ProcessType=Validation;MenuCaption=Validate HTML" />
+     <arguments value="-e" />
+     <unpack-file>
+-      <command>cmd /c type "${SRC_FILE}" | "${WINMERGE_HOME}\Commands\tidy-html5\tidy.exe" ${*} 2> "${DST_FILE}" | exit 0</command>
++      <command>cmd /c type "${SRC_FILE}" | "${WINMERGE_HOME}\..\..\bin\tidy.exe" ${*} 2> "${DST_FILE}" | exit 0</command>
+     </unpack-file>
+   </plugin>
+   <plugin name="ValidatePO">
+diff --git a/Src/Common/Environment.cpp b/Src/Common/Environment.cpp
+index 584507435..f090f0177 100644
+--- a/Src/Common/Environment.cpp
++++ b/Src/Common/Environment.cpp
+@@ -107,10 +107,27 @@ String GetProgPath()
+ 		tchar_t temp[MAX_PATH] = {0};
+ 		GetModuleFileName(nullptr, temp, MAX_PATH);
+ 		strProgPath = paths::GetPathOnly(temp);
++		// Installed in a prefix, the program is in bin and its files are in share/winmerge.
++		const String sharePath = paths::ConcatPath(paths::GetParentPath(strProgPath), _T("share\\winmerge"));
++		if (paths::DoesPathExist(sharePath) == paths::IS_EXISTING_DIR)
++			strProgPath = sharePath;
+ 	}
+ 	return strProgPath;
+ }
+ 
++/**
++ * @brief Get the directory with the DLLs that WinMerge loads itself.
++ * @return lib/winmerge of the prefix WinMerge is installed in, or an empty string when
++ * the DLLs are in directories next to the program.
++ */
++String GetLibraryPath()
++{
++	tchar_t temp[MAX_PATH] = {0};
++	GetModuleFileName(nullptr, temp, MAX_PATH);
++	const String path = paths::ConcatPath(paths::GetParentPath(paths::GetPathOnly(temp)), _T("lib\\winmerge"));
++	return paths::DoesPathExist(path) == paths::IS_EXISTING_DIR ? path : String();
++}
++
+ /**
+  * @brief Get Windows directory.
+  * @return Windows directory.
+diff --git a/Src/Common/Environment.h b/Src/Common/Environment.h
+index 4f37d4569..0ba412f97 100644
+--- a/Src/Common/Environment.h
++++ b/Src/Common/Environment.h
+@@ -17,6 +17,7 @@ String GetTemporaryFileName(const String& lpPathName, const String& lpPrefixStri
+ String GetTempChildPath();
+ void SetProgPath(const String& path);
+ String GetProgPath();
++String GetLibraryPath();
+ 
+ String GetWindowsDirectory();
+ String GetMyDocuments();
+diff --git a/Src/Merge.cpp b/Src/Merge.cpp
+index 88b7040de..22f22ebb3 100644
+--- a/Src/Merge.cpp
++++ b/Src/Merge.cpp
+@@ -265,7 +265,7 @@ BOOL CMergeApp::InitInstance()
+ 	// Prevents DLL hijacking
+ #ifdef _WIN64
+ 	::SetSearchPathMode(BASE_SEARCH_PATH_ENABLE_SAFE_SEARCHMODE | BASE_SEARCH_PATH_PERMANENT);
+-	::SetDllDirectory(_T(""));
++	::SetDllDirectory(env::GetLibraryPath().c_str());
+ #else
+ 	HMODULE hLibrary = GetModuleHandle(_T("kernel32.dll"));
+ 	BOOL (WINAPI *pfnSetSearchPathMode)(DWORD) = (BOOL (WINAPI *)(DWORD))GetProcAddress(hLibrary, "SetSearchPathMode");

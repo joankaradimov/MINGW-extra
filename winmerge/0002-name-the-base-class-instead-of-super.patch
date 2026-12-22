@@ -1,0 +1,1562 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 21:39:51 +0200
+Subject: [PATCH] Name the base class instead of __super
+
+__super is an extension of Visual C++.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ Src/ArchiveDlg.cpp                |  4 +--
+ Src/Common/MDITabBar.cpp          |  8 ++---
+ Src/Common/MessageBoxDialog.cpp   | 16 +++++-----
+ Src/Common/SortHeaderCtrl.cpp     |  2 +-
+ Src/Common/SplitterWndEx.cpp      |  6 ++--
+ Src/Common/SuperComboBox.cpp      | 20 ++++++-------
+ Src/Common/scbarcf.cpp            |  4 +--
+ Src/Common/scbarg.cpp             |  6 ++--
+ Src/Common/sizecbar.cpp           | 16 +++++-----
+ Src/ComparisonResultFilterDlg.cpp |  2 +-
+ Src/DirDoc.cpp                    |  2 +-
+ Src/DirFilterBar.cpp              |  2 +-
+ Src/DirFrame.cpp                  | 10 +++----
+ Src/DirView.cpp                   | 26 ++++++++--------
+ Src/EditPluginDlg.cpp             |  2 +-
+ Src/EditorFilepathBar.cpp         |  4 +--
+ Src/FileCmpReportDlg.cpp          |  6 ++--
+ Src/FilepathEdit.cpp              | 10 +++----
+ Src/FilterConditionDlg.cpp        |  2 +-
+ Src/HexMergeView.cpp              |  2 +-
+ Src/ImgMergeFrm.cpp               |  2 +-
+ Src/LineFilterBar.cpp             |  2 +-
+ Src/MainFrm.cpp                   | 50 +++++++++++++++----------------
+ Src/MenuBar.cpp                   | 14 ++++-----
+ Src/MergeEditFrm.cpp              | 10 +++----
+ Src/MergeEditView.cpp             |  2 +-
+ Src/MergeFrameCommon.cpp          |  6 ++--
+ Src/MergeResultStatusBar.cpp      |  6 ++--
+ Src/MergeResultView.cpp           | 10 +++----
+ Src/MergeStatusBar.cpp            |  2 +-
+ Src/OpenFrm.cpp                   |  6 ++--
+ Src/OpenView.cpp                  | 24 +++++++--------
+ Src/OutputView.cpp                |  8 ++---
+ Src/TrDialogs.cpp                 | 16 +++++-----
+ Src/WMGotoDlg.cpp                 |  2 +-
+ Src/WebPageDiffFrm.cpp            |  2 +-
+ 36 files changed, 156 insertions(+), 156 deletions(-)
+
+diff --git a/Src/ArchiveDlg.cpp b/Src/ArchiveDlg.cpp
+index 77eb92d5d..0130af3b1 100644
+--- a/Src/ArchiveDlg.cpp
++++ b/Src/ArchiveDlg.cpp
+@@ -38,7 +38,7 @@ END_MESSAGE_MAP()
+ 
+ BOOL ArchiveDlg::OnInitDialog()
+ {
+-	__super::OnInitDialog();
++	CTrDialog::OnInitDialog();
+ 
+ 	m_options.includeReport = GetOptionsMgr()->GetBool(OPT_ARCHIVE_INCLUDEREPORT);
+ 	m_options.includePatch = GetOptionsMgr()->GetBool(OPT_ARCHIVE_INCLUDEPATCH);
+@@ -100,5 +100,5 @@ void ArchiveDlg::OnOK()
+ 	GetOptionsMgr()->SaveOption(OPT_ARCHIVE_INCLUDEPATCH, m_options.includePatch);
+ 	GetOptionsMgr()->SaveOption(OPT_ARCHIVE_INCLUDEPROJECT, m_options.includeProject);
+ 	GetOptionsMgr()->SaveOption(OPT_ARCHIVE_COPYTOCLIPBOARD, m_options.copyToClipboard);
+-	__super::OnOK();
++	CTrDialog::OnOK();
+ }
+diff --git a/Src/Common/MDITabBar.cpp b/Src/Common/MDITabBar.cpp
+index d37f3a84b..3c3d74159 100644
+--- a/Src/Common/MDITabBar.cpp
++++ b/Src/Common/MDITabBar.cpp
+@@ -91,7 +91,7 @@ BOOL CMyTabCtrl::PreTranslateMessage(MSG* pMsg)
+ 		m_tooltips.RelayEvent(pMsg);
+ 
+ 	// Call the parent method.
+-	return __super::PreTranslateMessage(pMsg);
++	return CTabCtrl::PreTranslateMessage(pMsg);
+ }
+ 
+ void CMyTabCtrl::SetActive(bool bActive)
+@@ -842,7 +842,7 @@ CSize CMDITabBar::CalcFixedLayout(BOOL bStretch, BOOL bHorz)
+ LRESULT CMDITabBar::OnNcHitTest(CPoint point)
+ {
+ 	if (!m_bOnTitleBar)
+-		return __super::OnNcHitTest(point);
++		return CControlBar::OnNcHitTest(point);
+ 	return m_titleBar.OnNcHitTest(point);
+ }
+ 
+@@ -889,7 +889,7 @@ void CMDITabBar::OnNcRButtonUp(UINT nHitTest, CPoint point)
+ 
+ void CMDITabBar::OnSize(UINT nType, int cx, int cy)
+ {
+-	__super::OnSize(nType, cx, cy);
++	CControlBar::OnSize(nType, cx, cy);
+ 	m_titleBar.SetSize(cx, cy);
+ 	if (m_tabCtrl.m_hWnd)
+ 	{
+@@ -914,7 +914,7 @@ BOOL CMDITabBar::OnEraseBkgnd(CDC* pDC)
+ void CMDITabBar::OnPaint()
+ {
+ 	if (!m_bOnTitleBar)
+-		return __super::OnPaint();
++		return CControlBar::OnPaint();
+ 	CPaintDC dc(this);
+ 	m_titleBar.DrawIcon(AfxGetMainWnd(), dc, m_tabCtrl.GetActive());
+ 	m_titleBar.DrawButtons(dc, CTitleBarHelper::GetTextColor(m_tabCtrl.GetActive()), m_tabCtrl.GetBackColor());
+diff --git a/Src/Common/MessageBoxDialog.cpp b/Src/Common/MessageBoxDialog.cpp
+index c27083867..497b4548c 100644
+--- a/Src/Common/MessageBoxDialog.cpp
++++ b/Src/Common/MessageBoxDialog.cpp
+@@ -483,7 +483,7 @@ INT_PTR CMessageBoxDialog::DoModal ( )
+ 	}
+ 
+ 	// Call the parent method.
+-	return __super::DoModal();
++	return CDialog::DoModal();
+ }
+ 
+ /*
+@@ -532,7 +532,7 @@ void CMessageBoxDialog::EndDialog ( int nResult )
+ 	}
+ 
+ 	// Call the parent method.
+-	__super::EndDialog(nResult);
++	CDialog::EndDialog(nResult);
+ }
+ 
+ /*
+@@ -545,7 +545,7 @@ void CMessageBoxDialog::EndDialog ( int nResult )
+ BOOL CMessageBoxDialog::OnInitDialog ( )
+ {
+ 	// Call the parent method.
+-	if ( !__super::OnInitDialog() )
++	if ( !CDialog::OnInitDialog() )
+ 	{
+ 		// Return with an error.
+ 		return FALSE;
+@@ -717,7 +717,7 @@ BOOL CMessageBoxDialog::OnCmdMsg ( UINT nID, int nCode, void* pExtra,
+ 	}
+ 
+ 	// Call the parent method.
+-	return __super::OnCmdMsg(nID, nCode, pExtra, pHandlerInfo);
++	return CDialog::OnCmdMsg(nID, nCode, pExtra, pHandlerInfo);
+ }
+ 
+ /*
+@@ -795,7 +795,7 @@ BOOL CMessageBoxDialog::PreTranslateMessage ( MSG* pMsg )
+ 	}
+ 
+ 	// Call the parent method.
+-	return __super::PreTranslateMessage(pMsg);
++	return CDialog::PreTranslateMessage(pMsg);
+ }
+ 
+ /*
+@@ -877,7 +877,7 @@ void CMessageBoxDialog::OnTimer ( UINT_PTR nIDEvent )
+ 	}
+ 
+ 	// Call the parent method.
+-	__super::OnTimer(nIDEvent);
++	CDialog::OnTimer(nIDEvent);
+ }
+ 
+ BOOL CMessageBoxDialog::OnEraseBkgnd(CDC* pDC)
+@@ -900,7 +900,7 @@ HBRUSH CMessageBoxDialog::OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor)
+ 		pDC->SetBkColor(::GetSysColor(COLOR_WINDOW));
+ 		return static_cast<HBRUSH>(GetSysColorBrush(COLOR_WINDOW));
+ 	}
+-	return __super::OnCtlColor(pDC, pWnd, nCtlColor);
++	return CDialog::OnCtlColor(pDC, pWnd, nCtlColor);
+ }
+ 
+ //////////////////////////////////////////////////////////////////////////////
+@@ -950,7 +950,7 @@ BOOL CMessageBoxDialog::OnWndMsg ( UINT message, WPARAM wParam, LPARAM lParam,
+ 	}
+ 
+ 	// Call the parent method.
+-	return __super::OnWndMsg(message, wParam, lParam, pResult);
++	return CDialog::OnWndMsg(message, wParam, lParam, pResult);
+ }
+ 
+ BEGIN_MESSAGE_MAP(CMessageBoxDialog, CDialog)
+diff --git a/Src/Common/SortHeaderCtrl.cpp b/Src/Common/SortHeaderCtrl.cpp
+index 0a3f38759..204fe7659 100644
+--- a/Src/Common/SortHeaderCtrl.cpp
++++ b/Src/Common/SortHeaderCtrl.cpp
+@@ -156,7 +156,7 @@ void CSortHeaderCtrl::OnMouseMove(UINT nFlags, CPoint point)
+ 		}
+ 		m_nTrackingPane = hhti.iItem;
+ 	}
+-	__super::OnMouseMove(nFlags, point);
++	CHeaderCtrl::OnMouseMove(nFlags, point);
+ }
+ 
+ void CSortHeaderCtrl::OnMouseLeave()
+diff --git a/Src/Common/SplitterWndEx.cpp b/Src/Common/SplitterWndEx.cpp
+index 334541294..a3e5efffd 100644
+--- a/Src/Common/SplitterWndEx.cpp
++++ b/Src/Common/SplitterWndEx.cpp
+@@ -401,13 +401,13 @@ void CSplitterWndEx::RecalcLayout()
+ 
+ void CSplitterWndEx::TrackRowSize(int y, int row)
+ {
+-	__super::TrackRowSize(y, row);
++	CSplitterWnd::TrackRowSize(y, row);
+ 	updateRatios(*this, row, y, m_rowRatios, false);
+ }
+ 
+ void CSplitterWndEx::TrackColumnSize(int x, int col)
+ {
+-	__super::TrackColumnSize(x, col);
++	CSplitterWnd::TrackColumnSize(x, col);
+ 	updateRatios(*this, col, x, m_colRatios, true);
+ }
+ 
+@@ -463,7 +463,7 @@ void CSplitterWndEx::OnSettingChange(UINT uFlags, LPCTSTR lpszSection)
+ {
+ 	if (WinMergeDarkMode::IsImmersiveColorSet(lpszSection))
+ 		DarkMode::setChildCtrlsTheme(GetSafeHwnd());
+-	__super::OnSettingChange(uFlags, lpszSection);
++	CSplitterWnd::OnSettingChange(uFlags, lpszSection);
+ }
+ 
+ void CSplitterWndEx::FlipSplit()
+diff --git a/Src/Common/SuperComboBox.cpp b/Src/Common/SuperComboBox.cpp
+index d87ba771d..ff4f2d0a6 100644
+--- a/Src/Common/SuperComboBox.cpp
++++ b/Src/Common/SuperComboBox.cpp
+@@ -74,7 +74,7 @@ END_MESSAGE_MAP()
+ 
+ void CSuperComboBox::PreSubclassWindow()
+ {
+-	__super::PreSubclassWindow();
++	CComboBoxEx::PreSubclassWindow();
+ 	m_pDropHandler = new DropHandler(std::bind(&CSuperComboBox::OnDropFiles, this, std::placeholders::_1));
+ 	RegisterDragDrop(m_hWnd, m_pDropHandler);
+ 	
+@@ -115,7 +115,7 @@ int CSuperComboBox::InsertString(int nIndex, LPCTSTR lpszItem)
+ {
+ 	if (m_bComboBoxEx)
+ 	{
+-		CString sShortName;		// scoped to remain valid for calling __super::InsertItem()
++		CString sShortName;		// scoped to remain valid for calling CComboBoxEx::InsertItem()
+ 		if (m_bExtendedFileNames)
+ 		{
+ 			if (nIndex >= static_cast<int>(m_sFullStateText.size()))
+@@ -150,7 +150,7 @@ int CSuperComboBox::InsertString(int nIndex, LPCTSTR lpszItem)
+ 		cbitem.iItem = nIndex;
+ 		cbitem.iImage = I_IMAGECALLBACK;
+ 		cbitem.iSelectedImage = I_IMAGECALLBACK;
+-		return __super::InsertItem(&cbitem);
++		return CComboBoxEx::InsertItem(&cbitem);
+ 	}
+ 	else
+ 	{
+@@ -165,7 +165,7 @@ int CSuperComboBox::DeleteString(int nIndex)
+ 	{
+ 		m_sFullStateText.erase(m_sFullStateText.begin() + nIndex);
+ 	}
+-	return __super::DeleteString(nIndex);
++	return CComboBoxEx::DeleteString(nIndex);
+ }
+ 
+ int CSuperComboBox::FindString(int nStartAfter, LPCTSTR lpszString) const
+@@ -256,7 +256,7 @@ void CSuperComboBox::GetLBText(int nIndex, CString &rString) const
+ 	}
+ 	else
+ 	{
+-		__super::GetLBText(nIndex, rString.GetBufferSetLength(GetLBTextLen(nIndex)));
++		CComboBoxEx::GetLBText(nIndex, rString.GetBufferSetLength(GetLBTextLen(nIndex)));
+ 		rString.ReleaseBuffer();
+ 	}
+ }
+@@ -269,7 +269,7 @@ int CSuperComboBox::GetLBTextLen(int nIndex) const
+ 	}
+ 	else
+ 	{
+-		return __super::GetLBTextLen(nIndex);
++		return CComboBoxEx::GetLBTextLen(nIndex);
+ 	}
+ }
+ 
+@@ -424,7 +424,7 @@ BOOL CSuperComboBox::PreTranslateMessage(MSG* pMsg)
+ 		}
+     }
+ 
+-    return __super::PreTranslateMessage(pMsg);
++    return CComboBoxEx::PreTranslateMessage(pMsg);
+ }
+ 
+ void CSuperComboBox::SetAutoComplete(INT nSource)
+@@ -468,12 +468,12 @@ void CSuperComboBox::ResetContent()
+ 			m_sFullStateText[i].Empty();
+ 		}
+ 	}
+-	__super::ResetContent();
++	CComboBoxEx::ResetContent();
+ }
+ 
+ int CSuperComboBox::OnCreate(LPCREATESTRUCT lpCreateStruct) 
+ {
+-	if (__super::OnCreate(lpCreateStruct) == -1)
++	if (CComboBoxEx::OnCreate(lpCreateStruct) == -1)
+ 		return -1;
+ 	
+ 	m_pDropHandler = new DropHandler(std::bind(&CSuperComboBox::OnDropFiles, this, std::placeholders::_1));
+@@ -583,7 +583,7 @@ void CSuperComboBox::OnDrawItem(int nIDCtl, LPDRAWITEMSTRUCT lpDrawItemStruct)
+ 			0, 0, GetSysColor(COLOR_WINDOW), CLR_NONE, ILD_NORMAL);
+ 		return;
+ 	}
+-	__super::OnDrawItem(nIDCtl, lpDrawItemStruct);
++	CComboBoxEx::OnDrawItem(nIDCtl, lpDrawItemStruct);
+ }
+ 
+ /**
+diff --git a/Src/Common/scbarcf.cpp b/Src/Common/scbarcf.cpp
+index e9152afb7..fa8ac3515 100644
+--- a/Src/Common/scbarcf.cpp
++++ b/Src/Common/scbarcf.cpp
+@@ -68,7 +68,7 @@ END_MESSAGE_MAP()
+ 
+ void CSizingControlBarCF::OnUpdateCmdUI(CFrameWnd* pTarget, BOOL bDisableIfNoHndler)
+ {
+-    __super::OnUpdateCmdUI(pTarget, bDisableIfNoHndler);
++    baseCSizingControlBarCF::OnUpdateCmdUI(pTarget, bDisableIfNoHndler);
+ 
+     if (!HasGripper())
+         return;
+@@ -166,7 +166,7 @@ void CSizingControlBarCF::NcPaintGripper(CDC* pDC, const CRect& rcClient)
+ 
+ LRESULT CSizingControlBarCF::OnSetText(WPARAM wParam, LPARAM lParam)
+ {
+-    LRESULT lResult = __super::OnSetText(wParam, lParam);
++    LRESULT lResult = baseCSizingControlBarCF::OnSetText(wParam, lParam);
+ 
+     SendMessage(WM_NCPAINT);
+ 
+diff --git a/Src/Common/scbarg.cpp b/Src/Common/scbarg.cpp
+index 0713431d1..6b17dba47 100644
+--- a/Src/Common/scbarg.cpp
++++ b/Src/Common/scbarg.cpp
+@@ -68,14 +68,14 @@ void CSizingControlBarG::OnNcLButtonUp(UINT nHitTest, CPoint point)
+     if (nHitTest == HTCLOSE)
+         m_pDockSite->ShowControlBar(this, FALSE, FALSE); // hide
+ 
+-    __super::OnNcLButtonUp(nHitTest, point);
++    baseCSizingControlBarG::OnNcLButtonUp(nHitTest, point);
+ }
+ 
+ void CSizingControlBarG::NcCalcClient(LPRECT pRc, UINT nDockBarID)
+ {
+     CRect rcBar(pRc); // save the bar rect
+     // subtract edges
+-    __super::NcCalcClient(pRc, nDockBarID);
++    baseCSizingControlBarG::NcCalcClient(pRc, nDockBarID);
+ 
+     if (!HasGripper())
+         return;
+@@ -148,7 +148,7 @@ LRESULT CSizingControlBarG::OnNcHitTest(CPoint point)
+     CRect rcBar;
+     GetWindowRect(rcBar);
+ 
+-    LRESULT nRet = __super::OnNcHitTest(point);
++    LRESULT nRet = baseCSizingControlBarG::OnNcHitTest(point);
+     if (nRet != HTCLIENT)
+         return nRet;
+ 
+diff --git a/Src/Common/sizecbar.cpp b/Src/Common/sizecbar.cpp
+index ea100457c..f0f989c41 100644
+--- a/Src/Common/sizecbar.cpp
++++ b/Src/Common/sizecbar.cpp
+@@ -153,7 +153,7 @@ void CSizingControlBar::EnableDocking(DWORD dwDockStyle)
+ 
+ int CSizingControlBar::OnCreate(LPCREATESTRUCT lpCreateStruct) 
+ {
+-    if (__super::OnCreate(lpCreateStruct) == -1)
++    if (baseCSizingControlBar::OnCreate(lpCreateStruct) == -1)
+         return -1;
+ 
+     // query SPI_GETDRAGFULLWINDOWS system parameter
+@@ -264,7 +264,7 @@ CSize CSizingControlBar::CalcDynamicLayout(int nLength, DWORD dwMode)
+         if (nLength == -1)
+             m_bParentSizing = true;
+ 
+-        return __super::CalcDynamicLayout(nLength, dwMode);
++        return baseCSizingControlBar::CalcDynamicLayout(nLength, dwMode);
+     }
+ 
+     if (dwMode & LM_MRUWIDTH) return m_szFloat;
+@@ -319,7 +319,7 @@ void CSizingControlBar::OnWindowPosChanging(WINDOWPOS* lpwndpos)
+     // force non-client recalc if moved or resized
+     lpwndpos->flags |= SWP_FRAMECHANGED;
+ 
+-    __super::OnWindowPosChanging(lpwndpos);
++    baseCSizingControlBar::OnWindowPosChanging(lpwndpos);
+ 
+     // find on which side are we docked
+     m_nDockBarID = GetParent()->GetDlgCtrlID();
+@@ -373,7 +373,7 @@ void CSizingControlBar::OnLButtonUp(UINT nFlags, CPoint point)
+     if (m_bTracking)
+         StopTracking();
+ 
+-    __super::OnLButtonUp(nFlags, point);
++    baseCSizingControlBar::OnLButtonUp(nFlags, point);
+ }
+ 
+ void CSizingControlBar::OnRButtonDown(UINT nFlags, CPoint point)
+@@ -381,7 +381,7 @@ void CSizingControlBar::OnRButtonDown(UINT nFlags, CPoint point)
+     if (m_bTracking)
+         StopTracking();
+ 
+-    __super::OnRButtonDown(nFlags, point);
++    baseCSizingControlBar::OnRButtonDown(nFlags, point);
+ }
+ 
+ void CSizingControlBar::OnMouseMove(UINT nFlags, CPoint point)
+@@ -394,7 +394,7 @@ void CSizingControlBar::OnMouseMove(UINT nFlags, CPoint point)
+         OnTrackUpdateSize(ptScreen);
+     }
+ 
+-    __super::OnMouseMove(nFlags, point);
++    baseCSizingControlBar::OnMouseMove(nFlags, point);
+ }
+ 
+ void CSizingControlBar::OnCaptureChanged(CWnd *pWnd)
+@@ -402,7 +402,7 @@ void CSizingControlBar::OnCaptureChanged(CWnd *pWnd)
+     if (m_bTracking && (pWnd != this))
+         StopTracking();
+ 
+-    __super::OnCaptureChanged(pWnd);
++    baseCSizingControlBar::OnCaptureChanged(pWnd);
+ }
+ 
+ void CSizingControlBar::OnNcCalcSize(BOOL bCalcValidRects,
+@@ -559,7 +559,7 @@ LRESULT CSizingControlBar::OnNcHitTest(CPoint point)
+ 
+ void CSizingControlBar::OnSettingChange(UINT uFlags, LPCTSTR lpszSection)
+ {
+-    __super::OnSettingChange(uFlags, lpszSection);
++    baseCSizingControlBar::OnSettingChange(uFlags, lpszSection);
+ 
+     BOOL bDragShowContent = m_bDragShowContent = false;
+     ::SystemParametersInfo(SPI_GETDRAGFULLWINDOWS, 0,
+diff --git a/Src/ComparisonResultFilterDlg.cpp b/Src/ComparisonResultFilterDlg.cpp
+index 22a778331..3d3baaa10 100644
+--- a/Src/ComparisonResultFilterDlg.cpp
++++ b/Src/ComparisonResultFilterDlg.cpp
+@@ -58,7 +58,7 @@ END_MESSAGE_MAP()
+ 
+ BOOL CComparisonResultFilterDlg::OnInitDialog()
+ {
+-	__super::OnInitDialog();
++	CTrDialog::OnInitDialog();
+ 
+ 	if (!m_is3Way)
+ 	{
+diff --git a/Src/DirDoc.cpp b/Src/DirDoc.cpp
+index 71721b7c7..debdf7d0a 100644
+--- a/Src/DirDoc.cpp
++++ b/Src/DirDoc.cpp
+@@ -132,7 +132,7 @@ void CDirDoc::OnCloseDocument()
+ 	// Delete all temporary folders belonging to this document
+ 	while (m_pTempPathContext != nullptr)
+ 		m_pTempPathContext = m_pTempPathContext->DeleteHead();
+-	__super::OnCloseDocument();
++	CDocument::OnCloseDocument();
+ }
+ 
+ BEGIN_MESSAGE_MAP(CDirDoc, CDocument)
+diff --git a/Src/DirFilterBar.cpp b/Src/DirFilterBar.cpp
+index 1e649c714..c38b07f35 100644
+--- a/Src/DirFilterBar.cpp
++++ b/Src/DirFilterBar.cpp
+@@ -88,7 +88,7 @@ BOOL CDirFilterBar::PreTranslateMessage(MSG* pMsg)
+ 		OnHelp();
+ 		return TRUE;
+ 	}
+-	return __super::PreTranslateMessage(pMsg);
++	return CTrDialogBar::PreTranslateMessage(pMsg);
+ }
+ 
+ void CDirFilterBar::OnHelp()
+diff --git a/Src/DirFrame.cpp b/Src/DirFrame.cpp
+index cf25b5d74..6672bb3c8 100644
+--- a/Src/DirFrame.cpp
++++ b/Src/DirFrame.cpp
+@@ -91,7 +91,7 @@ END_MESSAGE_MAP()
+  */
+ int CDirFrame::OnCreate(LPCREATESTRUCT lpCreateStruct) 
+ {
+-	if (__super::OnCreate(lpCreateStruct) == -1)
++	if (CMergeFrameCommon::OnCreate(lpCreateStruct) == -1)
+ 		return -1;
+ 
+ 	EnableDocking(CBRS_ALIGN_TOP);
+@@ -164,7 +164,7 @@ void CDirFrame::SetFilterStatusDisplay(const tchar_t* szFilter)
+  */
+ void CDirFrame::ActivateFrame(int nCmdShow) 
+ {
+-	__super::ActivateFrame(nCmdShow);
++	CMergeFrameCommon::ActivateFrame(nCmdShow);
+ }
+ 
+ /**
+@@ -176,7 +176,7 @@ void CDirFrame::UpdateResources()
+ 
+ void CDirFrame::OnClose() 
+ {	
+-	__super::OnClose();
++	CMergeFrameCommon::OnClose();
+ }
+ 
+ /**
+@@ -191,12 +191,12 @@ BOOL CDirFrame::DestroyWindow()
+ 	GetDockState(dockState);
+ 	dockState.SaveState(_T("Settings-DirFrame"));
+ 	SaveWindowState();
+-	return __super::DestroyWindow();
++	return CMergeFrameCommon::DestroyWindow();
+ }
+ 
+ void CDirFrame::OnSize(UINT nType, int cx, int cy) 
+ {
+-	__super::OnSize(nType, cx, cy);
++	CMergeFrameCommon::OnSize(nType, cx, cy);
+ 	
+ 	m_wndFilePathBar.Resize();
+ }
+diff --git a/Src/DirView.cpp b/Src/DirView.cpp
+index 38a52e3c3..84930a8e5 100644
+--- a/Src/DirView.cpp
++++ b/Src/DirView.cpp
+@@ -427,7 +427,7 @@ void CDirView::OnInitialUpdate()
+ 		return 48;
+ 	}();
+ 	const int iconCY = iconCX;
+-	__super::OnInitialUpdate();
++	CListView::OnInitialUpdate();
+ 	m_pList = &GetListCtrl();
+ 	m_pIList.reset(new IListCtrlImpl(m_pList->m_hWnd, m_listViewItems));
+ 	CDirDoc* pDoc = GetDocument();
+@@ -491,7 +491,7 @@ void CDirView::OnInitialUpdate()
+ 
+ BOOL CDirView::PreCreateWindow(CREATESTRUCT& cs)
+ {
+-	__super::PreCreateWindow(cs);
++	CListView::PreCreateWindow(cs);
+ 	cs.dwExStyle &= ~WS_EX_CLIENTEDGE;
+ 	return TRUE;
+ }
+@@ -535,7 +535,7 @@ void CDirView::OnLButtonDblClk(UINT nFlags, CPoint point)
+ 		}
+ 	}
+ 	if (GetFocus() == this)
+-		__super::OnLButtonDblClk(nFlags, point);
++		CListView::OnLButtonDblClk(nFlags, point);
+ }
+ 
+ /**
+@@ -1364,7 +1364,7 @@ void CDirView::OnDestroy()
+ 			m_pColItems->SaveColumnWidths(std::bind(&CListCtrl::GetColumnWidth, m_pList, _1)));
+ 	}
+ 
+-	__super::OnDestroy();
++	CListView::OnDestroy();
+ }
+ 
+ /**
+@@ -1391,7 +1391,7 @@ void CDirView::OnChar(UINT nChar, UINT nRepCnt, UINT nFlags)
+ 			}
+ 		}
+ 	}
+-	__super::OnChar(nChar, nRepCnt, nFlags);
++	CListView::OnChar(nChar, nRepCnt, nFlags);
+ }
+ 
+ /**
+@@ -2665,7 +2665,7 @@ CDirFrame * CDirView::GetParentFrame()
+ {
+ 	// can't verify cast without introducing more coupling
+ 	// (CDirView doesn't include DirFrame.h)
+-	return static_cast<CDirFrame *>(__super::GetParentFrame());
++	return static_cast<CDirFrame *>(CListView::GetParentFrame());
+ }
+ 
+ /**
+@@ -2849,7 +2849,7 @@ BOOL CDirView::PreTranslateMessage(MSG* pMsg)
+ 			}
+ 		}
+ 	}
+-	return __super::PreTranslateMessage(pMsg);
++	return CListView::PreTranslateMessage(pMsg);
+ }
+ 
+ void CDirView::OnUpdateRefresh(CCmdUI* pCmdUI)
+@@ -2971,7 +2971,7 @@ BOOL CDirView::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult)
+ 	if (hdr->code == HDN_BEGINDRAG)
+ 		return OnHeaderBeginDrag((LPNMHEADER)hdr, pResult);
+ 
+-	return __super::OnNotify(wParam, lParam, pResult);
++	return CListView::OnNotify(wParam, lParam, pResult);
+ }
+ 
+ BOOL CDirView::OnChildNotify(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT* pResult)
+@@ -2989,7 +2989,7 @@ BOOL CDirView::OnChildNotify(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT* p
+ 			return TRUE;
+ 		}
+ 	}
+-	return __super::OnChildNotify(uMsg, wParam, lParam, pResult);
++	return CListView::OnChildNotify(uMsg, wParam, lParam, pResult);
+ }
+ 
+ /**
+@@ -3116,7 +3116,7 @@ void CDirView::OnTimer(UINT_PTR nIDEvent)
+ 		PostMessage(WM_COMMAND, ID_MERGE_COMPARE);
+ 	}
+ 	
+-	__super::OnTimer(nIDEvent);
++	CListView::OnTimer(nIDEvent);
+ }
+ 
+ /**
+@@ -3134,7 +3134,7 @@ void CDirView::OnSettingChange(UINT uFlags, LPCTSTR lpszSection)
+ 			DarkMode::setDarkThemeExperimentalEx(hList, L"Explorer");
+ 		}
+ 	}
+-	__super::OnSettingChange(uFlags, lpszSection);
++	CListView::OnSettingChange(uFlags, lpszSection);
+ }
+ 
+ /**
+@@ -3888,7 +3888,7 @@ void CDirView::OnUpdateCtxtDirMoveTo(CCmdUI* pCmdUI)
+  */
+ void CDirView::OnSize(UINT nType, int cx, int cy)
+ {
+-	__super::OnSize(nType, cx, cy);
++	CListView::OnSize(nType, cx, cy);
+ 	GetDocument()->SetTitle(nullptr);
+ }
+ 
+@@ -4878,7 +4878,7 @@ LRESULT CDirView::WindowProc(UINT message, WPARAM wParam, LPARAM lParam)
+ 		pMenu->HandleMenuMessage(message, wParam, lParam, res);
+ 	}
+ 
+-	return __super::WindowProc(message, wParam, lParam);
++	return CListView::WindowProc(message, wParam, lParam);
+ }
+ 
+ /**
+diff --git a/Src/EditPluginDlg.cpp b/Src/EditPluginDlg.cpp
+index 007547cc3..a7ce94395 100644
+--- a/Src/EditPluginDlg.cpp
++++ b/Src/EditPluginDlg.cpp
+@@ -578,6 +578,6 @@ HBRUSH CEditPluginDlg::OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor)
+ 			return reinterpret_cast<HBRUSH>(::GetStockObject(HOLLOW_BRUSH));
+ 		}
+ 	}
+-	return __super::OnCtlColor(pDC, pWnd, nCtlColor);
++	return CTrDialog::OnCtlColor(pDC, pWnd, nCtlColor);
+ }
+ 
+diff --git a/Src/EditorFilepathBar.cpp b/Src/EditorFilepathBar.cpp
+index 036e2588a..f919ac2c8 100644
+--- a/Src/EditorFilepathBar.cpp
++++ b/Src/EditorFilepathBar.cpp
+@@ -63,7 +63,7 @@ CEditorFilePathBar::~CEditorFilePathBar()
+  */
+ BOOL CEditorFilePathBar::Create(CWnd* pParentWnd)
+ {
+-	if (! __super::Create(pParentWnd, CEditorFilePathBar::IDD, 
++	if (! CDialogBar::Create(pParentWnd, CEditorFilePathBar::IDD, 
+ 			CBRS_ALIGN_TOP | CBRS_TOOLTIPS | CBRS_FLYBY, AFX_IDW_CONTROLBAR_FIRST+29))
+ 		return FALSE;
+ 
+@@ -180,7 +180,7 @@ void CEditorFilePathBar::DoPaint(CDC* pDC)
+ 			pDC->FillSolidRect(&rc2, clrBarBackcolor);
+ 		}
+ 	}
+-	__super::DoPaint(pDC);
++	CDialogBar::DoPaint(pDC);
+ }
+ 
+ /**
+diff --git a/Src/FileCmpReportDlg.cpp b/Src/FileCmpReportDlg.cpp
+index d9b6ac1c9..1d4d05865 100644
+--- a/Src/FileCmpReportDlg.cpp
++++ b/Src/FileCmpReportDlg.cpp
+@@ -45,7 +45,7 @@ void FileCmpReportDlg::LoadSettings()
+ 
+ BOOL FileCmpReportDlg::OnInitDialog()
+ {
+-	__super::OnInitDialog();
++	CTrDialog::OnInitDialog();
+ 
+ 	LoadSettings();
+ 
+@@ -76,7 +76,7 @@ BOOL FileCmpReportDlg::OnInitDialog()
+ 
+ HBRUSH FileCmpReportDlg::OnCtlColor(CDC* pDC, CWnd* pWnd, UINT nCtlColor)
+ {
+-	HBRUSH hbr = __super::OnCtlColor(pDC, pWnd, nCtlColor);
++	HBRUSH hbr = CTrDialog::OnCtlColor(pDC, pWnd, nCtlColor);
+ 
+ 	if (nCtlColor == CTLCOLOR_STATIC && pWnd->GetDlgCtrlID() == IDC_REPORT_INFO)
+ 	{
+@@ -117,5 +117,5 @@ void FileCmpReportDlg::OnOK()
+ 	GetOptionsMgr()->SaveOption(OPT_REPORTFILES_COPYTOCLIPBOARD, m_options.copyToClipboard);
+ 	GetOptionsMgr()->SaveOption(OPT_REPORTFILES_OPENREPORTFILE, m_options.openReportFile);
+ 	GetOptionsMgr()->SaveOption(OPT_REPORTFILES_INCLUDEALLIMAGEPAGES, m_options.includeAllImagePages);
+-	__super::OnOK();
++	CTrDialog::OnOK();
+ }
+diff --git a/Src/FilepathEdit.cpp b/Src/FilepathEdit.cpp
+index 5eefff2c8..6a3341a2f 100644
+--- a/Src/FilepathEdit.cpp
++++ b/Src/FilepathEdit.cpp
+@@ -242,7 +242,7 @@ void CFilepathEdit::OnContextMenu(CWnd* pWnd, CPoint point)
+ {
+ 	if (m_bInEditing)
+ 	{
+-		__super::OnContextMenu(pWnd, point);
++		CEdit::OnContextMenu(pWnd, point);
+ 	}
+ 	else
+ 	{
+@@ -325,7 +325,7 @@ static float PointToPixel(CDC& dc, float pt)
+ 
+ void CFilepathEdit::OnPaint()
+ {
+-	__super::OnPaint();
++	CEdit::OnPaint();
+ 	if (!m_bInEditing)
+ 	{
+ 		CClientDC dc(this);
+@@ -365,7 +365,7 @@ void CFilepathEdit::OnPaint()
+ 
+ void CFilepathEdit::OnKillFocus(CWnd* pNewWnd)
+ {
+-	__super::OnKillFocus(pNewWnd);
++	CEdit::OnKillFocus(pNewWnd);
+ 	if (m_bInEditing)
+ 	{
+ 		m_bInEditing = false;
+@@ -397,7 +397,7 @@ void CFilepathEdit::OnLButtonDown(UINT nFlags, CPoint point)
+ 	}
+ 	else
+ 	{
+-		__super::OnLButtonDown(nFlags, point);
++		CEdit::OnLButtonDown(nFlags, point);
+ 	}
+ }
+ 
+@@ -413,7 +413,7 @@ BOOL CFilepathEdit::OnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message)
+ 		SetCursor(LoadCursor(nullptr, IDC_HAND));
+ 		return TRUE;
+ 	}
+-	return __super::OnSetCursor(pWnd, nHitTest, message);
++	return CEdit::OnSetCursor(pWnd, nHitTest, message);
+ }
+ 
+ void CFilepathEdit::OnEditCopy()
+diff --git a/Src/FilterConditionDlg.cpp b/Src/FilterConditionDlg.cpp
+index e17aad7cd..1cee5678b 100644
+--- a/Src/FilterConditionDlg.cpp
++++ b/Src/FilterConditionDlg.cpp
+@@ -225,7 +225,7 @@ void AddCodepagesToComboBox(CComboBox& comboBox)
+  */
+ BOOL CFilterConditionDlg::OnInitDialog()
+ {
+-	__super::OnInitDialog();
++	CTrDialog::OnInitDialog();
+ 
+ 	SetDlgItemText(IDC_CONDITION_LHS, GetLHS());
+ 
+diff --git a/Src/HexMergeView.cpp b/Src/HexMergeView.cpp
+index 6b8d4769c..9f8ecbd77 100644
+--- a/Src/HexMergeView.cpp
++++ b/Src/HexMergeView.cpp
+@@ -557,7 +557,7 @@ BOOL CHexMergeView::PreTranslateMessage(MSG* pMsg)
+ 		if (m_pif->translate_accelerator(pMsg))
+ 			return TRUE;
+ 	}
+-	return __super::PreTranslateMessage(pMsg);
++	return CView::PreTranslateMessage(pMsg);
+ }
+ 
+ /**
+diff --git a/Src/ImgMergeFrm.cpp b/Src/ImgMergeFrm.cpp
+index e0a58cd87..af05365a1 100644
+--- a/Src/ImgMergeFrm.cpp
++++ b/Src/ImgMergeFrm.cpp
+@@ -2443,6 +2443,6 @@ void CImgMergeFrame::OnSettingChange(UINT uFlags, LPCTSTR lpszSection)
+ 			DarkMode::setDarkScrollBar(m_pImgMergeWindow->GetPaneHWND(pane));
+ 		m_pImgMergeWindow->SetDarkBackgroundEnabled(DarkMode::isEnabled());
+ 	}
+-	__super::OnSettingChange(uFlags, lpszSection);
++	CMergeFrameCommon::OnSettingChange(uFlags, lpszSection);
+ }
+ 
+diff --git a/Src/LineFilterBar.cpp b/Src/LineFilterBar.cpp
+index 192c56b56..06d0269bc 100644
+--- a/Src/LineFilterBar.cpp
++++ b/Src/LineFilterBar.cpp
+@@ -82,7 +82,7 @@ BOOL CLineFilterBar::PreTranslateMessage(MSG* pMsg)
+ 		OnHelp();
+ 		return TRUE;
+ 	}
+-	return __super::PreTranslateMessage(pMsg);
++	return CTrDialogBar::PreTranslateMessage(pMsg);
+ }
+ 
+ void CLineFilterBar::OnHelp()
+diff --git a/Src/MainFrm.cpp b/Src/MainFrm.cpp
+index 3cd6b50b2..09c9b9747 100644
+--- a/Src/MainFrm.cpp
++++ b/Src/MainFrm.cpp
+@@ -457,7 +457,7 @@ CMainFrame::~CMainFrame()
+ BOOL CMainFrame::PreCreateWindow(CREATESTRUCT& cs)
+ {
+ 	WNDCLASS wndcls;
+-	BOOL bRes = __super::PreCreateWindow(cs);
++	BOOL bRes = CMDIFrameWnd::PreCreateWindow(cs);
+ 	HINSTANCE hInst = AfxGetInstanceHandle();
+ 	const tchar_t* szClassName = theApp.GetWindowClassName();
+ 
+@@ -479,7 +479,7 @@ BOOL CMainFrame::PreCreateWindow(CREATESTRUCT& cs)
+ 
+ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
+ {
+-	if (__super::OnCreate(lpCreateStruct) == -1)
++	if (CMDIFrameWnd::OnCreate(lpCreateStruct) == -1)
+ 		return -1;
+ 
+ 	Logger::Get().SetOutputFunction([this](Logger::LogLevel level, const std::chrono::system_clock::time_point& tp, const String& msg)
+@@ -526,7 +526,7 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
+ 	m_wndTabBar.SetAutoMaxWidth(GetOptionsMgr()->GetBool(OPT_TABBAR_AUTO_MAXWIDTH));
+ 
+ 	if (!GetOptionsMgr()->GetBool(OPT_SHOW_TABBAR))
+-		__super::ShowControlBar(&m_wndTabBar, false, 0);
++		CMDIFrameWnd::ShowControlBar(&m_wndTabBar, false, 0);
+ 
+ 	if (!m_wndStatusBar.Create(this))
+ 	{
+@@ -544,7 +544,7 @@ int CMainFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
+ 	m_wndStatusBar.SetPaneInfo(3, ID_STATUS_DIFFNUM, 0, pointToPixel(112));
+ 
+ 	if (!GetOptionsMgr()->GetBool(OPT_SHOW_STATUSBAR))
+-		__super::ShowControlBar(&m_wndStatusBar, false, 0);
++		CMDIFrameWnd::ShowControlBar(&m_wndStatusBar, false, 0);
+ 
+ 	theApp.RegisterIdleFunc([this]() {
+ 		m_pDropHandler = new DropHandler(std::bind(&CMainFrame::OnDropFiles, this, std::placeholders::_1));
+@@ -568,7 +568,7 @@ void CMainFrame::OnUpdateMenuBarMenuItem(CCmdUI* pCmdUI)
+ 
+ void CMainFrame::OnTimer(UINT_PTR nIDEvent)
+ {
+-	__super::OnTimer(nIDEvent);
++	CMDIFrameWnd::OnTimer(nIDEvent);
+ 
+ 	if (nIDEvent == IDT_UPDATEMAINMENU)
+ 	{
+@@ -785,7 +785,7 @@ void CMainFrame::OnMeasureItem(int nIDCtl,
+ 	}
+ 
+ 	if (!setflag)
+-		__super::OnMeasureItem(nIDCtl, lpMeasureItemStruct);
++		CMDIFrameWnd::OnMeasureItem(nIDCtl, lpMeasureItemStruct);
+ }
+ 
+ /**
+@@ -798,7 +798,7 @@ LRESULT CMainFrame::OnMenuChar(UINT nChar, UINT nFlags,
+ 	if(m_pMenus[MENU_DEFAULT]->IsMenu(pMenu))
+ 		lresult=BCMenu::FindKeyboardShortcut(nChar, nFlags, pMenu);
+ 	else
+-		lresult=__super::OnMenuChar(nChar, nFlags, pMenu);
++		lresult=CMDIFrameWnd::OnMenuChar(nChar, nFlags, pMenu);
+ 	return lresult;
+ }
+ 
+@@ -2032,7 +2032,7 @@ void CMainFrame::ActivateFrame(int nCmdShow)
+ {
+ 	if (!m_bFirstTime)
+ 	{
+-		__super::ActivateFrame(nCmdShow);
++		CMDIFrameWnd::ActivateFrame(nCmdShow);
+ 		return;
+ 	}
+ 
+@@ -2065,10 +2065,10 @@ void CMainFrame::ActivateFrame(int nCmdShow)
+ 		if (dsk_rc.PtInRect(ptTopLeft))
+ 			SetWindowPlacement(&wp);
+ 		else
+-			__super::ActivateFrame(nCmdShow);
++			CMDIFrameWnd::ActivateFrame(nCmdShow);
+ 	}
+ 	else
+-		__super::ActivateFrame(nCmdShow);
++		CMDIFrameWnd::ActivateFrame(nCmdShow);
+ }
+ 
+ /**
+@@ -2112,7 +2112,7 @@ void CMainFrame::OnClose()
+ 			return;
+ 	}
+ 
+-	__super::OnClose();
++	CMDIFrameWnd::OnClose();
+ }
+ 
+ void CMainFrame::ApplyDiffOptions() 
+@@ -2721,7 +2721,7 @@ BOOL CMainFrame::PreTranslateMessage(MSG* pMsg)
+ 		return TRUE;
+ 	}
+ 
+-	return __super::PreTranslateMessage(pMsg);
++	return CMDIFrameWnd::PreTranslateMessage(pMsg);
+ }
+ 
+ /**
+@@ -2730,7 +2730,7 @@ BOOL CMainFrame::PreTranslateMessage(MSG* pMsg)
+ void CMainFrame::OnViewMenuBar()
+ {
+ 	const bool bMenuVisible = !GetOptionsMgr()->GetBool(OPT_SHOW_MENUBAR);
+-	__super::ShowControlBar(&m_wndMenuBar, bMenuVisible, 0);
++	CMDIFrameWnd::ShowControlBar(&m_wndMenuBar, bMenuVisible, 0);
+ 	GetOptionsMgr()->SaveOption(OPT_SHOW_MENUBAR, bMenuVisible);
+ 	m_wndMenuBar.SetAlwaysVisible(bMenuVisible);
+ 	UpdateSystemMenu();
+@@ -2770,7 +2770,7 @@ void CMainFrame::OnViewStatusBar()
+ 	bool bShow = !GetOptionsMgr()->GetBool(OPT_SHOW_STATUSBAR);
+ 	GetOptionsMgr()->SaveOption(OPT_SHOW_STATUSBAR, bShow);
+ 
+-	__super::ShowControlBar(&m_wndStatusBar, bShow, 0);
++	CMDIFrameWnd::ShowControlBar(&m_wndStatusBar, bShow, 0);
+ }
+ 
+ /**
+@@ -2789,7 +2789,7 @@ void CMainFrame::OnViewTabBar()
+ 	bool bShow = !GetOptionsMgr()->GetBool(OPT_SHOW_TABBAR);
+ 	GetOptionsMgr()->SaveOption(OPT_SHOW_TABBAR, bShow);
+ 
+-	__super::ShowControlBar(&m_wndTabBar, bShow, 0);
++	CMDIFrameWnd::ShowControlBar(&m_wndTabBar, bShow, 0);
+ 
+ 	UpdateTitleBarAndTabBar();
+ }
+@@ -3103,7 +3103,7 @@ void CMainFrame::StartFlashing()
+ 
+ void CMainFrame::OnActivateApp(BOOL bActive, DWORD dwThreadID)
+ {
+-	__super::OnActivateApp(bActive, dwThreadID);
++	CMDIFrameWnd::OnActivateApp(bActive, dwThreadID);
+ 
+ 	if (bActive && GetOptionsMgr()->GetInt(OPT_AUTO_RELOAD_MODIFIED_FILES) == AUTO_RELOAD_MODIFIED_FILES_ONWINDOWACTIVATED)
+ 	{
+@@ -3117,7 +3117,7 @@ void CMainFrame::OnActivateApp(BOOL bActive, DWORD dwThreadID)
+ void CMainFrame::OnNcCalcSize(BOOL bCalcValidRects, NCCALCSIZE_PARAMS FAR* lpncsp)
+ {
+ 	RECT rcWindow = lpncsp->rgrc[0];
+-	__super::OnNcCalcSize(bCalcValidRects, lpncsp);
++	CMDIFrameWnd::OnNcCalcSize(bCalcValidRects, lpncsp);
+ 	if (m_bTabsOnTitleBar.value_or(false) && m_wndTabBar.IsVisible())
+ 	{
+ 		if (IsZoomed())
+@@ -3135,7 +3135,7 @@ void CMainFrame::OnNcCalcSize(BOOL bCalcValidRects, NCCALCSIZE_PARAMS FAR* lpncs
+ void CMainFrame::OnSize(UINT nType, int cx, int cy)
+ {
+ 	m_wndTabBar.Update(m_bTabsOnTitleBar.value_or(false), (nType == SIZE_MAXIMIZED));
+-	__super::OnSize(nType, cx, cy);
++	CMDIFrameWnd::OnSize(nType, cx, cy);
+ }
+ 
+ BOOL CMainFrame::CreateToolbar()
+@@ -3171,12 +3171,12 @@ BOOL CMainFrame::CreateToolbar()
+ 
+ 	if (!GetOptionsMgr()->GetBool(OPT_SHOW_TOOLBAR))
+ 	{
+-		__super::ShowControlBar(&m_wndToolBar, false, 0);
++		CMDIFrameWnd::ShowControlBar(&m_wndToolBar, false, 0);
+ 	}
+ 
+ 	if (!GetOptionsMgr()->GetBool(OPT_SHOW_MENUBAR))
+ 	{
+-		__super::ShowControlBar(&m_wndMenuBar, false, 0);
++		CMDIFrameWnd::ShowControlBar(&m_wndMenuBar, false, 0);
+ 		m_wndMenuBar.SetAlwaysVisible(false);
+ 	}
+ 
+@@ -3322,7 +3322,7 @@ void CMainFrame::OnToolbarSize(UINT id)
+ 	if (id == ID_TOOLBAR_NONE)
+ 	{
+ 		GetOptionsMgr()->SaveOption(OPT_SHOW_TOOLBAR, false);
+-		__super::ShowControlBar(&m_wndToolBar, false, 0);
++		CMDIFrameWnd::ShowControlBar(&m_wndToolBar, false, 0);
+ 	}
+ 	else
+ 	{
+@@ -3332,7 +3332,7 @@ void CMainFrame::OnToolbarSize(UINT id)
+ 		LoadToolbarImages();
+ 		UpdateToolbarBandSize();
+ 
+-		__super::ShowControlBar(&m_wndToolBar, true, 0);
++		CMDIFrameWnd::ShowControlBar(&m_wndToolBar, true, 0);
+ 	}
+ }
+ 
+@@ -4494,7 +4494,7 @@ void CMainFrame::ShowOutputPane(bool bShow)
+ 		m_wndOutputBar.LoadState(_T("Settings-MainFrame"));
+ 	}
+ 
+-	__super::ShowControlBar(&m_wndOutputBar, bShow, 0);
++	CMDIFrameWnd::ShowControlBar(&m_wndOutputBar, bShow, 0);
+ }
+ /**
+  * @brief Save coordinates of the frame, splitters, and bars
+@@ -4525,7 +4525,7 @@ void CMainFrame::OnSysCommand(UINT nID, LPARAM lParam)
+ 		OnViewMenuBar();
+ 		return;
+ 	}
+-	__super::OnSysCommand(nID, lParam);
++	CMDIFrameWnd::OnSysCommand(nID, lParam);
+ }
+ 
+ /**
+@@ -4572,5 +4572,5 @@ void CMainFrame::OnSettingChange(UINT uFlags, LPCTSTR lpszSection)
+ 			RedrawWindow(nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW | RDW_ERASE | RDW_ALLCHILDREN);
+ 		}
+ 	}
+-	__super::OnSettingChange(uFlags, lpszSection);
++	CMDIFrameWnd::OnSettingChange(uFlags, lpszSection);
+ }
+diff --git a/Src/MenuBar.cpp b/Src/MenuBar.cpp
+index bec9cb59c..ff10ed903 100644
+--- a/Src/MenuBar.cpp
++++ b/Src/MenuBar.cpp
+@@ -66,7 +66,7 @@ static TBBUTTON makeTBButton(int id, const TCHAR* str)
+ 
+ BOOL CMenuBar::Create(CWnd* pParentWnd, DWORD dwStyle, UINT nID)
+ {
+-	bool ret = __super::CreateEx(pParentWnd, TBSTYLE_FLAT | TBSTYLE_LIST | TBSTYLE_TRANSPARENT, 
++	bool ret = CToolBar::CreateEx(pParentWnd, TBSTYLE_FLAT | TBSTYLE_LIST | TBSTYLE_TRANSPARENT, 
+ 		dwStyle, CRect(0, 0, 0, 0), nID);
+ 
+ 	CToolBarCtrl& toolbar = GetToolBarCtrl();
+@@ -248,7 +248,7 @@ void CMenuBar::OnSetFocus(CWnd* pOldWnd)
+ 		KillTimer(MENUBAR_TIMER_ID);
+ 		Show(true);
+ 	}
+-	__super::OnSetFocus(pOldWnd);
++	CToolBar::OnSetFocus(pOldWnd);
+ }
+ 
+ void CMenuBar::OnTimer(UINT_PTR nIDEvent)
+@@ -274,7 +274,7 @@ void CMenuBar::OnTimer(UINT_PTR nIDEvent)
+ void CMenuBar::OnKillFocus(CWnd* pNewWnd)
+ {
+ 	LoseFocus();
+-	__super::OnKillFocus(pNewWnd);
++	CToolBar::OnKillFocus(pNewWnd);
+ }
+ 
+ void CMenuBar::OnCustomDraw(NMHDR* pNMHDR, LRESULT* pResult)
+@@ -311,7 +311,7 @@ void CMenuBar::OnMouseMove(UINT nFlags, CPoint point)
+ 		TrackMouseEvent(&tme);
+ 		m_bMouseTracking = true;
+ 	}
+-	__super::OnMouseMove(nFlags, point);
++	CToolBar::OnMouseMove(nFlags, point);
+ }
+ 
+ void CMenuBar::OnMouseLeave()
+@@ -323,7 +323,7 @@ void CMenuBar::OnMouseLeave()
+ 	InvalidateRect(&rcButtons);
+ 	m_nMDIButtonDown = -1;
+ 	m_nMDIButtonHot = -1;
+-	__super::OnMouseLeave();
++	CToolBar::OnMouseLeave();
+ }
+ 
+ void CMenuBar::OnLButtonDown(UINT nFlags, CPoint point)
+@@ -338,7 +338,7 @@ void CMenuBar::OnLButtonDown(UINT nFlags, CPoint point)
+ 			return;
+ 		}
+ 	}
+-	__super::OnLButtonDown(nFlags, point);
++	CToolBar::OnLButtonDown(nFlags, point);
+ }
+ 
+ void CMenuBar::OnLButtonUp(UINT nFlags, CPoint point)
+@@ -369,7 +369,7 @@ void CMenuBar::OnLButtonUp(UINT nFlags, CPoint point)
+ 	}
+ 	InvalidateRect(rcButtons);
+ 	m_nMDIButtonDown = -1;
+-	__super::OnLButtonUp(nFlags, point);
++	CToolBar::OnLButtonUp(nFlags, point);
+ }
+ 
+ void CMenuBar::OnMenuBarMenuItem(UINT nID)
+diff --git a/Src/MergeEditFrm.cpp b/Src/MergeEditFrm.cpp
+index deb80c1f5..59bfd38f8 100644
+--- a/Src/MergeEditFrm.cpp
++++ b/Src/MergeEditFrm.cpp
+@@ -217,7 +217,7 @@ BOOL CMergeEditFrame::OnCreateClient( LPCREATESTRUCT /*lpcs*/,
+ */
+ int CMergeEditFrame::OnCreate(LPCREATESTRUCT lpCreateStruct) 
+ {
+-	if (__super::OnCreate(lpCreateStruct) == -1)
++	if (CMergeFrameCommon::OnCreate(lpCreateStruct) == -1)
+ 		return -1;
+ 
+ 	EnableDocking(CBRS_ALIGN_TOP|CBRS_ALIGN_BOTTOM|CBRS_ALIGN_LEFT|CBRS_ALIGN_RIGHT);
+@@ -291,7 +291,7 @@ int CMergeEditFrame::OnCreate(LPCREATESTRUCT lpCreateStruct)
+ 
+ BOOL CMergeEditFrame::OnBarCheck(UINT nID)
+ {
+-	BOOL result = __super::OnBarCheck(nID);
++	BOOL result = CMergeFrameCommon::OnBarCheck(nID);
+ 	// Fix for osdn.net #42862
+ 	if (nID == ID_VIEW_DETAIL_BAR && m_wndDetailBar.IsWindowVisible())
+ 	{
+@@ -397,7 +397,7 @@ void CMergeEditFrame::OnSetPreviewMode(BOOL bPreview, CPrintPreviewState* pState
+ {
+ 	KillTimer(IDT_PREVIEWMODE);
+ 	SetTimer(IDT_PREVIEWMODE, 100, nullptr);
+-	__super::OnSetPreviewMode(bPreview, pState);
++	CMergeFrameCommon::OnSetPreviewMode(bPreview, pState);
+ }
+ 
+ /// update splitting position for panels 1/2 and headerbar and statusbar 
+@@ -537,7 +537,7 @@ LRESULT CMergeEditFrame::CPreviewNumPageButton::WindowProc(UINT message, WPARAM
+ 		UnsubclassWindow();
+ 		break;
+ 	}
+-	return __super::WindowProc(message, wParam, lParam);
++	return CButton::WindowProc(message, wParam, lParam);
+ }
+ 
+ void CMergeEditFrame::OnTimer(UINT_PTR nIDEvent) 
+@@ -626,7 +626,7 @@ LRESULT CMergeEditFrame::OnStorePaneSizes(WPARAM wParam, LPARAM lParam)
+ 
+ void CMergeEditFrame::OnSize(UINT nType, int cx, int cy) 
+ {
+-	__super::OnSize(nType, cx, cy);
++	CMergeFrameCommon::OnSize(nType, cx, cy);
+ 	
+ 	UpdateHeaderSizes();
+ }
+diff --git a/Src/MergeEditView.cpp b/Src/MergeEditView.cpp
+index c5cd1d9cb..f24ef0773 100644
+--- a/Src/MergeEditView.cpp
++++ b/Src/MergeEditView.cpp
+@@ -2309,7 +2309,7 @@ void CMergeEditView::OnEditOperation(int nAction, const tchar_t* pszText, size_t
+ 
+ void CMergeEditView::OnTextBufferChanged(bool bInsert, const CEPoint& ptStartPos, const CEPoint& ptEndPos, const tchar_t* pszText, size_t cchText, int nActionType)
+ {
+-	__super::OnTextBufferChanged(bInsert, ptStartPos, ptEndPos, pszText, cchText, nActionType);
++	CGhostTextView::OnTextBufferChanged(bInsert, ptStartPos, ptEndPos, pszText, cchText, nActionType);
+ 
+ 	if (m_pTreeSitterParser)
+ 		m_pTreeSitterParser->NotifyEdit(bInsert, ptStartPos, ptEndPos, pszText, cchText, nActionType);
+diff --git a/Src/MergeFrameCommon.cpp b/Src/MergeFrameCommon.cpp
+index 5d8979da7..65c97d402 100644
+--- a/Src/MergeFrameCommon.cpp
++++ b/Src/MergeFrameCommon.cpp
+@@ -116,7 +116,7 @@ void CMergeFrameCommon::ActivateFrame(int nCmdShow)
+ 			nCmdShow = SW_SHOWNORMAL;
+ 	}
+ 
+-	__super::ActivateFrame(nCmdShow);
++	CMDIChildWnd::ActivateFrame(nCmdShow);
+ }
+ 
+ void CMergeFrameCommon::SaveWindowState()
+@@ -395,7 +395,7 @@ std::pair<int, int> CMergeFrameCommon::MenuIDtoXY(UINT nID, int nActivePane, int
+ 
+ void CMergeFrameCommon::OnGetMinMaxInfo(MINMAXINFO* lpMMI)
+ {
+-	__super::OnGetMinMaxInfo(lpMMI);
++	CMDIChildWnd::OnGetMinMaxInfo(lpMMI);
+ 	// [Fix for MFC 8.0 MDI Maximizing Child Window bug on Vista]
+ 	// https://groups.google.com/forum/#!topic/microsoft.public.vc.mfc/iajCdW5DzTM
+ 	lpMMI->ptMaxTrackSize.x = (std::max)(lpMMI->ptMaxTrackSize.x, lpMMI->ptMaxSize.x);
+@@ -412,7 +412,7 @@ void CMergeFrameCommon::OnMDIActivate(BOOL bActivate, CWnd* pActivateWnd, CWnd*
+ {
+ 	// call the base class to let standard processing switch to
+ 	// the top-level menu associated with this window
+-	__super::OnMDIActivate(bActivate, pActivateWnd, pDeactivateWnd);
++	CMDIChildWnd::OnMDIActivate(bActivate, pActivateWnd, pDeactivateWnd);
+ }
+ 
+ void CMergeFrameCommon::OnEditorEditPath()
+diff --git a/Src/MergeResultStatusBar.cpp b/Src/MergeResultStatusBar.cpp
+index caec81970..38d50f5e6 100644
+--- a/Src/MergeResultStatusBar.cpp
++++ b/Src/MergeResultStatusBar.cpp
+@@ -82,7 +82,7 @@ CMergeResultStatusBar::~CMergeResultStatusBar()
+ 
+ BOOL CMergeResultStatusBar::Create(CWnd* pParentWnd)
+ {
+-	if (!__super::Create(pParentWnd, WS_CHILD | WS_VISIBLE | CBRS_BOTTOM, AFX_IDW_CONTROLBAR_FIRST + 29))
++	if (!CBasicFlatStatusBar::Create(pParentWnd, WS_CHILD | WS_VISIBLE | CBRS_BOTTOM, AFX_IDW_CONTROLBAR_FIRST + 29))
+ 		return FALSE;
+ 
+ 	SetIndicators(indicatorsResult, sizeof(indicatorsResult) / sizeof(UINT));
+@@ -305,7 +305,7 @@ void CMergeResultStatusBar::OnLButtonDown(UINT nFlags, CPoint point)
+ 
+ 	if (pDoc == nullptr)
+ 	{
+-		__super::OnLButtonDown(nFlags, point);
++		CBasicFlatStatusBar::OnLButtonDown(nFlags, point);
+ 		return;
+ 	}
+ 
+@@ -439,7 +439,7 @@ void CMergeResultStatusBar::OnLButtonDown(UINT nFlags, CPoint point)
+ 		break;
+ 
+ 	default:
+-		__super::OnLButtonDown(nFlags, point);
++		CBasicFlatStatusBar::OnLButtonDown(nFlags, point);
+ 		break;
+ 	}
+ }
+diff --git a/Src/MergeResultView.cpp b/Src/MergeResultView.cpp
+index cb00a19a8..777001955 100644
+--- a/Src/MergeResultView.cpp
++++ b/Src/MergeResultView.cpp
+@@ -220,7 +220,7 @@ void CMergeResultView::OnSettingChange(UINT uFlags, LPCTSTR lpszSection)
+ {
+ 	if (WinMergeDarkMode::IsImmersiveColorSet(lpszSection))
+ 		DarkMode::setDarkScrollBar(GetSafeHwnd());
+-	__super::OnSettingChange(uFlags, lpszSection);
++	CGhostTextView::OnSettingChange(uFlags, lpszSection);
+ }
+ 
+ void CMergeResultView::RefreshOptions()
+@@ -413,7 +413,7 @@ void CMergeResultView::DeselectDiffIfCursorNotInCurrentDiff()
+  */
+ void CMergeResultView::OnLButtonUp(UINT nFlags, CPoint point)
+ {
+-	__super::OnLButtonUp(nFlags, point);
++	CGhostTextView::OnLButtonUp(nFlags, point);
+ 	DeselectDiffIfCursorNotInCurrentDiff();
+ }
+ 
+@@ -423,7 +423,7 @@ void CMergeResultView::OnLButtonUp(UINT nFlags, CPoint point)
+  */
+ void CMergeResultView::OnLButtonDblClk(UINT nFlags, CPoint point)
+ {
+-	__super::OnLButtonDblClk(nFlags, point);
++	CGhostTextView::OnLButtonDblClk(nFlags, point);
+ 
+ 	CMergeDoc* pDoc = GetDocument();
+ 	if (pDoc == nullptr || m_pTextBuffer == nullptr)
+@@ -636,7 +636,7 @@ void CMergeResultView::OnWMGoto()
+ 
+ void CMergeResultView::OnEditUndo()
+ {
+-	__super::OnEditUndo();
++	CGhostTextView::OnEditUndo();
+ 	--GetDocument()->curUndo;
+ }
+ 
+@@ -648,7 +648,7 @@ void CMergeResultView::OnUpdateEditUndo(CCmdUI* pCmdUI)
+ 
+ void CMergeResultView::OnEditRedo()
+ {
+-	__super::OnEditRedo();
++	CGhostTextView::OnEditRedo();
+ 	++GetDocument()->curUndo;
+ }
+ 
+diff --git a/Src/MergeStatusBar.cpp b/Src/MergeStatusBar.cpp
+index 5ac81c9e2..81ceb40cf 100644
+--- a/Src/MergeStatusBar.cpp
++++ b/Src/MergeStatusBar.cpp
+@@ -96,7 +96,7 @@ CMergeStatusBar::~CMergeStatusBar()
+ 
+ BOOL CMergeStatusBar::Create(CWnd* pParentWnd)
+ {
+-	if (! __super::Create(pParentWnd, WS_CHILD | WS_VISIBLE | CBRS_BOTTOM, AFX_IDW_CONTROLBAR_FIRST+28))
++	if (! CBasicFlatStatusBar::Create(pParentWnd, WS_CHILD | WS_VISIBLE | CBRS_BOTTOM, AFX_IDW_CONTROLBAR_FIRST+28))
+ 		return FALSE;
+ 
+ 	SetIndicators(indicatorsBottom, sizeof(indicatorsBottom) / sizeof(UINT));
+diff --git a/Src/OpenFrm.cpp b/Src/OpenFrm.cpp
+index 08c9af2c0..93e4b89f8 100644
+--- a/Src/OpenFrm.cpp
++++ b/Src/OpenFrm.cpp
+@@ -41,7 +41,7 @@ COpenFrame::~COpenFrame()
+ BOOL COpenFrame::PreCreateWindow(CREATESTRUCT& cs)
+ {
+ 	// TODO: Modify the Window class or styles here by modifying the CREATESTRUCT cs
+-	if( !__super::PreCreateWindow(cs) )
++	if( !CMergeFrameCommon::PreCreateWindow(cs) )
+ 		return FALSE;
+ 	cs.style |= WS_CLIPCHILDREN;
+ 	return TRUE;
+@@ -109,7 +109,7 @@ void COpenFrame::OnWindowPosChanging(WINDOWPOS* lpwndpos)
+ 
+ void COpenFrame::ActivateFrame(int nCmdShow) 
+ {
+-	__super::ActivateFrame(nCmdShow);
++	CMergeFrameCommon::ActivateFrame(nCmdShow);
+ 	if (COpenView *const pView = static_cast<COpenView*>(GetActiveView()))
+ 	{
+ 		if (!IsZoomed())
+@@ -141,7 +141,7 @@ void COpenFrame::UpdateResources()
+ BOOL COpenFrame::DestroyWindow() 
+ {
+ 	SaveWindowState();
+-	return __super::DestroyWindow();
++	return CMergeFrameCommon::DestroyWindow();
+ }
+ 
+ // COpenFrame message handlers
+diff --git a/Src/OpenView.cpp b/Src/OpenView.cpp
+index f1d4b9758..e8220aca5 100644
+--- a/Src/OpenView.cpp
++++ b/Src/OpenView.cpp
+@@ -185,7 +185,7 @@ COpenView::~COpenView()
+ 
+ void COpenView::DoDataExchange(CDataExchange* pDX)
+ {
+-	__super::DoDataExchange(pDX);
++	CFormView::DoDataExchange(pDX);
+ 	//{{AFX_DATA_MAP(COpenView)
+ 	DDX_Control(pDX, IDC_EXT_COMBO, m_ctlExt);
+ 	DDX_Control(pDX, IDC_PATH0_COMBO, m_ctlPath[0]);
+@@ -213,7 +213,7 @@ BOOL COpenView::PreCreateWindow(CREATESTRUCT& cs)
+ 	//  the CREATESTRUCT cs
+ 	cs.style &= ~WS_BORDER;
+ 	cs.dwExStyle &= ~WS_EX_CLIENTEDGE;
+-	return __super::PreCreateWindow(cs);
++	return CFormView::PreCreateWindow(cs);
+ }
+ 
+ void COpenView::OnInitialUpdate()
+@@ -243,7 +243,7 @@ void COpenView::OnInitialUpdate()
+ 	if (DarkMode::isExperimentalActive())
+ 		WinMergeDarkMode::InvertLightness(m_image);
+ 
+-	__super::OnInitialUpdate();
++	CFormView::OnInitialUpdate();
+ 
+ 	// set caption to "swap paths" button
+ 	LOGFONT lf;
+@@ -498,7 +498,7 @@ void COpenView::OnPaint()
+ 	dc.LineTo(rc.right, rcStatus.top - 3);
+ 	dc.SelectObject(oldpen);
+ 
+-	__super::OnPaint();
++	CFormView::OnPaint();
+ }
+ 
+ LRESULT COpenView::OnThemeChanged()
+@@ -539,7 +539,7 @@ void COpenView::OnSettingChange(UINT uFlags, LPCTSTR lpszSection)
+ 
+ 		RedrawWindow(nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW | RDW_ERASE | RDW_ALLCHILDREN);
+ 	}
+-	__super::OnSettingChange(uFlags, lpszSection);
++	CFormView::OnSettingChange(uFlags, lpszSection);
+ }
+ 
+ void COpenView::OnLButtonUp(UINT nFlags, CPoint point)
+@@ -666,7 +666,7 @@ void COpenView::OnWindowPosChanged(WINDOWPOS* lpwndpos)
+ 			}
+ 		}
+ 	}
+-	__super::OnWindowPosChanged(lpwndpos);
++	CFormView::OnWindowPosChanged(lpwndpos);
+ }
+ 
+ void COpenView::OnDestroy()
+@@ -680,7 +680,7 @@ void COpenView::OnDestroy()
+ 		m_hTheme = nullptr;
+ 	}
+ 
+-	__super::OnDestroy();
++	CFormView::OnDestroy();
+ }
+ 
+ LRESULT COpenView::OnNcHitTest(CPoint point)
+@@ -694,7 +694,7 @@ LRESULT COpenView::OnNcHitTest(CPoint point)
+ 		if (PtInRect(&rc, point))
+ 			return HTRIGHT;
+ 	}
+-	return __super::OnNcHitTest(point);
++	return CFormView::OnNcHitTest(point);
+ }
+ 
+ /** 
+@@ -1581,7 +1581,7 @@ void COpenView::OnTimer(UINT_PTR nIDEvent)
+ 	if (nIDEvent == IDT_CHECKFILES || nIDEvent == IDT_RETRY)
+ 		UpdateButtonStates();
+ 
+-	__super::OnTimer(nIDEvent);
++	CFormView::OnTimer(nIDEvent);
+ }
+ 
+ /**
+@@ -1910,7 +1910,7 @@ void COpenView::TrimPaths()
+  */
+ void COpenView::OnActivate(UINT nState, CWnd* pWndOther, BOOL bMinimized)
+ {
+-	__super::OnActivate(nState, pWndOther, bMinimized);
++	CFormView::OnActivate(nState, pWndOther, bMinimized);
+ 
+ 	if (nState == WA_ACTIVE || nState == WA_CLICKACTIVE)
+ 		UpdateButtonStates();
+@@ -1922,7 +1922,7 @@ void COpenView::OnActivate(UINT nState, CWnd* pWndOther, BOOL bMinimized)
+  */
+ void COpenView::OnActivateView(BOOL bActivate, CView* pActivateView, CView* pDeactiveView)
+ {
+-	__super::OnActivateView(bActivate, pActivateView, pDeactiveView);
++	CFormView::OnActivateView(bActivate, pActivateView, pDeactiveView);
+ 	if (bActivate && m_bRecentComparesShown)
+ 		UpdateRecentCompares();
+ }
+@@ -2020,7 +2020,7 @@ void COpenView::OpenRecentCompare(int nItem)
+ 
+ void COpenView::OnSize(UINT nType, int cx, int cy)
+ {
+-	__super::OnSize(nType, cx, cy);
++	CFormView::OnSize(nType, cx, cy);
+ 	ResizeRecentComparesColumns();
+ }
+ 
+diff --git a/Src/OutputView.cpp b/Src/OutputView.cpp
+index 5eba7b72c..609edb9ba 100644
+--- a/Src/OutputView.cpp
++++ b/Src/OutputView.cpp
+@@ -55,7 +55,7 @@ BOOL COutputView::PreTranslateMessage(MSG* pMsg)
+ 		if (::TranslateAccelerator (m_hWnd, static_cast<CFrameWnd *>(AfxGetMainWnd())->GetDefaultAccelerator(), pMsg))
+ 			return TRUE;
+ 	}
+-	return __super::PreTranslateMessage(pMsg);
++	return CCrystalTextView::PreTranslateMessage(pMsg);
+ }
+ 
+ /////////////////////////////////////////////////////////////////////////////
+@@ -69,7 +69,7 @@ void COutputView::AssertValid() const
+ 
+ void COutputView::Dump(CDumpContext& dc) const
+ {
+-	__super::Dump(dc);
++	CCrystalTextView::Dump(dc);
+ }
+ 
+ COutputDoc* COutputView::GetDocument() // non-debug version is inline
+@@ -90,7 +90,7 @@ CCrystalTextBuffer* COutputView::LocateTextBuffer()
+ 
+ void COutputView::OnInitialUpdate()
+ {
+-	__super::OnInitialUpdate();
++	CCrystalTextView::OnInitialUpdate();
+ 	SetRevisionMarkWidth(0);
+ 	SetSelectionMargin(false);
+ 	SetFont(theApp.m_lfDiff);
+@@ -117,7 +117,7 @@ void COutputView::OnSettingChange(UINT uFlags, LPCTSTR lpszSection)
+ {
+ 	if (WinMergeDarkMode::IsImmersiveColorSet(lpszSection))
+ 		DarkMode::setDarkScrollBar(GetSafeHwnd());
+-	__super::OnSettingChange(uFlags, lpszSection);
++	CCrystalTextView::OnSettingChange(uFlags, lpszSection);
+ }
+ 
+ void COutputView::OnClearAll()
+diff --git a/Src/TrDialogs.cpp b/Src/TrDialogs.cpp
+index feced5ea9..cd324b746 100644
+--- a/Src/TrDialogs.cpp
++++ b/Src/TrDialogs.cpp
+@@ -30,7 +30,7 @@ void StaticDlgUtils::WildcardRemoveDuplicatePatterns(String& patterns)
+ BOOL CTrDialog::OnInitDialog()
+ {
+ 	I18n::TranslateDialog(m_hWnd);
+-	__super::OnInitDialog();
++	CDialog::OnInitDialog();
+ 	DarkMode::setDarkWndSafeEx(GetSafeHwnd(), true);
+ 	return TRUE;
+ }
+@@ -38,19 +38,19 @@ BOOL CTrDialog::OnInitDialog()
+ void CTrDialog::OnOK()
+ {
+ 	RootLogger::Info(GetTitleText() + _T(": ") + _("OK"));
+-	__super::OnOK();
++	CDialog::OnOK();
+ }
+ 
+ void CTrDialog::OnCancel()
+ {
+ 	RootLogger::Info(GetTitleText() + _T(": ") + _("Cancel"));
+-	__super::OnCancel();
++	CDialog::OnCancel();
+ }
+ 
+ BOOL CTrPropertyPage::OnInitDialog()
+ {
+ 	I18n::TranslateDialog(m_hWnd);
+-	__super::OnInitDialog();
++	CPropertyPage::OnInitDialog();
+ 	if (HWND hSelf = GetSafeHwnd())
+ 	{
+ 		DarkMode::setWindowCtlColorSubclass(hSelf);
+@@ -64,19 +64,19 @@ BOOL CTrPropertyPage::OnInitDialog()
+ void CTrPropertyPage::OnOK()
+ {
+ 	RootLogger::Info(GetTitleText() + _T(": ") + _("OK"));
+-	__super::OnOK();
++	CPropertyPage::OnOK();
+ }
+ 
+ void CTrPropertyPage::OnCancel()
+ {
+ 	RootLogger::Info(GetTitleText() + _T(": ") + _("Cancel"));
+-	__super::OnCancel();
++	CPropertyPage::OnCancel();
+ }
+ 
+ BOOL CTrDialogBar::Create(CWnd* pParentWnd, LPCTSTR lpszTemplateName,
+ 	UINT nStyle, UINT nID)
+ {
+-	BOOL bSucceeded = __super::Create(pParentWnd, lpszTemplateName, nStyle, nID);
++	BOOL bSucceeded = CDialogBar::Create(pParentWnd, lpszTemplateName, nStyle, nID);
+ 	if (bSucceeded)
+ 	{
+ 		I18n::TranslateDialog(m_hWnd);
+@@ -93,7 +93,7 @@ BOOL CTrDialogBar::Create(CWnd* pParentWnd, LPCTSTR lpszTemplateName,
+ BOOL CTrDialogBar::Create(CWnd* pParentWnd, UINT nIDTemplate,
+ 	UINT nStyle, UINT nID)
+ {
+-	BOOL bSucceeded = __super::Create(pParentWnd, nIDTemplate, nStyle, nID);
++	BOOL bSucceeded = CDialogBar::Create(pParentWnd, nIDTemplate, nStyle, nID);
+ 	if (bSucceeded)
+ 	{
+ 		I18n::TranslateDialog(m_hWnd);
+diff --git a/Src/WMGotoDlg.cpp b/Src/WMGotoDlg.cpp
+index ceca239d0..8dd215ec4 100644
+--- a/Src/WMGotoDlg.cpp
++++ b/Src/WMGotoDlg.cpp
+@@ -76,7 +76,7 @@ WMGotoDlg::Impl::Impl(WMGotoDlg *p, CWnd* pParent /*= nullptr*/)
+  */
+ BOOL WMGotoDlg::Impl::OnInitDialog()
+ {
+-	__super::OnInitDialog();
++	CTrDialog::OnInitDialog();
+ 
+ 	if (m_p->m_nFiles < 3)
+ 		EnableDlgItem(IDC_WMGOTO_FILEMIDDLE, false);
+diff --git a/Src/WebPageDiffFrm.cpp b/Src/WebPageDiffFrm.cpp
+index 2d3988e82..7a969b45f 100644
+--- a/Src/WebPageDiffFrm.cpp
++++ b/Src/WebPageDiffFrm.cpp
+@@ -1719,6 +1719,6 @@ void CWebPageDiffFrame::OnSettingChange(UINT uFlags, LPCTSTR lpszSection)
+ 			::InvalidateRect(hPane, nullptr, TRUE);
+ 		}
+ 	}
+-	__super::OnSettingChange(uFlags, lpszSection);
++	CMergeFrameCommon::OnSettingChange(uFlags, lpszSection);
+ }
+ 

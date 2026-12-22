@@ -1,0 +1,563 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 21:39:48 +0200
+Subject: [PATCH] Add a CMake build for MinGW-w64
+
+WinMerge.sln needs Visual C++. This builds WinMergeU.exe, FolderCompare and
+UnitTests with GCC or Clang, against packaged libraries instead of the
+copies in Externals, and against clang-retro MFC, an MFC that those
+compilers can build.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ CMakeLists.txt | 540 +++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 540 insertions(+)
+ create mode 100644 CMakeLists.txt
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+new file mode 100644
+index 000000000..b20599cbc
+--- /dev/null
++++ b/CMakeLists.txt
+@@ -0,0 +1,540 @@
++cmake_minimum_required(VERSION 3.25)
++project(WinMerge LANGUAGES C CXX RC)
++
++# Builds WinMergeU.exe with GCC or Clang for MinGW-w64, against packaged
++# libraries and an MFC that those compilers can build: clang-retro MFC.
++# Visual C++ builds use WinMerge.sln.
++
++set(CMAKE_CXX_STANDARD 17)
++set(CMAKE_CXX_STANDARD_REQUIRED ON)
++
++option(WINMERGE_BUILD_TESTS "Build FolderCompare and UnitTests" OFF)
++
++include(GNUInstallDirs)
++
++find_package(Boost REQUIRED CONFIG)
++find_package(Poco REQUIRED COMPONENTS Foundation XML)
++# Poco's MinGW build exports WINVER=0x500 to whatever links to it, which
++# hides the newer half of the Windows API.
++get_target_property(poco_defs Poco::Foundation INTERFACE_COMPILE_DEFINITIONS)
++list(FILTER poco_defs EXCLUDE REGEX "^WINVER=")
++set_target_properties(Poco::Foundation PROPERTIES INTERFACE_COMPILE_DEFINITIONS "${poco_defs}")
++find_package(PkgConfig REQUIRED)
++pkg_check_modules(TREE_SITTER REQUIRED IMPORTED_TARGET tree-sitter)
++find_path(MFC_INCLUDE_DIR afxwin.h PATH_SUFFIXES mfc REQUIRED)
++find_library(MFC_LIBRARY mfcu REQUIRED)
++
++find_program(RE2C re2c REQUIRED)
++find_program(LEMON lemon REQUIRED)
++find_program(WIDL widl REQUIRED)
++
++set(gen ${CMAKE_CURRENT_BINARY_DIR}/gen)
++file(MAKE_DIRECTORY ${gen})
++
++# The lexer and parser of filter expressions.
++add_custom_command(
++  OUTPUT ${gen}/FilterLexer.cpp
++  COMMAND ${RE2C} ${CMAKE_CURRENT_SOURCE_DIR}/Src/FilterEngine/FilterLexer.re
++    -o ${gen}/FilterLexer.cpp
++  DEPENDS Src/FilterEngine/FilterLexer.re)
++add_custom_command(
++  OUTPUT ${gen}/FilterParser.c ${gen}/FilterParser.h
++  COMMAND ${LEMON} -q -d${gen} ${CMAKE_CURRENT_SOURCE_DIR}/Src/FilterEngine/FilterParser.y
++  DEPENDS Src/FilterEngine/FilterParser.y)
++set_source_files_properties(Src/FilterEngine/FilterParser.cpp PROPERTIES
++  OBJECT_DEPENDS ${gen}/FilterParser.c)
++
++# Everything that needs no MFC: the comparison engines, the filters and
++# the syntax parsers.
++file(GLOB syntax_parsers CONFIGURE_DEPENDS Externals/crystaledit/editlib/parsers/*.cpp)
++add_library(winmergecore STATIC
++  ${gen}/FilterLexer.cpp
++  ${syntax_parsers}
++  Externals/crystaledit/editlib/CrystalLineSyntaxParser.cpp
++  Externals/crystaledit/editlib/SyntaxParserRegistry.cpp
++  Externals/crystaledit/editlib/TextDefinition.cpp
++  Externals/crystaledit/editlib/utils/fpattern.cpp
++  Externals/crystaledit/editlib/utils/icu.cpp
++  Externals/crystaledit/editlib/utils/string_util.cpp
++  Externals/xdiff/xdiffi.c
++  Externals/xdiff/xemit.c
++  Externals/xdiff/xhistogram.c
++  Externals/xdiff/xmerge.c
++  Externals/xdiff/xnone.c
++  Externals/xdiff/xpatience.c
++  Externals/xdiff/xprepare.c
++  Externals/xdiff/xutils.c
++  Src/codepage_detect.cpp
++  Src/Common/charsets.c
++  Src/Common/cio.cpp
++  Src/Common/coretools.cpp
++  Src/Common/Environment.cpp
++  Src/Common/ExConverter.cpp
++  Src/Common/locality.cpp
++  Src/Common/lwdisp.c
++  Src/Common/multiformatText.cpp
++  Src/Common/OptionsMgr.cpp
++  Src/Common/PathContext.cpp
++  Src/Common/paths.cpp
++  Src/Common/RegKey.cpp
++  Src/Common/RegOptionsMgr.cpp
++  Src/Common/ShellFileOperations.cpp
++  Src/Common/unicoder.cpp
++  Src/Common/UnicodeString.cpp
++  Src/Common/UniFile.cpp
++  Src/Common/varprop.cpp
++  Src/Common/VersionInfo.cpp
++  Src/CompareEngines/BinaryCompare.cpp
++  Src/CompareEngines/ByteComparator.cpp
++  Src/CompareEngines/ByteCompare.cpp
++  Src/CompareEngines/ExistenceCompare.cpp
++  Src/CompareEngines/FullQuickCompare.cpp
++  Src/CompareEngines/ImageCompare.cpp
++  Src/CompareEngines/TimeSizeCompare.cpp
++  Src/CompareEngines/Wrap_DiffUtils.cpp
++  Src/CompareOptions.cpp
++  Src/CompareStats.cpp
++  Src/DiffContext.cpp
++  Src/DiffFileData.cpp
++  Src/DiffFileInfo.cpp
++  Src/DiffItem.cpp
++  Src/DiffItemList.cpp
++  Src/DiffList.cpp
++  Src/DiffThread.cpp
++  Src/diffutils/GnuVersion.c
++  Src/diffutils/lib/cmpbuf.c
++  Src/diffutils/src/analyze.c
++  Src/diffutils/src/context.c
++  Src/diffutils/src/Diff.cpp
++  Src/diffutils/src/ed.c
++  Src/diffutils/src/ifdef.c
++  Src/diffutils/src/io.c
++  Src/diffutils/src/mystat.cpp
++  Src/diffutils/src/normal.c
++  Src/diffutils/src/side.c
++  Src/diffutils/src/util.c
++  Src/DiffWrapper.cpp
++  Src/DirItem.cpp
++  Src/DirScan.cpp
++  Src/DirTravel.cpp
++  Src/DirViewColItems.cpp
++  Src/DirWatcher.cpp
++  Src/FileFilter.cpp
++  Src/FileFilterHelper.cpp
++  Src/FileFilterMgr.cpp
++  Src/FileFlags.cpp
++  Src/FileTextEncoding.cpp
++  Src/FileTransform.cpp
++  Src/FileVersion.cpp
++  Src/FilterEngine/FileContentRef.cpp
++  Src/FilterEngine/FilterExpression.cpp
++  Src/FilterEngine/FilterExpressionNodes.cpp
++  Src/FilterEngine/FilterParser.cpp
++  Src/FilterEngine/FolderStats.cpp
++  Src/FilterEngine/FunctionNodeProperty.cpp
++  Src/FilterEngine/ReplaceList.cpp
++  Src/FilterErrorMessages.cpp
++  Src/FilterList.cpp
++  Src/FolderCmp.cpp
++  Src/HashCalc.cpp
++  Src/LineFiltersList.cpp
++  Src/Logger.cpp
++  Src/markdown.cpp
++  Src/MergeAppCOMClass.cpp
++  Src/MergeCmdLineInfo.cpp
++  Src/MovedBlocks.cpp
++  Src/MovedLines.cpp
++  Src/PatchHTML.cpp
++  Src/PluginManager.cpp
++  Src/Plugins.cpp
++  Src/ProjectFile.cpp
++  Src/PropertySystem.cpp
++  Src/RenameMoveDetection.cpp
++  Src/stringdiffs.cpp
++  Src/SubstitutionFiltersList.cpp
++  Src/SubstitutionList.cpp
++  Src/SyntaxParserHelper.cpp
++  Src/TableProps.cpp
++  Src/TempFile.cpp
++  Src/TreeSitterParser.cpp
++  Src/xdiff_gnudiff_compat.cpp
++)
++target_include_directories(winmergecore PUBLIC
++  ${gen}
++  Src
++  Src/CompareEngines
++  Src/Common
++  Src/FilterEngine
++  Src/diffutils
++  Src/diffutils/lib
++  Src/diffutils/src
++  Externals/crystaledit/editlib)
++target_compile_definitions(winmergecore PUBLIC
++  UNICODE _UNICODE WIN32 _WINDOWS EDITPADC_CLASS=
++  WINVER=0x0A00 _WIN32_WINNT=0x0A00)
++target_link_libraries(winmergecore PUBLIC
++  Boost::headers Poco::Foundation Poco::XML PkgConfig::TREE_SITTER
++  bcrypt imm32 ole32 oleaut32 propsys shlwapi uuid version)
++
++# The resources. Merge.rc's NC_(context, text) pastes two string literals
++# into one, "context""text", which only Visual C++'s preprocessor does.
++# Write the pasted form out for the others.
++file(READ Src/Merge.rc merge_rc)
++string(REGEX REPLACE "NC_\\((\"([^\"]|\"\")*\"),[ \t]*(\"([^\"]|\"\")*\")\\)" "\"\\\\x01\"\\1\\3"
++  merge_rc "${merge_rc}")
++file(CONFIGURE OUTPUT gen/Merge.rc CONTENT "${merge_rc}" @ONLY)
++set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS Src/Merge.rc)
++# What the Visual C++ linker embeds by itself.
++file(CONFIGURE OUTPUT gen/manifest.rc CONTENT
++  "1 24 \"${CMAKE_CURRENT_SOURCE_DIR}/Src/res/WinMerge.exe.manifest\"\n")
++# The type library of the interface plugins call back into. widl reads the
++# stdole2.tlb of Windows, but not the older stdole32.tlb.
++file(READ Src/MergeAppLib.idl idl)
++string(REPLACE "stdole32.tlb" "stdole2.tlb" idl "${idl}")
++file(CONFIGURE OUTPUT gen/MergeAppLib.idl CONTENT "${idl}" @ONLY)
++file(TO_CMAKE_PATH "$ENV{SystemRoot}/System32" system32)
++add_custom_command(
++  OUTPUT ${gen}/Merge.tlb
++  COMMAND ${WIDL} -m64 -t -o ${gen}/Merge.tlb "-L${system32}" ${gen}/MergeAppLib.idl
++  DEPENDS ${gen}/MergeAppLib.idl)
++file(GLOB resources CONFIGURE_DEPENDS Src/res/*)
++set_source_files_properties(${gen}/Merge.rc PROPERTIES
++  # The font dialog's "Show more fonts" link; mingw-w64's dlgs.h lacks it.
++  COMPILE_DEFINITIONS IDC_MANAGE_LINK=1592
++  OBJECT_DEPENDS "${gen}/Merge.tlb;${CMAKE_CURRENT_SOURCE_DIR}/Src/Merge2.rc;${resources}")
++
++add_executable(WinMergeU WIN32
++  ${gen}/Merge.rc
++  ${gen}/manifest.rc
++  Externals/crystaledit/editlib/ccrystaleditview.cpp
++  Externals/crystaledit/editlib/ccrystaltextbuffer.cpp
++  Externals/crystaledit/editlib/ccrystaltextmarkers.cpp
++  Externals/crystaledit/editlib/ccrystaltextview.cpp
++  Externals/crystaledit/editlib/ccrystaltextview2.cpp
++  Externals/crystaledit/editlib/crystalparser.cpp
++  Externals/crystaledit/editlib/dialogs/ceditreplacedlg.cpp
++  Externals/crystaledit/editlib/dialogs/cfindtextdlg.cpp
++  Externals/crystaledit/editlib/dialogs/chcondlg.cpp
++  Externals/crystaledit/editlib/dialogs/ctextmarkerdlg.cpp
++  Externals/crystaledit/editlib/dialogs/gotodlg.cpp
++  Externals/crystaledit/editlib/dialogs/memcombo.cpp
++  Externals/crystaledit/editlib/FindTextHelper.cpp
++  Externals/crystaledit/editlib/LineInfo.cpp
++  Externals/crystaledit/editlib/renderers/ccrystalrendererdirectwrite.cpp
++  Externals/crystaledit/editlib/renderers/ccrystalrenderergdi.cpp
++  Externals/crystaledit/editlib/SyntaxColors.cpp
++  Externals/crystaledit/editlib/UndoRecord.cpp
++  Externals/crystaledit/editlib/utils/cregexp.cpp
++  Externals/crystaledit/editlib/utils/cregexp_poco.cpp
++  Externals/crystaledit/editlib/utils/cs2cs.cpp
++  Externals/crystaledit/editlib/utils/filesup.cpp
++  Externals/crystaledit/editlib/utils/hqbitmap.cpp
++  Externals/crystaledit/editlib/utils/wcwidth.cpp
++  Externals/crystaledit/editlib/ViewableWhitespace.cpp
++  Src/7zCommon.cpp
++  Src/AboutDlg.cpp
++  Src/ArchiveDlg.cpp
++  Src/ArchiveTool.cpp
++  Src/BasicFlatStatusBar.cpp
++  Src/ClipboardHistory.cpp
++  Src/ClipboardHistoryMenu.cpp
++  Src/ColorSchemes.cpp
++  Src/Common/AccentColor.cpp
++  Src/Common/BCMenu.cpp
++  Src/Common/Bitmap.cpp
++  Src/Common/Clipboard.cpp
++  Src/Common/CMoveConstraint.cpp
++  Src/Common/ColorButton.cpp
++  Src/Common/Concurrent.cpp
++  Src/Common/IniOptionsMgr.cpp
++  Src/Common/LanguageSelect.cpp
++  Src/Common/MDITabBar.cpp
++  Src/Common/MessageBoxDialog.cpp
++  Src/Common/PidlContainer.cpp
++  Src/Common/PreferencesDlg.cpp
++  Src/Common/PropertyPageHost.cpp
++  Src/Common/RoundedRectWithShadow.cpp
++  Src/Common/scbarcf.cpp
++  Src/Common/scbarg.cpp
++  Src/Common/Shell.cpp
++  Src/Common/ShellContextMenu.cpp
++  Src/Common/sizecbar.cpp
++  Src/Common/SortHeaderCtrl.cpp
++  Src/Common/SplitterWndEx.cpp
++  Src/Common/SuperComboBox.cpp
++  Src/Common/SysColorHook.cpp
++  Src/Common/ValidatingEdit.cpp
++  Src/CompareStatisticsDlg.cpp
++  Src/ComparisonResultFilterDlg.cpp
++  Src/ConfigLog.cpp
++  Src/ConfirmFolderCopyDlg.cpp
++  Src/ConflictFileParser.cpp
++  Src/CrashLogger/CrashLogger.cpp
++  Src/DiffImageListUtils.cpp
++  Src/DiffTextBuffer.cpp
++  Src/DiffViewBar.cpp
++  Src/DirActions.cpp
++  Src/DirAdditionalPropertiesDlg.cpp
++  Src/DirCmpReport.cpp
++  Src/DirCmpReportDlg.cpp
++  Src/DirColsDlg.cpp
++  Src/DirCompProgressBar.cpp
++  Src/DirDoc.cpp
++  Src/DirFilterBar.cpp
++  Src/DirFrame.cpp
++  Src/DirSelectFilesDlg.cpp
++  Src/DirView.cpp
++  Src/dllpstub.cpp
++  Src/DropHandler.cpp
++  Src/EditorFilepathBar.cpp
++  Src/EditPluginDlg.cpp
++  Src/EncodingErrorBar.cpp
++  Src/FileActionScript.cpp
++  Src/FileCmpReport.cpp
++  Src/FileCmpReportDlg.cpp
++  Src/FileFilterHelperMenu.cpp
++  Src/FileFiltersDlg.cpp
++  Src/FileOrFolderSelect.cpp
++  Src/FilepathEdit.cpp
++  Src/FileSaveHelper.cpp
++  Src/FilterConditionDlg.cpp
++  Src/FilterHelperMenuBase.cpp
++  Src/FilterMenuHelpers.cpp
++  Src/FiltersPropertySheet.cpp
++  Src/FrameWndHelper.cpp
++  Src/GhostTextBuffer.cpp
++  Src/GhostTextView.cpp
++  Src/HexMergeDoc.cpp
++  Src/HexMergeFrm.cpp
++  Src/HexMergeView.cpp
++  Src/I18nGUI.cpp
++  Src/ImgMergeFrm.cpp
++  Src/InternalPlugins.cpp
++  Src/JumpList.cpp
++  Src/LineFilterBar.cpp
++  Src/LineFilterHelper.cpp
++  Src/LineFilterHelperMenu.cpp
++  Src/LineFiltersDlg.cpp
++  Src/LoadSaveCodepageDlg.cpp
++  Src/LocationBar.cpp
++  Src/LocationView.cpp
++  Src/MainFrm.cpp
++  Src/MatchInsideDlg.cpp
++  Src/MenuBar.cpp
++  Src/Merge.cpp
++  Src/Merge7zFormatMergePluginImpl.cpp
++  Src/Merge7zFormatShellImpl.cpp
++  Src/MergeApp.cpp
++  Src/MergeDoc.cpp
++  Src/MergeDocDiffCopy.cpp
++  Src/MergeDocDiffSync.cpp
++  Src/MergeDocEncoding.cpp
++  Src/MergeDocLineDiffs.cpp
++  Src/MergeDocResultPane.cpp
++  Src/MergeEditFrm.cpp
++  Src/MergeEditSplitterView.cpp
++  Src/MergeEditView.cpp
++  Src/MergeFrameCommon.cpp
++  Src/MergeLogger.cpp
++  Src/MergeResultBar.cpp
++  Src/MergeResultContainer.cpp
++  Src/MergeResultStatusBar.cpp
++  Src/MergeResultTextBuffer.cpp
++  Src/MergeResultView.cpp
++  Src/MergeStatusBar.cpp
++  Src/MergeTextFormatter.cpp
++  Src/MouseHook.cpp
++  Src/MruHelper.cpp
++  Src/MyColorDialog.cpp
++  Src/MyFontDialog.cpp
++  Src/MyReBar.cpp
++  Src/OpenDoc.cpp
++  Src/OpenFrm.cpp
++  Src/OpenTableDlg.cpp
++  Src/OpenView.cpp
++  Src/OptionsCustomColors.cpp
++  Src/OptionsDiffColors.cpp
++  Src/OptionsDiffOptions.cpp
++  Src/OptionsDirColors.cpp
++  Src/OptionsEditorSyntax.cpp
++  Src/OptionsFont.cpp
++  Src/OptionsInit.cpp
++  Src/OptionsPanel.cpp
++  Src/OptionsProject.cpp
++  Src/OptionsSyntaxColors.cpp
++  Src/OutputBar.cpp
++  Src/OutputDoc.cpp
++  Src/OutputView.cpp
++  Src/PatchDlg.cpp
++  Src/PatchTool.cpp
++  Src/PluginMenu.cpp
++  Src/PluginsListDlg.cpp
++  Src/PropArchive.cpp
++  Src/PropBackups.cpp
++  Src/PropCodepage.cpp
++  Src/PropColorSchemes.cpp
++  Src/PropCompare.cpp
++  Src/PropCompareBinary.cpp
++  Src/PropCompareFolder.cpp
++  Src/PropCompareImage.cpp
++  Src/PropCompareTable.cpp
++  Src/PropCompareWebPage.cpp
++  Src/PropDirColors.cpp
++  Src/PropEditor.cpp
++  Src/PropEditorCompareMerge.cpp
++  Src/PropEditorSyntax.cpp
++  Src/PropertySystemMenu.cpp
++  Src/PropGeneral.cpp
++  Src/PropMarkerColors.cpp
++  Src/PropMergeColors.cpp
++  Src/PropMessageBoxes.cpp
++  Src/PropProject.cpp
++  Src/PropRegistry.cpp
++  Src/PropShell.cpp
++  Src/PropSyntaxColors.cpp
++  Src/PropSysColors.cpp
++  Src/PropTextColors.cpp
++  Src/ReplaceListHelper.cpp
++  Src/SaveClosingDlg.cpp
++  Src/SelectPluginDlg.cpp
++  Src/SharedFilterDlg.cpp
++  Src/SplitterPositions.cpp
++  Src/StdAfx.cpp
++  Src/SubeditList.cpp
++  Src/SubstitutionFiltersDlg.cpp
++  Src/Test.cpp
++  Src/TestFilterDlg.cpp
++  Src/TestMain.cpp
++  Src/TitleBarHelper.cpp
++  Src/ToolbarButtons.cpp
++  Src/TrDialogs.cpp
++  Src/WebPageDiffFrm.cpp
++  Src/WildcardDropList.cpp
++  Src/WindowListCtrl.cpp
++  Src/WindowsManager.cpp
++  Src/WindowsManagerDialog.cpp
++  Src/WinRtLoader.cpp
++  Src/WMGotoDlg.cpp
++)
++target_include_directories(WinMergeU BEFORE PRIVATE ${MFC_INCLUDE_DIR})
++target_include_directories(WinMergeU PRIVATE Src/CrashLogger)
++# As in Merge.vcxproj. MFC and the Windows headers are most of each source.
++target_precompile_headers(WinMergeU PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/Src/StdAfx.h>")
++target_compile_definitions(WinMergeU PRIVATE
++  WIN64 _AFX_NO_MFC_CONTROLS_IN_DIALOGS
++  # Gives mingw-w64's _com_ptr_t its nullptr constructor.
++  _NATIVE_NULLPTR_SUPPORTED
++  # Boost.Range is for MFC's lists here; its forward declarations of ATL's
++  # strings do not match clang-retro's.
++  BOOST_RANGE_ATL_NO_COLLECTIONS)
++# afxwin.h asks the linker for the library by name as well.
++cmake_path(GET MFC_LIBRARY PARENT_PATH mfc_libdir)
++target_link_directories(WinMergeU PRIVATE ${mfc_libdir})
++target_link_libraries(WinMergeU PRIVATE winmergecore ${MFC_LIBRARY}
++  advapi32 comctl32 comdlg32 dwmapi gdi32 gdiplus htmlhelp iphlpapi msimg32
++  oledlg shell32 urlmon user32 uxtheme windowscodecs wininet winspool)
++
++# What WinMerge loads or runs from lib/winmerge when it is there. These are
++# submodules, so an archive of the source has them only when they are added.
++set(libdir ${CMAKE_INSTALL_LIBDIR}/winmerge)
++if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Externals/darkmodelib/src/MergeDarkMode.cpp)
++  file(GLOB darkmode_sources CONFIGURE_DEPENDS Externals/darkmodelib/src/*.cpp)
++  add_library(darkmode MODULE ${darkmode_sources}
++    Externals/darkmodelib/src/dmlib.def Externals/darkmodelib/src/dmlib.rc)
++  set_target_properties(darkmode PROPERTIES PREFIX "")
++  # Its InvertLightness works on ATL's CImage.
++  target_include_directories(darkmode PRIVATE Externals/darkmodelib/include ${MFC_INCLUDE_DIR})
++  target_compile_features(darkmode PRIVATE cxx_std_20)
++  target_compile_definitions(darkmode PRIVATE UNICODE _UNICODE)
++  target_link_libraries(darkmode PRIVATE
++    advapi32 comctl32 dwmapi gdi32 gdiplus ole32 oleaut32 shlwapi uuid uxtheme)
++  install(TARGETS darkmode LIBRARY DESTINATION ${libdir}/darkmodelib)
++endif()
++if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Externals/cliphcat/src/cliphcat.cpp)
++  add_executable(cliphcat
++    Externals/cliphcat/src/cliphcat.cpp Externals/cliphcat/src/WinRtLoader.cpp)
++  target_compile_features(cliphcat PRIVATE cxx_std_20)
++  target_compile_definitions(cliphcat PRIVATE UNICODE _UNICODE)
++  target_compile_options(cliphcat PRIVATE -include cstdint)
++  target_link_libraries(cliphcat PRIVATE gdiplus ole32 oleaut32 runtimeobject shlwapi windowscodecs)
++  install(TARGETS cliphcat RUNTIME DESTINATION ${libdir})
++endif()
++
++# GetProgPath() looks for share/winmerge next to bin.
++set(datadir ${CMAKE_INSTALL_DATAROOTDIR}/winmerge)
++install(TARGETS WinMergeU RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
++install(DIRECTORY ColorSchemes DESTINATION ${datadir} FILES_MATCHING PATTERN *.ini)
++install(DIRECTORY Filters DESTINATION ${datadir} FILES_MATCHING PATTERN *.flt PATTERN *.tmpl)
++install(DIRECTORY Translations/WinMerge/ DESTINATION ${datadir}/Languages FILES_MATCHING PATTERN *.po)
++file(GLOB scriptlets CONFIGURE_DEPENDS Plugins/dlls/*.sct)
++install(FILES Plugins/Plugins.xml ${scriptlets} DESTINATION ${datadir}/MergePlugins)
++install(DIRECTORY Plugins/Commands DESTINATION ${datadir})
++install(FILES Src/res/splash.png DESTINATION ${datadir}/Resources)
++install(FILES Docs/Users/Contributors.txt DESTINATION ${datadir})
++install(FILES Docs/Users/ReadMe.txt Docs/Users/ReleaseNotes.html Docs/Users/ChangeLog.html
++  Docs/Users/GPL.rtf DESTINATION ${datadir}/Docs)
++
++if(WINMERGE_BUILD_TESTS)
++  enable_testing()
++  find_package(GTest REQUIRED CONFIG)
++
++  add_executable(FolderCompare Testing/FolderCompare/FolderCompare.cpp Testing/FolderCompare/misc.cpp)
++  target_include_directories(FolderCompare PRIVATE Testing/FolderCompare)
++  target_link_libraries(FolderCompare PRIVATE winmergecore)
++
++  # The tests look for their data next to the program, and from the
++  # directory it is in.
++  add_executable(UnitTests
++    Testing/GoogleTest/BinaryCompare/BinaryCompare_test.cpp
++    Testing/GoogleTest/ByteCompare/ByteCompare_test.cpp
++    Testing/GoogleTest/CmdLine/MergeCmdLine_test.cpp
++    Testing/GoogleTest/DiffCode/DiffCode_test.cpp
++    Testing/GoogleTest/DIffItemList/DiffItemList_test.cpp
++    Testing/GoogleTest/diffutils/mystat_test.cpp
++    Testing/GoogleTest/DiffWrapper/DiffWrapper_test.cpp
++    Testing/GoogleTest/DirItem/DirItem_test.cpp
++    Testing/GoogleTest/DirWatcher/DirWatcher_test.cpp
++    Testing/GoogleTest/Encoding/charsets_test.cpp
++    Testing/GoogleTest/Encoding/codepage_detect_test.cpp
++    Testing/GoogleTest/Environment/Environemt_test.cpp
++    Testing/GoogleTest/ExistenceCompare/ExistenceCompare_test.cpp
++    Testing/GoogleTest/FileFilter/FileFilterHelper_test.cpp
++    Testing/GoogleTest/FileVersion/FileVersion_test.cpp
++    Testing/GoogleTest/FilterEngine/FilterExpression_test.cpp
++    Testing/GoogleTest/FullQuickCompare/FullQuickCompare_test.cpp
++    Testing/GoogleTest/ImageCompare/ImageCompare_test.cpp
++    Testing/GoogleTest/markdown/markdown_test.cpp
++    Testing/GoogleTest/MoveDetection/RenameMoveDetection_test.cpp
++    Testing/GoogleTest/multiformatText/multiformatText_test.cpp
++    Testing/GoogleTest/OptionsMgr/RegOptionsMgr_test.cpp
++    Testing/GoogleTest/OptionsMgr/VariantValue_test.cpp
++    Testing/GoogleTest/Paths/paths_test.cpp
++    Testing/GoogleTest/Plugins/Plugins_test.cpp
++    Testing/GoogleTest/ProjectFile/ProjectFile_test_LeftAndRight.cpp
++    Testing/GoogleTest/ProjectFile/ProjectFile_test_LeftAndRightNonRecursive.cpp
++    Testing/GoogleTest/ProjectFile/ProjectFile_test_LeftAndRightRecursive.cpp
++    Testing/GoogleTest/ProjectFile/ProjectFile_test_PathsAndFilter.cpp
++    Testing/GoogleTest/ProjectFile/ProjectFile_test_SimpleLeft.cpp
++    Testing/GoogleTest/ProjectFile/ProjectFile_test_SimpleRight.cpp
++    Testing/GoogleTest/PropertySystem/PropertySystem_test.cpp
++    Testing/GoogleTest/ShellFileOperations/ShellFileOperations_test.cpp
++    Testing/GoogleTest/StringDiffs/stringdiffs_test.cpp
++    Testing/GoogleTest/StringDiffs/stringdiffs_test_adds.cpp
++    Testing/GoogleTest/StringDiffs/stringdiffs_test_bugs.cpp
++    Testing/GoogleTest/StringDiffs/stringdiffs_test_bytelevel.cpp
++    Testing/GoogleTest/SubstitutionList/SubstitutionList_test.cpp
++    Testing/GoogleTest/TimeSizeCompare/TimeSizeCompare_test.cpp
++    Testing/GoogleTest/unicoder/unicoder_test.cpp
++    Testing/GoogleTest/UnicodeString/UnicodeString_test.cpp
++    Testing/GoogleTest/UnitTests/diffutils/util_test.cpp
++    Testing/GoogleTest/UnitTests/misc.cpp
++    Testing/GoogleTest/UnitTests/test_main.cpp
++    Testing/GoogleTest/xdiff/xutils_test.cpp
++  )
++  target_include_directories(UnitTests PRIVATE Testing/GoogleTest/UnitTests)
++  target_link_libraries(UnitTests PRIVATE winmergecore GTest::gtest)
++  target_link_options(UnitTests PRIVATE -municode)
++  set(unittests_dir ${CMAKE_CURRENT_SOURCE_DIR}/Testing/GoogleTest/UnitTests)
++  set_target_properties(UnitTests PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${unittests_dir})
++  add_test(NAME UnitTests COMMAND UnitTests --gtest_brief=1 WORKING_DIRECTORY ${unittests_dir})
++endif()

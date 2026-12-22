@@ -1,0 +1,18 @@
+Build darkmodelib without <xutility>.
+
+<xutility> is an internal header of Visual C++'s standard library. Nothing in
+the file needs it.
+
+Upstream: not submitted
+Applies-to: all environments
+
+--- a/Externals/darkmodelib/src/MergeDarkMode.cpp
++++ b/Externals/darkmodelib/src/MergeDarkMode.cpp
+@@ -16,7 +16,6 @@
+ #include <tchar.h>
+ #include <limits>
+ #include <cmath>
+-#include <xutility>
+ 
+ // SDK 10.0.19041's GDI+ headers use the Win32 min/max macros despite
+ // NOMINMAX being enabled by StdAfx.h. Supply them only while including ATL/GDI+.

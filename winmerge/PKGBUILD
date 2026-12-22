@@ -1,0 +1,145 @@
+# Maintainer: Joan Karadimov <joan.karadimov@gmail.com>
+
+_realname=winmerge
+pkgbase=mingw-w64-${_realname}
+pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
+pkgver=2.16.60.2
+pkgrel=1
+# Submodules, at the commits of the release.
+_cliphcat_commit=8205db8a18ce664aa32ceb2aa6c107509b503a13
+_darkmodelib_commit=570c94f6902ee0c37d336d9c43f1254e8d13b9ae
+pkgdesc="Compare and merge files and folders (mingw-w64)"
+arch=('any')
+mingw_arch=('ucrt64' 'clang64')
+url='https://winmerge.org/'
+msys2_repository_url='https://github.com/WinMerge/winmerge'
+msys2_references=(
+  'anitya: 389957'
+  'cpe: cpe:/a:winmerge:winmerge'
+)
+# MPL-2.0 is darkmodelib, MIT is cliphcat.
+license=('spdx:GPL-2.0-or-later AND MPL-2.0 AND MIT')
+depends=("${MINGW_PACKAGE_PREFIX}-cc-libs"
+         "${MINGW_PACKAGE_PREFIX}-libtree-sitter"
+         "${MINGW_PACKAGE_PREFIX}-poco")
+makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
+             "${MINGW_PACKAGE_PREFIX}-cmake"
+             "${MINGW_PACKAGE_PREFIX}-ninja"
+             "${MINGW_PACKAGE_PREFIX}-pkgconf"
+             "${MINGW_PACKAGE_PREFIX}-boost"
+             "${MINGW_PACKAGE_PREFIX}-clang-retro-mfc"
+             "${MINGW_PACKAGE_PREFIX}-tools"
+             'lemon'
+             're2c')
+checkdepends=("${MINGW_PACKAGE_PREFIX}-gtest")
+optdepends=("${MINGW_PACKAGE_PREFIX}-gettext-tools: plugins for .po files"
+            "${MINGW_PACKAGE_PREFIX}-jq: plugins for JSON"
+            "${MINGW_PACKAGE_PREFIX}-md4c: plugin that previews Markdown"
+            "${MINGW_PACKAGE_PREFIX}-tidy: plugins for HTML and XML")
+source=("${_realname}-${pkgver}.tar.gz::https://github.com/WinMerge/winmerge/archive/refs/tags/v${pkgver}.tar.gz"
+        "cliphcat-${_cliphcat_commit}.tar.gz::https://github.com/WinMerge/cliphcat/archive/${_cliphcat_commit}.tar.gz"
+        "darkmodelib-${_darkmodelib_commit}.tar.gz::https://github.com/WinMerge/darkmodelib/archive/${_darkmodelib_commit}.tar.gz"
+        0001-add-a-cmake-build-for-mingw-w64.patch
+        0002-name-the-base-class-instead-of-super.patch
+        0003-find-the-program-s-files-in-a-prefix.patch
+        0004-append-to-the-output-document-before-it-has-a-view.patch
+        0005-leave-out-what-depends-on-the-inside-of-visual-c-s-mfc.patch
+        0006-do-without-structured-exception-handling.patch
+        0007-get-the-wide-path-of-a-file-from-the-packaged-poco.patch
+        0008-use-the-mfc-adaptor-of-boost-range-with-gcc-and-clang.patch
+        0009-make-up-for-gaps-in-the-headers-of-mingw-w64.patch
+        0010-read-a-date-without-a-zone-in-the-offset-of-that-date.patch
+        0011-write-what-gcc-and-clang-accept-too.patch
+        0012-build-darkmodelib-without-xutility.patch
+        test-winmerge.sh)
+sha256sums=('c3362b3fe7b8c5a2a4dd2a0b2517d5a419d45ea0da0101a14f8b2fca7ad4e6a7'
+            '9e66c050afad2e76fe5a3709962bf85b91fbd968c100d7bb037c62d46d6ffc2a'
+            'fedbef28036b8791bdf1b903323bde01649c7b9325b385687b6431522550ae81'
+            '523664deac563d77b2e9c46f1a8dd634e929953447e72a330df3b23ad974017f'
+            '7fffad3e36d1c368f30bc278c4cad72d35444f21a05f67915734c5037f874f22'
+            '5561b2706b42cd319ccffd5ec4363ca3a0c09496b5ed328f975a834ab877f92e'
+            'f046862805917138887b74e5e1bee447629b27041d91c8ca7d086e59adf30ccc'
+            '2f3de6a0140451bb9dacc62e55c752750bb2bc6120efbf247b0028fca24eb020'
+            'e1aacea2cc9c64e341142885d9a5201c86d3e65b0c6d7991d1b49eaf5c82ed43'
+            '0db30f4ea760a5332684a93dd953e5f0ffe3a3666aff518b40eb02ff2e36e0f6'
+            '7224fae72fd56c3b7a7f18d4451ff6f9da556fa7e70b08a5ee9ee37b84188e2a'
+            '771da0dc2544f9e324d70bc5ad6b3dcf594a28618fe62857b7ee5b59d965c9cd'
+            '9c6d8a2118108916b5592c694a284e74850ff39d66b50ab1bf30151c9c9dcbac'
+            '8d5a169ecb4435a229be0bbad9ec99ff06cb407dbe486a8f8188ca65cf56d955'
+            '191efa017d5e52e73283781312b3c7848b14c3e442be6dfe278ba12a284ed597'
+            'd40a72f67af9abde6a0d83d352459fd4965e3a603b033e28fd0491f53efe05f4')
+
+apply_patch_with_msg() {
+  for _patch in "$@"; do
+    msg2 "Applying ${_patch}"
+    # The sources have CRLF line endings.
+    patch --binary -Np1 -i "${srcdir}/${_patch}"
+  done
+}
+
+prepare() {
+  cd "${_realname}-${pkgver}"
+
+  rm -r Externals/{boost,googletest,poco,tree-sitter}
+  rmdir Externals/{cliphcat,darkmodelib}
+  mv "../cliphcat-${_cliphcat_commit}" Externals/cliphcat
+  mv "../darkmodelib-${_darkmodelib_commit}" Externals/darkmodelib
+
+  apply_patch_with_msg \
+    0001-add-a-cmake-build-for-mingw-w64.patch \
+    0002-name-the-base-class-instead-of-super.patch \
+    0003-find-the-program-s-files-in-a-prefix.patch \
+    0004-append-to-the-output-document-before-it-has-a-view.patch \
+    0005-leave-out-what-depends-on-the-inside-of-visual-c-s-mfc.patch \
+    0006-do-without-structured-exception-handling.patch \
+    0007-get-the-wide-path-of-a-file-from-the-packaged-poco.patch \
+    0008-use-the-mfc-adaptor-of-boost-range-with-gcc-and-clang.patch \
+    0009-make-up-for-gaps-in-the-headers-of-mingw-w64.patch \
+    0010-read-a-date-without-a-zone-in-the-offset-of-that-date.patch \
+    0011-write-what-gcc-and-clang-accept-too.patch \
+    0012-build-darkmodelib-without-xutility.patch
+}
+
+build() {
+  declare -a extra_config
+  if check_option "debug" "n"; then
+    extra_config+=("-DCMAKE_BUILD_TYPE=Release")
+  else
+    extra_config+=("-DCMAKE_BUILD_TYPE=Debug")
+  fi
+
+  MSYS2_ARG_CONV_EXCL="-DCMAKE_INSTALL_PREFIX=" \
+    cmake \
+      -GNinja \
+      -DCMAKE_INSTALL_PREFIX="${MINGW_PREFIX}" \
+      "${extra_config[@]}" \
+      -DWINMERGE_BUILD_TESTS=OFF \
+      -S "${_realname}-${pkgver}" \
+      -B "build-${MSYSTEM}"
+
+  cmake --build "build-${MSYSTEM}"
+}
+
+check() {
+  cmake -DWINMERGE_BUILD_TESTS=ON "build-${MSYSTEM}"
+  cmake --build "build-${MSYSTEM}"
+  # One test reads a file of the manual, which is a submodule.
+  GTEST_FILTER=-CodepageDetectTest.GuessCodepageEncoding1 \
+    ctest --test-dir "build-${MSYSTEM}" --output-on-failure
+
+  # The program itself: compare two files and two folders, and read the
+  # reports it writes.
+  rm -rf stage
+  DESTDIR="${srcdir}/stage" cmake --install "build-${MSYSTEM}"
+  bash test-winmerge.sh "stage${MINGW_PREFIX}"
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install "build-${MSYSTEM}"
+
+  local _licenses="${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}"
+  cd "${_realname}-${pkgver}"
+  install -Dm644 LICENSE.md "${_licenses}/LICENSE.md"
+  install -Dm644 Externals/cliphcat/LICENSE "${_licenses}/cliphcat/LICENSE"
+  install -Dm644 -t "${_licenses}/darkmodelib" Externals/darkmodelib/LICENSE*.md
+}

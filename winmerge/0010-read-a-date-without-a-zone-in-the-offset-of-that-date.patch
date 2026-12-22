@@ -1,0 +1,34 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 21:40:00 +0200
+Subject: [PATCH] Read a date without a zone in the offset of that date
+
+A date in a filter was read with the UTC offset of today, but startOfWeek
+and startOfMonth use the offset of the date. Where there is daylight saving
+time, comparing the two was an hour off for half of the year.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ Src/FilterEngine/FilterExpressionNodes.cpp | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/Src/FilterEngine/FilterExpressionNodes.cpp b/Src/FilterEngine/FilterExpressionNodes.cpp
+index afc8bcd2b..35c08b01d 100644
+--- a/Src/FilterEngine/FilterExpressionNodes.cpp
++++ b/Src/FilterEngine/FilterExpressionNodes.cpp
+@@ -1029,7 +1029,13 @@ static std::optional<Poco::Timestamp> ParseDateTime(const std::string& str)
+ 		{
+ 			int tz = 0;
+ 			Poco::DateTimeParser::parse(fmt, str, dt, tz);
+-			dt.makeUTC((str.find_first_of("zZ+") != std::string::npos) ? tz : Poco::Timezone::tzd());
++			if (str.find_first_of("zZ+") == std::string::npos)
++			{
++				// A local time, with the offset of that date: today's can differ by the daylight saving.
++				return Poco::LocalDateTime(dt.year(), dt.month(), dt.day(), dt.hour(), dt.minute(), dt.second(),
++					dt.millisecond(), dt.microsecond()).utc().timestamp();
++			}
++			dt.makeUTC(tz);
+ 			return dt.timestamp();
+ 		}
+ 		catch (Poco::SyntaxException&)

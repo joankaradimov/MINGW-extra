@@ -1,0 +1,69 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 21:39:58 +0200
+Subject: [PATCH] Use the MFC adaptor of Boost.Range with GCC and Clang
+
+Its iterators declare "friend class iterator_core_access", which is not the
+class of Boost.Iterator since that moved to a namespace of its own. Only
+Visual C++ lets it pass.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ Src/Common/BoostRangeMfc.h | 19 +++++++++++++++++++
+ Src/DirDoc.cpp             |  2 +-
+ Src/MainFrm.cpp            |  2 +-
+ 3 files changed, 21 insertions(+), 2 deletions(-)
+ create mode 100644 Src/Common/BoostRangeMfc.h
+
+diff --git a/Src/Common/BoostRangeMfc.h b/Src/Common/BoostRangeMfc.h
+new file mode 100644
+index 000000000..0c185400f
+--- /dev/null
++++ b/Src/Common/BoostRangeMfc.h
+@@ -0,0 +1,19 @@
++/**
++ * @file  BoostRangeMfc.h
++ *
++ * @brief Boost.Range's MFC collection adaptor, usable with GCC and Clang.
++ *
++ * Its iterators befriend an unqualified iterator_core_access, which names
++ * Boost.Iterator's class (boost::iterators::iterator_core_access) only to
++ * Visual C++. Declaring it in the adaptor's namespace makes the friend
++ * declarations refer to it everywhere.
++ */
++#pragma once
++
++#include <boost/iterator/iterator_facade.hpp>
++
++namespace boost { namespace range_detail_microsoft {
++	using boost::iterators::iterator_core_access;
++} }
++
++#include <boost/range/mfc.hpp>
+diff --git a/Src/DirDoc.cpp b/Src/DirDoc.cpp
+index debdf7d0a..43768875d 100644
+--- a/Src/DirDoc.cpp
++++ b/Src/DirDoc.cpp
+@@ -14,7 +14,7 @@
+ #include "StdAfx.h"
+ #include "DirDoc.h"
+ #if !defined(__cppcheck__)
+-#include <boost/range/mfc.hpp>
++#include "BoostRangeMfc.h"
+ #endif
+ #include "Merge.h"
+ #include "IMergeDoc.h"
+diff --git a/Src/MainFrm.cpp b/Src/MainFrm.cpp
+index 09c9b9747..6ac239ee1 100644
+--- a/Src/MainFrm.cpp
++++ b/Src/MainFrm.cpp
+@@ -17,7 +17,7 @@
+ #include <unordered_set>
+ #include <afxinet.h>
+ #if !defined(__cppcheck__)
+-#include <boost/range/mfc.hpp>
++#include "BoostRangeMfc.h"
+ #endif
+ #include "ScopeExit.h"
+ #include "Constants.h"

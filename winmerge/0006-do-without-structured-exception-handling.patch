@@ -1,0 +1,138 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 21:39:56 +0200
+Subject: [PATCH] Do without structured exception handling
+
+GCC has no __try, and Clang has it only for Visual C++'s ABI. Without it, a
+crash in a shell extension takes WinMerge along, and there is no crash log:
+the stack walker that writes it is for Visual C++ only.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ Src/CrashLogger/CrashLogger.cpp | 14 ++++++++++++++
+ Src/FileActionScript.cpp        |  4 ++++
+ Src/FileOrFolderSelect.cpp      |  8 ++++++--
+ Src/JumpList.cpp                |  4 ++++
+ 4 files changed, 28 insertions(+), 2 deletions(-)
+
+diff --git a/Src/CrashLogger/CrashLogger.cpp b/Src/CrashLogger/CrashLogger.cpp
+index 3fb2ff10b..c674a19ee 100644
+--- a/Src/CrashLogger/CrashLogger.cpp
++++ b/Src/CrashLogger/CrashLogger.cpp
+@@ -15,6 +15,8 @@
+ #include "Environment.h"
+ #include <Windows.h>
+ 
++#ifdef _MSC_VER
++
+ namespace
+ {
+ 	constexpr const tchar_t* CRASH_INFO_FILENAME = _T("WinMergeCrashInfo.txt");
+@@ -411,3 +413,15 @@ namespace CrashLogger
+ 		RootLogger::Error(_("WinMerge detected a previous crash. Please report this if possible."));
+ 	}
+ }
++
++#else
++
++namespace CrashLogger
++{
++	bool Install() { return false; }
++	void Disable() {}
++	bool HasPreviousCrash() { return false; }
++	void CheckAndReportPreviousCrash() {}
++}
++
++#endif
+diff --git a/Src/FileActionScript.cpp b/Src/FileActionScript.cpp
+index ce341b167..1b24e5129 100644
+--- a/Src/FileActionScript.cpp
++++ b/Src/FileActionScript.cpp
+@@ -196,15 +196,19 @@ int FileActionScript::CreateOperationsScripts()
+ bool FileActionScript::RunOp(ShellFileOperations *oplist, bool & userCancelled)
+ {
+ 	bool fileOpSucceed = false;
++	#ifdef _MSC_VER
+ 	__try
++	#endif
+ 	{
+ 		fileOpSucceed = oplist->Run();
+ 		userCancelled = oplist->IsCanceled();
+ 	}
++	#ifdef _MSC_VER
+ 	__except (EXCEPTION_EXECUTE_HANDLER)
+ 	{
+ 		fileOpSucceed = false;
+ 	}
++	#endif
+ 	return fileOpSucceed;
+ }
+ 
+diff --git a/Src/FileOrFolderSelect.cpp b/Src/FileOrFolderSelect.cpp
+index 4a6a601f1..0bd87253c 100644
+--- a/Src/FileOrFolderSelect.cpp
++++ b/Src/FileOrFolderSelect.cpp
+@@ -34,13 +34,17 @@ static String LastSelectedFolder;
+  */
+ static BOOL MyGetOpenFileName(OPENFILENAME* pofn)
+ {
++	#ifdef _MSC_VER
+ 	__try
++	#endif
+ 	{
+ 		return GetOpenFileName(pofn);
+ 	}
++	#ifdef _MSC_VER
+ 	__except (EXCEPTION_EXECUTE_HANDLER)
+ 	{
+ 	}
++	#endif
+ 	return FALSE;
+ }
+ 
+@@ -104,7 +108,7 @@ bool SelectFile(HWND parent, String& path, bool is_open /*= true*/,
+ 	tchar_t* filtersStr = &*filters.begin();
+ 	ConvertFilter(filtersStr);
+ 
+-	OPENFILENAME_NT4 ofn = { sizeof OPENFILENAME_NT4 };
++	OPENFILENAME_NT4 ofn = { sizeof(OPENFILENAME_NT4) };
+ 	ofn.hwndOwner = parent;
+ 	ofn.lpstrFilter = filtersStr;
+ 	ofn.lpstrCustomFilter = nullptr;
+@@ -261,7 +265,7 @@ bool SelectFileOrFolder(HWND parent, String& path, const tchar_t* initialPath /*
+ 	dirSelTag += _T("."); // Treat it as filename
+ 	lstrcpy(sSelectedFile, dirSelTag.c_str()); // What is assignment above good for?
+ 
+-	OPENFILENAME_NT4 ofn = { sizeof OPENFILENAME_NT4 };
++	OPENFILENAME_NT4 ofn = { sizeof(OPENFILENAME_NT4) };
+ 	ofn.hwndOwner = parent;
+ 	ofn.lpstrFilter = filtersStr;
+ 	ofn.lpstrCustomFilter = nullptr;
+diff --git a/Src/JumpList.cpp b/Src/JumpList.cpp
+index 82601ba84..052e5d39f 100644
+--- a/Src/JumpList.cpp
++++ b/Src/JumpList.cpp
+@@ -198,7 +198,9 @@ bool SetCurrentProcessExplicitAppUserModelID(const std::wstring& appid)
+ 
+ bool AddToRecentDocs(const String& app_path, const String& params, const String& title, const String& desc, const String& icon_path, int icon_index)
+ {
++	#ifdef _MSC_VER
+ 	__try
++	#endif
+ 	{
+ 		SHARDAPPIDINFOLINK saiil;
+ 		saiil.pszAppID = g_appid.c_str();
+@@ -209,10 +211,12 @@ bool AddToRecentDocs(const String& app_path, const String& params, const String&
+ 		saiil.psl->Release();
+ 		return true;
+ 	}
++	#ifdef _MSC_VER
+ 	__except (EXCEPTION_EXECUTE_HANDLER)
+ 	{
+ 		return false;
+ 	}
++	#endif
+ }
+ 
+ std::vector<Item> GetRecentDocs(size_t nMaxItems)
