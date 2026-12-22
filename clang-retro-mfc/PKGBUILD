@@ -6,7 +6,7 @@ pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
 _commit=6e685d8e7cf2e4def99039f2c71e96b44287a8c8
 # Upstream tags no releases: 6.0 is the version its .pc files give.
 pkgver=6.0.r568.6e685d8
-pkgrel=1
+pkgrel=2
 pkgdesc="Independent implementation of the MFC and ATL APIs (mingw-w64)"
 arch=('any')
 mingw_arch=('ucrt64' 'clang64')
@@ -34,7 +34,11 @@ source=("${_realname}-${_commit}.tar.gz::https://github.com/clang-retro/mfc/arch
         0008-start-gdi-when-cimage-load-gets-no-stream.patch
         0009-start-a-program-at-its-own-winmain.patch
         0010-run-the-tests-directly-on-windows.patch
-        0011-leave-a-window-object-alone-once-it-may-be-deleted.patch)
+        0011-leave-a-window-object-alone-once-it-may-be-deleted.patch
+        0012-define-atl-noinline-and-declare-atlthrowlastwin32-as-atl-does.patch
+        0013-include-shellapi-h-from-atlwin-h.patch
+        0014-add-atls-token-classes-to-atlsecurity-h.patch
+        0015-translate-a-pages-messages-itself-outside-a-property-sheet.patch)
 sha256sums=('27b0211e91c33a9458ab5e0f2282963b2203007ddb1eb555123d373293c88855'
             '6b9a54628b0c912d1dcc82881c3a01a7a387dc330d68b8f205dbab60ac536edf'
             '40372bac45e8d401ee5118fa89448f4e79122dbb972132a8491ae5d398e6503f'
@@ -46,7 +50,11 @@ sha256sums=('27b0211e91c33a9458ab5e0f2282963b2203007ddb1eb555123d373293c88855'
             'b3eb44583eac8122269e4d5531a2be79238dc8a217ed8b80dbffbfd5d9ed533c'
             'bf305403c1cd278adc831c5172f02b16f47c8cf1b96a5b93f40c1a91669c3eb4'
             'cfddba456bdbd9d7bfa460aa7c7d4c0f592bf674fc005c4adcbe29f16bb5ae3b'
-            'f0b675535861583814bc70b0efce857e2b5f46f196f16f1c340ab5d86ae9d9dd')
+            'f0b675535861583814bc70b0efce857e2b5f46f196f16f1c340ab5d86ae9d9dd'
+            '53e55e3745940b24d5af9b0773ad2f29fc63e16921fd1f4f858cea880befef5f'
+            '50ac1cc3028c000ade5e218f2181c10801128dbec5aabc81bbd7b72b185eab4c'
+            'c652de618ce76d65e96d780142e59f1c5d36db37c5198f2e0decce684b271499'
+            '1613b852ab83d124c9cb48b23003316463551c69bc324d288f707f2fce58083a')
 
 apply_patch_with_msg() {
   for _patch in "$@"; do
@@ -69,7 +77,11 @@ prepare() {
     0008-start-gdi-when-cimage-load-gets-no-stream.patch \
     0009-start-a-program-at-its-own-winmain.patch \
     0010-run-the-tests-directly-on-windows.patch \
-    0011-leave-a-window-object-alone-once-it-may-be-deleted.patch
+    0011-leave-a-window-object-alone-once-it-may-be-deleted.patch \
+    0012-define-atl-noinline-and-declare-atlthrowlastwin32-as-atl-does.patch \
+    0013-include-shellapi-h-from-atlwin-h.patch \
+    0014-add-atls-token-classes-to-atlsecurity-h.patch \
+    0015-translate-a-pages-messages-itself-outside-a-property-sheet.patch
 }
 
 _make() {
@@ -94,7 +106,7 @@ check() {
   # Left out: tests that need Wine's answers, an ODBC driver or a serial
   # port, and those that move the mouse, take the clipboard or register COM
   # classes.
-  TESTS='core compattest memtest disptest dlgtest sditest mditest splittest layouttest atlwintest' \
+  TESTS='core compattest memtest disptest dlgtest sditest mditest splittest layouttest atlwintest atlsectest' \
   SHARED_TESTS='exttest sditest dlgtest' \
     _make check
 }

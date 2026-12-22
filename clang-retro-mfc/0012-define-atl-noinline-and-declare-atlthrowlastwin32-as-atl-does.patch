@@ -1,0 +1,62 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Wed, 23 Dec 2026 00:38:21 +0200
+Subject: [PATCH] Define ATL_NOINLINE, and declare AtlThrowLastWin32 as ATL
+ does
+
+ATL's atldef.h defines ATL_NOINLINE, and ATL declares AtlThrowLastWin32
+as an out-of-line WINAPI function that does not return. A program that
+replaces AtlThrow declares it the same way before it includes ATL, as
+Chromium's base/win/atl_throw.h does. Here the macro was missing, and on
+32-bit x86 the calling conventions of the two declarations would differ.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ include/atldef.h    | 7 +++++++
+ include/atlexcept.h | 4 +++-
+ 2 files changed, 10 insertions(+), 1 deletion(-)
+
+diff --git a/include/atldef.h b/include/atldef.h
+index 4f078dd..52c72d0 100644
+--- a/include/atldef.h
++++ b/include/atldef.h
+@@ -6,6 +6,13 @@
+ #ifndef __ATLDEF_H__
+ #define __ATLDEF_H__
+ 
++// Keeps a function out of line. AtlThrowLastWin32 is declared with it, and
++// so is the declaration of AtlThrowLastWin32 that a program replacing
++// AtlThrow may write before including ATL.
++#ifndef ATL_NOINLINE
++#define ATL_NOINLINE __declspec(noinline)
++#endif
++
+ // The module classes, CStringT, the checked functions and the trace
+ // categories are those of ATL 8 (Visual C++ 2005), and ATL 3's CComModule
+ // is kept. A program may define _ATL_VER itself.
+diff --git a/include/atlexcept.h b/include/atlexcept.h
+index e41bd26..f9749c2 100644
+--- a/include/atlexcept.h
++++ b/include/atlexcept.h
+@@ -14,6 +14,7 @@
+ #define __ATLEXCEPT_H__
+ 
+ #include <windows.h>
++#include "atldef.h"
+ 
+ #ifdef __AFX_H__
+ void __stdcall AfxThrowOleException(LONG sc);
+@@ -51,7 +52,8 @@ inline HRESULT AtlHresultFromLastError() {
+ }
+ inline HRESULT AtlHresultFromWin32(DWORD dw) { return HRESULT_FROM_WIN32(dw); }
+ 
+-[[noreturn]] inline void AtlThrowLastWin32() {
++// Declared as ATL declares it, so that a program may declare it first.
++ATL_NOINLINE __declspec(noreturn) inline void WINAPI AtlThrowLastWin32() {
+   AtlThrow(AtlHresultFromLastError());
+   throw CAtlException(E_FAIL);  // (not reached when AtlThrow throws)
+ }
+-- 
+2.56.1
+

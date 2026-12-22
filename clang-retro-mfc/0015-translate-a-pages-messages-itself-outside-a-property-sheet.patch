@@ -1,0 +1,87 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Wed, 23 Dec 2026 00:59:38 +0200
+Subject: [PATCH] Translate a page's messages itself outside a property sheet
+
+CPropertyPage::PreTranslateMessage passed every message to its parent,
+whatever that was. A program can show property pages in a window of its
+own and have that window offer each message to the page first, as
+WinMerge's options do. The two then called each other until the stack ran
+out. Pass messages only to a property sheet, and otherwise translate them
+as any other dialog does.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ src/dlgprop.cpp   |  9 +++++----
+ tests/dlgtest.cpp | 30 ++++++++++++++++++++++++++++++
+ 2 files changed, 35 insertions(+), 4 deletions(-)
+
+diff --git a/src/dlgprop.cpp b/src/dlgprop.cpp
+index b218012..43b35aa 100644
+--- a/src/dlgprop.cpp
++++ b/src/dlgprop.cpp
+@@ -212,10 +212,11 @@ BOOL CPropertyPage::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult) {
+ }
+ 
+ BOOL CPropertyPage::PreTranslateMessage(MSG* pMsg) {
+-  // The sheet does the dialog keyboard handling for all its pages.
+-  CWnd* pParent = GetParent();
+-  if (pParent != NULL && pParent->PreTranslateMessage(pMsg)) return TRUE;
+-  return FALSE;
++  // The sheet does the dialog keyboard handling for all its pages. A page in
++  // any other window does its own: such a parent may well ask the page.
++  CPropertySheet* pSheet = GetParentSheet();
++  if (pSheet != NULL) return pSheet->PreTranslateMessage(pMsg);
++  return CDialog::PreTranslateMessage(pMsg);
+ }
+ 
+ // ---------------------------------------------------------------------
+diff --git a/tests/dlgtest.cpp b/tests/dlgtest.cpp
+index cbb28d0..17ef301 100644
+--- a/tests/dlgtest.cpp
++++ b/tests/dlgtest.cpp
+@@ -80,6 +80,35 @@ static void TestPropertySheet() {
+           (LPCSTR)CStringA(page1.m_strText), page2.m_bOption);
+ }
+ 
++// A window of the program's own that shows a page, and offers it each
++// message first.
++class CPageHost : public CWnd {
++public:
++  CPropertyPage* m_pPage;
++  virtual BOOL PreTranslateMessage(MSG* pMsg) {
++    return m_pPage->PreTranslateMessage(pMsg) || m_pPage->IsDialogMessage(pMsg);
++  }
++};
++
++static void TestPageInOwnHost() {
++  CPageHost host;
++  CPropertyPage page(IDD_PAGE2);
++  host.m_pPage = &page;
++  CHECK(host.CreateEx(0, AfxRegisterWndClass(0), _T("Host"), WS_POPUP, CRect(0, 0, 300, 200), NULL,
++                      0));
++  CHECK(page.Create(IDD_PAGE2, &host));
++  host.ShowWindow(SW_SHOWNA);
++  page.ShowWindow(SW_SHOWNA);
++  MSG msg = {page.GetDlgItem(IDC_PAGE_CHECK)->m_hWnd, WM_NULL, 0, 0};
++  CHECK(!page.PreTranslateMessage(&msg));
++  msg.message = WM_KEYDOWN;
++  msg.wParam = VK_TAB;
++  CHECK(host.PreTranslateMessage(&msg));
++  page.DestroyWindow();
++  host.DestroyWindow();
++  TestLog("property page in a window of the program's own");
++}
++
+ 
+ // A Wizard97 wizard: CPropertySheetEx with a watermark and a header
+ // bitmap, and CPropertyPageEx pages with header titles; and the same
+@@ -475,6 +504,7 @@ public:
+     InitCommonControls();
+ 
+     TestPropertySheet();
++    TestPageInOwnHost();
+     TestWizard97();
+     TestPrintDialogEx();
+     TestDialogEx();

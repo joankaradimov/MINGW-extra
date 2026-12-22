@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Wed, 23 Dec 2026 00:38:55 +0200
+Subject: [PATCH] Include shellapi.h from atlwin.h
+
+CWindow::DragAcceptFiles calls the function of that name, which
+shellapi.h declares. windows.h includes shellapi.h only without
+WIN32_LEAN_AND_MEAN, so a program that defines it, as Chromium does,
+could not include atlwin.h.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ include/atlwin.h | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/include/atlwin.h b/include/atlwin.h
+index 8b31ce7..b0d24a7 100644
+--- a/include/atlwin.h
++++ b/include/atlwin.h
+@@ -23,6 +23,9 @@
+ 
+ #include "atlbase.h"
+ #include <commctrl.h>
++// CWindow::DragAcceptFiles. windows.h leaves shellapi.h out when
++// WIN32_LEAN_AND_MEAN is defined.
++#include <shellapi.h>
+ #if defined(__APPLE__) && defined(__aarch64__)
+ #include <pthread.h>
+ #endif
+-- 
+2.56.1
+

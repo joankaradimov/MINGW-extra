@@ -1,0 +1,962 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Wed, 23 Dec 2026 00:49:01 +0200
+Subject: [PATCH] Add ATL's token classes to atlsecurity.h
+
+atlsecurity.h had CAccessToken's basic queries and none of the rest:
+CTokenGroups, CTokenPrivileges and CLUIDArray, CAutoRevertImpersonation,
+CAcl's nested CAccessMaskArray, and CAccessToken's GetTokenId,
+GetLogonSessionId, GetLogonSid, GetTerminalServicesSessionId,
+GetImpersonationLevel, GetStatistics, GetSource, IsTokenRestricted,
+GetGroups and GetPrivileges for the new classes, Impersonate and Revert,
+CreateImpersonationToken, CreatePrimaryToken and CreateRestrictedToken.
+Chromium's base/win/access_token_unittest.cc uses them to check its own
+token class, and sid_unittest.cc includes them.
+
+EnablePrivilege and DisablePrivilege take the previous state and the
+not-all-assigned flag, and now succeed, as ATL's do, when the token lacks
+the privilege; they used to fail.
+
+The behaviour was matched by running one program against Visual C++'s
+ATL and against these headers and comparing what the two print. The new
+tests/atlsectest.cpp checks it; it passes against both.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ include/atlsecurity.h | 419 ++++++++++++++++++++++++++++++++++++++--
+ tests/atlsectest.cpp  | 438 ++++++++++++++++++++++++++++++++++++++++++
+ tests/run-tests.sh    |   2 +-
+ 3 files changed, 846 insertions(+), 13 deletions(-)
+ create mode 100644 tests/atlsectest.cpp
+
+diff --git a/include/atlsecurity.h b/include/atlsecurity.h
+index 421eae2..d47c806 100644
+--- a/include/atlsecurity.h
++++ b/include/atlsecurity.h
+@@ -1,7 +1,8 @@
+ // atlsecurity.h - ATL's security classes: CSid (and the well-known ones
+ // in Sids), CDacl and CSacl, CSecurityDesc, CSecurityAttributes,
+-// CAccessToken, and AtlGetDacl, AtlSetDacl and their kin for kernel
+-// objects, files and registry keys.
++// CTokenGroups and CTokenPrivileges, CAccessToken and
++// CAutoRevertImpersonation, and AtlGetDacl, AtlSetDacl and their kin for
++// kernel objects, files and registry keys.
+ //
+ // Part of clang-retro MFC, an independent implementation of the MFC API.
+ // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+@@ -15,6 +16,7 @@
+ #include <atlcoll.h>
+ #include <aclapi.h>
+ #include <sddl.h>
++#include <stddef.h>
+ #include <vector>
+ 
+ namespace ATL {
+@@ -254,6 +256,7 @@ typedef CAtlArray<ACCESS_MASK> CAccessMaskArray;
+ // does).
+ class CAcl {
+ public:
++  typedef ATL::CAccessMaskArray CAccessMaskArray;
+   typedef CAtlArray<BYTE> CAceTypeArray;
+   typedef CAtlArray<BYTE> CAceFlagArray;
+ 
+@@ -760,6 +763,253 @@ inline bool AtlSetOwnerSid(LPCTSTR pszObjectName, SE_OBJECT_TYPE ObjectType, con
+                                 NULL) == ERROR_SUCCESS;
+ }
+ 
++// ---------------------------------------------------------------------
++// CTokenGroups: a TOKEN_GROUPS, as SIDs with their attributes. A SID
++// added again takes the new attributes.
++
++class CTokenGroups {
++public:
++  CTokenGroups() {}
++  CTokenGroups(const CTokenGroups& rhs) : m_groups(rhs.m_groups) {}
++  CTokenGroups(const TOKEN_GROUPS& rhs) { Add(rhs); }
++  CTokenGroups& operator=(const CTokenGroups& rhs) {
++    if (this != &rhs) {
++      m_groups = rhs.m_groups;
++      m_buf.clear();
++    }
++    return *this;
++  }
++  CTokenGroups& operator=(const TOKEN_GROUPS& rhs) {
++    DeleteAll();
++    Add(rhs);
++    return *this;
++  }
++
++  void Add(const CSid& rSid, DWORD dwAttributes) {
++    m_buf.clear();
++    for (_Group& g : m_groups)
++      if (g.sid == rSid) {
++        g.attributes = dwAttributes;
++        return;
++      }
++    m_groups.push_back(_Group{rSid, dwAttributes});
++  }
++  void Add(const TOKEN_GROUPS& rTokenGroups) {
++    for (DWORD i = 0; i < rTokenGroups.GroupCount; i++)
++      Add(CSid(*(const SID*)rTokenGroups.Groups[i].Sid), rTokenGroups.Groups[i].Attributes);
++  }
++  bool Delete(const CSid& rSid) {
++    for (size_t i = 0; i < m_groups.size(); i++)
++      if (m_groups[i].sid == rSid) {
++        m_groups.erase(m_groups.begin() + (ptrdiff_t)i);
++        m_buf.clear();
++        return true;
++      }
++    return false;
++  }
++  void DeleteAll() {
++    m_groups.clear();
++    m_buf.clear();
++  }
++
++  UINT GetCount() const { return (UINT)m_groups.size(); }
++  // The size of the TOKEN_GROUPS without the SIDs its entries point to.
++  UINT GetLength() const {
++    return (UINT)(offsetof(TOKEN_GROUPS, Groups) + m_groups.size() * sizeof(SID_AND_ATTRIBUTES));
++  }
++  // NULL when there are no groups. Valid until this object changes.
++  const TOKEN_GROUPS* GetPTOKEN_GROUPS() const {
++    if (m_groups.empty()) return NULL;
++    if (m_buf.empty()) {
++      size_t cbHead = GetLength(), cb = cbHead;
++      for (const _Group& g : m_groups) cb += g.sid.GetLength();
++      m_buf.assign(cb, 0);
++      TOKEN_GROUPS* p = (TOKEN_GROUPS*)m_buf.data();
++      p->GroupCount = (DWORD)m_groups.size();
++      BYTE* pSid = m_buf.data() + cbHead;
++      for (size_t i = 0; i < m_groups.size(); i++) {
++        UINT n = m_groups[i].sid.GetLength();
++        ::CopySid(n, pSid, (PSID)m_groups[i].sid.GetPSID());
++        p->Groups[i].Sid = pSid;
++        p->Groups[i].Attributes = m_groups[i].attributes;
++        pSid += n;
++      }
++    }
++    return (const TOKEN_GROUPS*)m_buf.data();
++  }
++  operator const TOKEN_GROUPS*() const { return GetPTOKEN_GROUPS(); }
++
++  void GetSidsAndAttributes(CSid::CSidArray* pSids, CAtlArray<DWORD>* pAttributes = NULL) const {
++    if (pSids) pSids->RemoveAll();
++    if (pAttributes) pAttributes->RemoveAll();
++    for (const _Group& g : m_groups) {
++      if (pSids) pSids->Add(g.sid);
++      if (pAttributes) pAttributes->Add(g.attributes);
++    }
++  }
++  bool LookupSid(const CSid& rSid, DWORD* pdwAttributes = NULL) const {
++    for (const _Group& g : m_groups)
++      if (g.sid == rSid) {
++        if (pdwAttributes) *pdwAttributes = g.attributes;
++        return true;
++      }
++    return false;
++  }
++
++private:
++  struct _Group {
++    CSid sid;
++    DWORD attributes;
++  };
++  std::vector<_Group> m_groups;
++  mutable std::vector<BYTE> m_buf;
++};
++
++// ---------------------------------------------------------------------
++// CTokenPrivileges: a TOKEN_PRIVILEGES, as privileges with their
++// attributes. A privilege added again takes the new attributes.
++
++typedef CAtlArray<LUID> CLUIDArray;
++
++class CTokenPrivileges {
++public:
++  typedef CAtlArray<CString> CNames;
++  typedef CAtlArray<DWORD> CAttributes;
++
++  CTokenPrivileges() {}
++  CTokenPrivileges(const CTokenPrivileges& rhs) : m_privs(rhs.m_privs) {}
++  CTokenPrivileges(const TOKEN_PRIVILEGES& rhs) { Add(rhs); }
++  CTokenPrivileges& operator=(const CTokenPrivileges& rhs) {
++    if (this != &rhs) {
++      m_privs = rhs.m_privs;
++      m_buf.clear();
++    }
++    return *this;
++  }
++  CTokenPrivileges& operator=(const TOKEN_PRIVILEGES& rhs) {
++    DeleteAll();
++    Add(rhs);
++    return *this;
++  }
++
++  // false when the system knows no privilege of that name.
++  bool Add(LPCTSTR pszPrivilege, bool bEnable) {
++    LUID luid;
++    if (!::LookupPrivilegeValue(NULL, pszPrivilege, &luid)) return false;
++    _Set(luid, bEnable ? SE_PRIVILEGE_ENABLED : 0);
++    return true;
++  }
++  void Add(const TOKEN_PRIVILEGES& rPrivileges) {
++    for (DWORD i = 0; i < rPrivileges.PrivilegeCount; i++)
++      _Set(rPrivileges.Privileges[i].Luid, rPrivileges.Privileges[i].Attributes);
++  }
++  bool Delete(LPCTSTR pszPrivilege) {
++    LUID luid;
++    if (!::LookupPrivilegeValue(NULL, pszPrivilege, &luid)) return false;
++    for (size_t i = 0; i < m_privs.size(); i++)
++      if (_Equal(m_privs[i].Luid, luid)) {
++        m_privs.erase(m_privs.begin() + (ptrdiff_t)i);
++        m_buf.clear();
++        return true;
++      }
++    return false;
++  }
++  void DeleteAll() {
++    m_privs.clear();
++    m_buf.clear();
++  }
++
++  UINT GetCount() const { return (UINT)m_privs.size(); }
++  UINT GetLength() const {
++    return (UINT)(offsetof(TOKEN_PRIVILEGES, Privileges) + m_privs.size() * sizeof(LUID_AND_ATTRIBUTES));
++  }
++  // NULL when there are no privileges. Valid until this object changes.
++  const TOKEN_PRIVILEGES* GetPTOKEN_PRIVILEGES() const {
++    if (m_privs.empty()) return NULL;
++    if (m_buf.empty()) {
++      m_buf.assign(GetLength(), 0);
++      TOKEN_PRIVILEGES* p = (TOKEN_PRIVILEGES*)m_buf.data();
++      p->PrivilegeCount = (DWORD)m_privs.size();
++      for (size_t i = 0; i < m_privs.size(); i++) p->Privileges[i] = m_privs[i];
++    }
++    return (const TOKEN_PRIVILEGES*)m_buf.data();
++  }
++  operator const TOKEN_PRIVILEGES*() const { return GetPTOKEN_PRIVILEGES(); }
++
++  // In one order for all three: the order the privileges were added in.
++  void GetLuidsAndAttributes(CLUIDArray* pPrivileges, CAttributes* pAttributes = NULL) const {
++    if (pPrivileges) pPrivileges->RemoveAll();
++    if (pAttributes) pAttributes->RemoveAll();
++    for (const LUID_AND_ATTRIBUTES& la : m_privs) {
++      if (pPrivileges) pPrivileges->Add(la.Luid);
++      if (pAttributes) pAttributes->Add(la.Attributes);
++    }
++  }
++  void GetNamesAndAttributes(CNames* pNames, CAttributes* pAttributes = NULL) const {
++    if (pNames) pNames->RemoveAll();
++    if (pAttributes) pAttributes->RemoveAll();
++    for (const LUID_AND_ATTRIBUTES& la : m_privs) {
++      if (pNames) pNames->Add(_Name(la.Luid));
++      if (pAttributes) pAttributes->Add(la.Attributes);
++    }
++  }
++  // "Shut down the system" for SeShutdownPrivilege, in the user's language.
++  void GetDisplayNames(CNames* pDisplayNames) const {
++    if (pDisplayNames == NULL) return;
++    pDisplayNames->RemoveAll();
++    for (const LUID_AND_ATTRIBUTES& la : m_privs) {
++      CString strName = _Name(la.Luid), strDisplay;
++      DWORD cch = 0, dwLang = 0;
++      ::LookupPrivilegeDisplayName(NULL, strName, NULL, &cch, &dwLang);
++      if (cch > 0) {
++        std::vector<TCHAR> buf(cch + 1);
++        cch = (DWORD)buf.size();
++        if (::LookupPrivilegeDisplayName(NULL, strName, buf.data(), &cch, &dwLang)) strDisplay = buf.data();
++      }
++      pDisplayNames->Add(strDisplay);
++    }
++  }
++  bool LookupPrivilege(LPCTSTR pszPrivilege, DWORD* pdwAttributes = NULL) const {
++    LUID luid;
++    if (!::LookupPrivilegeValue(NULL, pszPrivilege, &luid)) return false;
++    for (const LUID_AND_ATTRIBUTES& la : m_privs)
++      if (_Equal(la.Luid, luid)) {
++        if (pdwAttributes) *pdwAttributes = la.Attributes;
++        return true;
++      }
++    return false;
++  }
++
++private:
++  std::vector<LUID_AND_ATTRIBUTES> m_privs;
++  mutable std::vector<BYTE> m_buf;
++
++  static bool _Equal(const LUID& a, const LUID& b) {
++    return a.LowPart == b.LowPart && a.HighPart == b.HighPart;
++  }
++  void _Set(const LUID& luid, DWORD dwAttributes) {
++    m_buf.clear();
++    for (LUID_AND_ATTRIBUTES& la : m_privs)
++      if (_Equal(la.Luid, luid)) {
++        la.Attributes = dwAttributes;
++        return;
++      }
++    LUID_AND_ATTRIBUTES la;
++    la.Luid = luid;
++    la.Attributes = dwAttributes;
++    m_privs.push_back(la);
++  }
++  static CString _Name(const LUID& luid) {
++    LUID copy = luid;
++    DWORD cch = 0;
++    ::LookupPrivilegeName(NULL, &copy, NULL, &cch);
++    if (cch == 0) return CString();
++    std::vector<TCHAR> buf(cch + 1);
++    cch = (DWORD)buf.size();
++    return ::LookupPrivilegeName(NULL, &copy, buf.data(), &cch) ? CString(buf.data()) : CString();
++  }
++};
++
+ // ---------------------------------------------------------------------
+ // CAccessToken: a process's or thread's token.
+ 
+@@ -840,14 +1090,122 @@ public:
+     }
+     return true;
+   }
++  bool GetGroups(CTokenGroups* pGroups) const {
++    std::vector<BYTE> buf;
++    if (pGroups == NULL || !_GetInfo(TokenGroups, buf)) return false;
++    *pGroups = *(const TOKEN_GROUPS*)buf.data();
++    return true;
++  }
++  bool GetPrivileges(CTokenPrivileges* pPrivileges) const {
++    std::vector<BYTE> buf;
++    if (pPrivileges == NULL || !_GetInfo(TokenPrivileges, buf)) return false;
++    *pPrivileges = *(const TOKEN_PRIVILEGES*)buf.data();
++    return true;
++  }
++  // The SID of the logon session: the group with SE_GROUP_LOGON_ID.
++  bool GetLogonSid(CSid* pSid) const {
++    std::vector<BYTE> buf;
++    if (pSid == NULL || !_GetInfo(TokenGroups, buf)) return false;
++    const TOKEN_GROUPS* p = (const TOKEN_GROUPS*)buf.data();
++    for (DWORD i = 0; i < p->GroupCount; i++)
++      if ((p->Groups[i].Attributes & SE_GROUP_LOGON_ID) == SE_GROUP_LOGON_ID) {
++        *pSid = *(const SID*)p->Groups[i].Sid;
++        return true;
++      }
++    return false;
++  }
+   bool GetType(TOKEN_TYPE* pType) const {
+-    DWORD cb = 0;
+-    return pType != NULL &&
+-           ::GetTokenInformation(m_hToken, TokenType, pType, sizeof(TOKEN_TYPE), &cb);
++    return pType != NULL && _GetFixed(TokenType, pType, sizeof(TOKEN_TYPE));
++  }
++  // Fails for a primary token, which has no impersonation level.
++  bool GetImpersonationLevel(SECURITY_IMPERSONATION_LEVEL* pImpersonationLevel) const {
++    return pImpersonationLevel != NULL &&
++           _GetFixed(TokenImpersonationLevel, pImpersonationLevel, sizeof(SECURITY_IMPERSONATION_LEVEL));
++  }
++  bool GetStatistics(TOKEN_STATISTICS* pStatistics) const {
++    return pStatistics != NULL && _GetFixed(TokenStatistics, pStatistics, sizeof(TOKEN_STATISTICS));
++  }
++  bool GetSource(TOKEN_SOURCE* pSource) const {
++    return pSource != NULL && _GetFixed(TokenSource, pSource, sizeof(TOKEN_SOURCE));
++  }
++  bool GetTokenId(LUID* pluid) const {
++    TOKEN_STATISTICS ts;
++    if (pluid == NULL || !GetStatistics(&ts)) return false;
++    *pluid = ts.TokenId;
++    return true;
++  }
++  bool GetLogonSessionId(LUID* pluid) const {
++    TOKEN_STATISTICS ts;
++    if (pluid == NULL || !GetStatistics(&ts)) return false;
++    *pluid = ts.AuthenticationId;
++    return true;
++  }
++  bool GetTerminalServicesSessionId(DWORD* pdwSessionId) const {
++    return pdwSessionId != NULL && _GetFixed(TokenSessionId, pdwSessionId, sizeof(DWORD));
++  }
++  bool IsTokenRestricted() const { return ::IsTokenRestricted(m_hToken) != 0; }
++
++  // Puts the token on the thread, the calling one by default; it must be an
++  // impersonation token.
++  bool Impersonate(HANDLE hThread = NULL) const {
++    if (m_hToken == NULL) {
++      ::SetLastError(ERROR_NO_TOKEN);
++      return false;
++    }
++    return ::SetThreadToken(hThread ? &hThread : NULL, m_hToken) != 0;
++  }
++  // Takes any token off the thread, whichever token it is.
++  bool Revert(HANDLE hThread = NULL) const { return ::SetThreadToken(hThread ? &hThread : NULL, NULL) != 0; }
++
++  // DuplicateToken's: TOKEN_IMPERSONATE and TOKEN_QUERY access.
++  bool CreateImpersonationToken(CAccessToken* pImp,
++                                SECURITY_IMPERSONATION_LEVEL sil = SecurityImpersonation) const {
++    HANDLE h = NULL;
++    if (pImp == NULL || !::DuplicateToken(m_hToken, sil, &h)) return false;
++    pImp->Attach(h);
++    return true;
++  }
++  bool CreatePrimaryToken(CAccessToken* pPri, DWORD dwDesiredAccess = MAXIMUM_ALLOWED,
++                          const CSecurityAttributes* pTokenAttributes = NULL) const {
++    HANDLE h = NULL;
++    if (pPri == NULL ||
++        !::DuplicateTokenEx(m_hToken, dwDesiredAccess,
++                            const_cast<LPSECURITY_ATTRIBUTES>(
++                                static_cast<const SECURITY_ATTRIBUTES*>(pTokenAttributes)),
++                            SecurityAnonymous, TokenPrimary, &h))
++      return false;
++    pPri->Attach(h);
++    return true;
++  }
++  bool CreateRestrictedToken(CAccessToken* pRestrictedToken, const CTokenGroups& SidsToDisable,
++                             const CTokenGroups& SidsToRestrict,
++                             const CTokenPrivileges& PrivilegesToDelete = CTokenPrivileges()) const {
++    if (pRestrictedToken == NULL) return false;
++    const TOKEN_GROUPS* pDisable = SidsToDisable.GetPTOKEN_GROUPS();
++    const TOKEN_GROUPS* pRestrict = SidsToRestrict.GetPTOKEN_GROUPS();
++    const TOKEN_PRIVILEGES* pDelete = PrivilegesToDelete.GetPTOKEN_PRIVILEGES();
++    HANDLE h = NULL;
++    if (!::CreateRestrictedToken(
++            m_hToken, 0, SidsToDisable.GetCount(),
++            pDisable ? const_cast<PSID_AND_ATTRIBUTES>(pDisable->Groups) : NULL, PrivilegesToDelete.GetCount(),
++            pDelete ? const_cast<PLUID_AND_ATTRIBUTES>(pDelete->Privileges) : NULL, SidsToRestrict.GetCount(),
++            pRestrict ? const_cast<PSID_AND_ATTRIBUTES>(pRestrict->Groups) : NULL, &h))
++      return false;
++    pRestrictedToken->Attach(h);
++    return true;
+   }
+ 
+-  bool EnablePrivilege(LPCTSTR pszPrivilege) { return _SetPrivilege(pszPrivilege, SE_PRIVILEGE_ENABLED); }
+-  bool DisablePrivilege(LPCTSTR pszPrivilege) { return _SetPrivilege(pszPrivilege, 0); }
++  // As AdjustTokenPrivileges: true when the call succeeds, even if the token
++  // lacks the privilege (then *pbErrNotAllAssigned is true). The privileges'
++  // former state is added to *pPreviousState.
++  bool EnablePrivilege(LPCTSTR pszPrivilege, CTokenPrivileges* pPreviousState = NULL,
++                       bool* pbErrNotAllAssigned = NULL) {
++    return _SetPrivilege(pszPrivilege, SE_PRIVILEGE_ENABLED, pPreviousState, pbErrNotAllAssigned);
++  }
++  bool DisablePrivilege(LPCTSTR pszPrivilege, CTokenPrivileges* pPreviousState = NULL,
++                        bool* pbErrNotAllAssigned = NULL) {
++    return _SetPrivilege(pszPrivilege, 0, pPreviousState, pbErrNotAllAssigned);
++  }
+ 
+   // Whether the token's user is a member of rSid's group.
+   bool CheckTokenMembership(const CSid& rSid, bool* pbIsMember) const {
+@@ -872,14 +1230,51 @@ private:
+     buf.assign(cb, 0);
+     return ::GetTokenInformation(m_hToken, cls, buf.data(), cb, &cb) != 0;
+   }
+-  bool _SetPrivilege(LPCTSTR pszPrivilege, DWORD dwAttributes) {
+-    TOKEN_PRIVILEGES tp;
++  bool _GetFixed(TOKEN_INFORMATION_CLASS cls, void* p, DWORD cb) const {
++    DWORD cbRet = 0;
++    return ::GetTokenInformation(m_hToken, cls, p, cb, &cbRet) != 0;
++  }
++  // A name the system does not know changes nothing and is no failure.
++  bool _SetPrivilege(LPCTSTR pszPrivilege, DWORD dwAttributes, CTokenPrivileges* pPreviousState,
++                     bool* pbErrNotAllAssigned) {
++    TOKEN_PRIVILEGES tp, prev;
+     tp.PrivilegeCount = 1;
+     tp.Privileges[0].Attributes = dwAttributes;
+-    if (!::LookupPrivilegeValue(NULL, pszPrivilege, &tp.Privileges[0].Luid)) return false;
+-    if (!::AdjustTokenPrivileges(m_hToken, FALSE, &tp, sizeof(tp), NULL, NULL)) return false;
+-    return ::GetLastError() == ERROR_SUCCESS;
++    if (!::LookupPrivilegeValue(NULL, pszPrivilege, &tp.Privileges[0].Luid)) return true;
++    DWORD cbPrev = 0;
++    if (!::AdjustTokenPrivileges(m_hToken, FALSE, &tp, sizeof(tp), pPreviousState ? &prev : NULL,
++                                 pPreviousState ? &cbPrev : NULL))
++      return false;
++    if (pbErrNotAllAssigned) *pbErrNotAllAssigned = ::GetLastError() == ERROR_NOT_ALL_ASSIGNED;
++    if (pPreviousState) pPreviousState->Add(prev);
++    return true;
++  }
++};
++
++// ---------------------------------------------------------------------
++// CAutoRevertImpersonation: takes the impersonation off the calling thread
++// when it goes out of scope, unless the token was detached.
++
++class CAutoRevertImpersonation {
++public:
++  CAutoRevertImpersonation(const CAccessToken* pAT) : m_pAT(pAT) {}
++  ~CAutoRevertImpersonation() {
++    if (m_pAT != NULL) m_pAT->Revert();
+   }
++  CAutoRevertImpersonation(const CAutoRevertImpersonation&) = delete;
++  CAutoRevertImpersonation& operator=(const CAutoRevertImpersonation&) = delete;
++
++  // Replaces the token without reverting.
++  void Attach(const CAccessToken* pAT) { m_pAT = pAT; }
++  const CAccessToken* Detach() {
++    const CAccessToken* p = m_pAT;
++    m_pAT = NULL;
++    return p;
++  }
++  const CAccessToken* GetAccessToken() { return m_pAT; }
++
++private:
++  const CAccessToken* m_pAT;
+ };
+ 
+ }  // namespace ATL
+diff --git a/tests/atlsectest.cpp b/tests/atlsectest.cpp
+new file mode 100644
+index 0000000..a043ea6
+--- /dev/null
++++ b/tests/atlsectest.cpp
+@@ -0,0 +1,438 @@
++// atlsectest.cpp - tests ATL's token classes: CTokenGroups,
++// CTokenPrivileges, CAccessToken's queries, impersonation and duplicates,
++// and CAutoRevertImpersonation.
++//
++// The expectations are what Visual C++'s ATL does, found by running the
++// same calls against it. The test needs no administrator rights: it
++// works on its own process token and threads, and the one privilege it
++// enables, SeShutdownPrivilege, every user holds (enabling it shuts
++// nothing down).
++//
++// A console test: it reports on standard output and exits with 1 on a
++// failure.
++//
++// Part of clang-retro MFC, an independent implementation of the MFC API.
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++#include <atlbase.h>
++#include <atlsecurity.h>
++#include <stdio.h>
++
++#include <vector>
++
++static int g_nFailures;
++
++#define CHECK(c)                                            \
++  do {                                                      \
++    if (!(c)) {                                             \
++      printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #c);   \
++      g_nFailures++;                                        \
++    }                                                       \
++  } while (0)
++
++static bool LuidEq(const LUID& a, const LUID& b) {
++  return a.LowPart == b.LowPart && a.HighPart == b.HighPart;
++}
++
++static std::vector<BYTE> Info(HANDLE h, TOKEN_INFORMATION_CLASS c) {
++  DWORD cb = 0;
++  ::GetTokenInformation(h, c, NULL, 0, &cb);
++  std::vector<BYTE> v(cb ? cb : 1);
++  if (!::GetTokenInformation(h, c, v.data(), cb, &cb)) v.clear();
++  return v;
++}
++
++static bool ThreadToken(LUID* pId = NULL) {
++  HANDLE h = NULL;
++  if (!::OpenThreadToken(::GetCurrentThread(), TOKEN_QUERY, TRUE, &h)) return false;
++  if (pId) {
++    std::vector<BYTE> st = Info(h, TokenStatistics);
++    *pId = ((const TOKEN_STATISTICS*)st.data())->TokenId;
++  }
++  ::CloseHandle(h);
++  return true;
++}
++
++// ---------------------------------------------------------------------
++
++static void TestTokenGroups() {
++  CTokenGroups g;
++  CHECK(g.GetCount() == 0);
++  CHECK(g.GetLength() == offsetof(TOKEN_GROUPS, Groups));
++  CHECK(g.GetPTOKEN_GROUPS() == NULL);
++
++  g.Add(Sids::World(), 1);
++  CHECK(g.GetLength() == offsetof(TOKEN_GROUPS, Groups) + sizeof(SID_AND_ATTRIBUTES));
++  g.Add(Sids::Users(), 2);
++  g.Add(Sids::Admins(), 4);
++  CHECK(g.GetCount() == 3);
++  CHECK(g.GetLength() == offsetof(TOKEN_GROUPS, Groups) + 3 * sizeof(SID_AND_ATTRIBUTES));
++
++  // A SID added again takes the new attributes.
++  g.Add(Sids::World(), 8);
++  CHECK(g.GetCount() == 3);
++  DWORD a = 0xdead;
++  CHECK(g.LookupSid(Sids::World(), &a) && a == 8);
++  a = 0xdead;
++  CHECK(!g.LookupSid(Sids::Guests(), &a) && a == 0xdead);
++  CHECK(g.LookupSid(Sids::Users()));
++
++  CSid::CSidArray sids;
++  CAtlArray<DWORD> attrs;
++  sids.Add(Sids::Guests());  // replaced, not appended to
++  g.GetSidsAndAttributes(&sids, &attrs);
++  CHECK(sids.GetCount() == 3 && attrs.GetCount() == 3);
++  for (size_t i = 0; i < sids.GetCount(); i++) {
++    DWORD want = 0;
++    CHECK(g.LookupSid(sids[i], &want) && want == attrs[i]);
++  }
++  g.GetSidsAndAttributes(&sids);
++  CHECK(sids.GetCount() == 3);
++
++  // The TOKEN_GROUPS, with SIDs that stay valid while g is unchanged.
++  const TOKEN_GROUPS* p = g.GetPTOKEN_GROUPS();
++  CHECK(p != NULL && p->GroupCount == 3);
++  for (DWORD i = 0; p && i < p->GroupCount; i++) {
++    DWORD want = 0;
++    CHECK(::IsValidSid(p->Groups[i].Sid));
++    CHECK(g.LookupSid(CSid(*(const SID*)p->Groups[i].Sid), &want) && want == p->Groups[i].Attributes);
++  }
++  CHECK((const TOKEN_GROUPS*)g != NULL);
++
++  CHECK(g.Delete(Sids::Users()));
++  CHECK(!g.Delete(Sids::Users()));
++  CHECK(g.GetCount() == 2);
++
++  CTokenGroups copy(g), other;
++  other.Add(Sids::Guests(), 16);
++  other.Add(Sids::World(), 32);
++  copy.Add(*other.GetPTOKEN_GROUPS());  // adds to what is there
++  CHECK(copy.GetCount() == 3);
++  CHECK(copy.LookupSid(Sids::World(), &a) && a == 32);
++  CHECK(copy.LookupSid(Sids::Admins(), &a) && a == 4);
++  copy = *other.GetPTOKEN_GROUPS();  // replaces it
++  CHECK(copy.GetCount() == 2 && !copy.LookupSid(Sids::Admins()));
++  CTokenGroups built(*other.GetPTOKEN_GROUPS());
++  CHECK(built.GetCount() == 2);
++  CTokenGroups assigned;
++  assigned.Add(Sids::Admins(), 1);
++  assigned = other;
++  CHECK(assigned.GetCount() == 2 && !assigned.LookupSid(Sids::Admins()));
++
++  g.DeleteAll();
++  CHECK(g.GetCount() == 0 && g.GetPTOKEN_GROUPS() == NULL);
++}
++
++static void TestTokenPrivileges() {
++  CTokenPrivileges p;
++  CHECK(p.GetCount() == 0);
++  CHECK(p.GetLength() == offsetof(TOKEN_PRIVILEGES, Privileges));
++  CHECK(p.GetPTOKEN_PRIVILEGES() == NULL);
++
++  CHECK(p.Add(SE_SHUTDOWN_NAME, true));
++  CHECK(p.Add(SE_CHANGE_NOTIFY_NAME, false));
++  CHECK(!p.Add(TEXT("SeNoSuchPrivilege"), true));
++  CHECK(p.GetCount() == 2);
++  CHECK(p.GetLength() == offsetof(TOKEN_PRIVILEGES, Privileges) + 2 * sizeof(LUID_AND_ATTRIBUTES));
++  DWORD a = 0xdead;
++  CHECK(p.LookupPrivilege(SE_SHUTDOWN_NAME, &a) && a == SE_PRIVILEGE_ENABLED);
++  CHECK(p.LookupPrivilege(SE_CHANGE_NOTIFY_NAME, &a) && a == 0);
++  a = 0xdead;
++  CHECK(!p.LookupPrivilege(SE_TCB_NAME, &a) && a == 0xdead);
++  CHECK(!p.LookupPrivilege(TEXT("SeNoSuchPrivilege")));
++  CHECK(p.Add(SE_SHUTDOWN_NAME, false));  // again: new attributes
++  CHECK(p.GetCount() == 2 && p.LookupPrivilege(SE_SHUTDOWN_NAME, &a) && a == 0);
++
++  // Names, LUIDs and display names, all in one order.
++  CTokenPrivileges::CNames names, display;
++  CTokenPrivileges::CAttributes attrs, la;
++  CLUIDArray luids;
++  p.GetNamesAndAttributes(&names, &attrs);
++  p.GetLuidsAndAttributes(&luids, &la);
++  p.GetDisplayNames(&display);
++  CHECK(names.GetCount() == 2 && attrs.GetCount() == 2 && luids.GetCount() == 2 && la.GetCount() == 2 &&
++        display.GetCount() == 2);
++  for (size_t i = 0; i < names.GetCount() && i < luids.GetCount(); i++) {
++    LUID l;
++    CHECK(::LookupPrivilegeValue(NULL, names[i], &l) && LuidEq(l, luids[i]));
++    CHECK(attrs[i] == la[i]);
++    CHECK(display[i].GetLength() > 0);
++  }
++  p.GetNamesAndAttributes(&names);
++  p.GetLuidsAndAttributes(&luids);
++  CHECK(names.GetCount() == 2 && luids.GetCount() == 2);
++
++  const TOKEN_PRIVILEGES* tp = p.GetPTOKEN_PRIVILEGES();
++  CHECK(tp != NULL && tp->PrivilegeCount == 2);
++  CHECK(p.Delete(SE_SHUTDOWN_NAME));
++  CHECK(!p.Delete(SE_SHUTDOWN_NAME));
++  CHECK(!p.Delete(TEXT("SeNoSuchPrivilege")));
++  CHECK(p.GetCount() == 1);
++
++  CTokenPrivileges copy(p), other;
++  other.Add(SE_SHUTDOWN_NAME, true);
++  other.Add(SE_CHANGE_NOTIFY_NAME, true);
++  copy.Add(*other.GetPTOKEN_PRIVILEGES());
++  CHECK(copy.GetCount() == 2 && copy.LookupPrivilege(SE_CHANGE_NOTIFY_NAME, &a) && a == SE_PRIVILEGE_ENABLED);
++  CTokenPrivileges third;
++  third.Add(SE_TIME_ZONE_NAME, false);
++  copy = *third.GetPTOKEN_PRIVILEGES();
++  CHECK(copy.GetCount() == 1 && copy.LookupPrivilege(SE_TIME_ZONE_NAME));
++  CTokenPrivileges built(*other.GetPTOKEN_PRIVILEGES());
++  CHECK(built.GetCount() == 2);
++  third = other;
++  CHECK(third.GetCount() == 2);
++  p.DeleteAll();
++  CHECK(p.GetCount() == 0 && p.GetPTOKEN_PRIVILEGES() == NULL);
++}
++
++// ---------------------------------------------------------------------
++
++static void TestQueries() {
++  CAccessToken t;
++  CHECK(t.GetProcessToken(TOKEN_QUERY));
++  std::vector<BYTE> st = Info(t.GetHandle(), TokenStatistics);
++  const TOKEN_STATISTICS* s = (const TOKEN_STATISTICS*)st.data();
++  LUID l = {};
++  CHECK(t.GetTokenId(&l) && LuidEq(l, s->TokenId));
++  CHECK(t.GetLogonSessionId(&l) && LuidEq(l, s->AuthenticationId));
++  TOKEN_STATISTICS ts;
++  CHECK(t.GetStatistics(&ts) && LuidEq(ts.TokenId, s->TokenId));
++
++  // The logon SID is the group marked SE_GROUP_LOGON_ID.
++  std::vector<BYTE> gb = Info(t.GetHandle(), TokenGroups);
++  const TOKEN_GROUPS* tg = (const TOKEN_GROUPS*)gb.data();
++  CSid logon, want;
++  for (DWORD i = 0; i < tg->GroupCount; i++)
++    if ((tg->Groups[i].Attributes & SE_GROUP_LOGON_ID) == SE_GROUP_LOGON_ID)
++      want = *(const SID*)tg->Groups[i].Sid;
++  if (want.IsValid())
++    CHECK(t.GetLogonSid(&logon) && logon == want);
++  else
++    printf("note: the token has no logon SID\n");
++
++  DWORD sess = 0xdead, real = 0;
++  ::ProcessIdToSessionId(::GetCurrentProcessId(), &real);
++  CHECK(t.GetTerminalServicesSessionId(&sess) && sess == real);
++  CHECK(!t.IsTokenRestricted());
++  TOKEN_TYPE type;
++  CHECK(t.GetType(&type) && type == TokenPrimary);
++  SECURITY_IMPERSONATION_LEVEL lvl = (SECURITY_IMPERSONATION_LEVEL)77;
++  CHECK(!t.GetImpersonationLevel(&lvl) && ::GetLastError() == ERROR_INVALID_PARAMETER && lvl == 77);
++
++  CTokenGroups groups;
++  CHECK(t.GetGroups(&groups) && groups.GetCount() == tg->GroupCount);
++  for (DWORD i = 0; i < tg->GroupCount; i++) {
++    DWORD a = 0;
++    CHECK(groups.LookupSid(CSid(*(const SID*)tg->Groups[i].Sid), &a) && a == tg->Groups[i].Attributes);
++  }
++  CTokenPrivileges privs;
++  std::vector<BYTE> pb = Info(t.GetHandle(), TokenPrivileges);
++  const TOKEN_PRIVILEGES* tp = (const TOKEN_PRIVILEGES*)pb.data();
++  CHECK(t.GetPrivileges(&privs) && privs.GetCount() == tp->PrivilegeCount);
++  CHECK(privs.LookupPrivilege(SE_CHANGE_NOTIFY_NAME));
++
++  // Without TOKEN_QUERY the queries fail with the error GetTokenInformation
++  // gave, and without a token with ERROR_INVALID_HANDLE.
++  CAccessToken weak;
++  CHECK(weak.GetProcessToken(TOKEN_QUERY_SOURCE));
++  ::SetLastError(0);
++  CHECK(!weak.GetTokenId(&l) && ::GetLastError() == ERROR_ACCESS_DENIED);
++  CSid u;
++  ::SetLastError(0);
++  CHECK(!weak.GetUser(&u) && ::GetLastError() == ERROR_ACCESS_DENIED);
++  CTokenGroups wg;
++  ::SetLastError(0);
++  CHECK(!weak.GetGroups(&wg) && ::GetLastError() == ERROR_ACCESS_DENIED);
++  TOKEN_SOURCE src;
++  CHECK(weak.GetSource(&src));
++  ::CloseHandle(t.Detach());
++  ::SetLastError(0);
++  CHECK(!t.GetTokenId(&l) && ::GetLastError() == ERROR_INVALID_HANDLE);
++}
++
++static DWORD WINAPI Waiter(void* pv) {
++  ::WaitForSingleObject((HANDLE)pv, INFINITE);
++  return 0;
++}
++
++static void TestImpersonation() {
++  CAccessToken proc, imp, id;
++  CHECK(proc.GetProcessToken(MAXIMUM_ALLOWED));
++  CHECK(proc.CreateImpersonationToken(&imp));
++  TOKEN_TYPE type;
++  SECURITY_IMPERSONATION_LEVEL lvl;
++  CHECK(imp.GetType(&type) && type == TokenImpersonation);
++  CHECK(imp.GetImpersonationLevel(&lvl) && lvl == SecurityImpersonation);
++  CHECK(proc.CreateImpersonationToken(&id, SecurityIdentification));
++  CHECK(id.GetImpersonationLevel(&lvl) && lvl == SecurityIdentification);
++  CAccessToken weakproc, wimp;
++  CHECK(weakproc.GetProcessToken(TOKEN_QUERY));
++  ::SetLastError(0);
++  CHECK(!weakproc.CreateImpersonationToken(&wimp) && ::GetLastError() == ERROR_ACCESS_DENIED);
++
++  // The token itself goes on the thread.
++  LUID mine = {}, th = {};
++  CHECK(imp.GetTokenId(&mine));
++  CHECK(imp.Impersonate());
++  CHECK(ThreadToken(&th) && LuidEq(th, mine));
++  CHECK(imp.Revert());
++  ::SetLastError(0);
++  CHECK(!ThreadToken() && ::GetLastError() == ERROR_NO_TOKEN);
++  CHECK(imp.Revert());  // with nothing to revert
++  CHECK(id.Impersonate() && ThreadToken());
++  id.Revert();
++  ::SetLastError(0);
++  CHECK(!proc.Impersonate() && ::GetLastError() == ERROR_BAD_TOKEN_TYPE && !ThreadToken());
++  CAccessToken none;
++  ::SetLastError(0);
++  CHECK(!none.Impersonate() && ::GetLastError() == ERROR_NO_TOKEN);
++
++  // CAutoRevertImpersonation.
++  CHECK(imp.Impersonate());
++  {
++    CAutoRevertImpersonation ar(&imp);
++    CHECK(ar.GetAccessToken() == &imp);
++  }
++  CHECK(!ThreadToken());
++  CHECK(imp.Impersonate());
++  {
++    CAutoRevertImpersonation ar(&imp);
++    CHECK(ar.Detach() == &imp && ar.GetAccessToken() == NULL);
++  }
++  CHECK(ThreadToken());
++  imp.Revert();
++  {
++    CAutoRevertImpersonation ar(NULL);
++    CHECK(ar.GetAccessToken() == NULL);
++    CHECK(imp.Impersonate());
++    ar.Attach(&imp);
++    CHECK(ar.GetAccessToken() == &imp);
++  }
++  CHECK(!ThreadToken());
++  CHECK(imp.Impersonate());
++  {
++    CAutoRevertImpersonation ar(&imp);
++    ar.Attach(&id);  // replaces the token, reverts nothing
++    CHECK(ThreadToken());
++  }
++  CHECK(!ThreadToken());
++
++  // On another thread.
++  HANDLE hQuit = ::CreateEvent(NULL, TRUE, FALSE, NULL);
++  HANDLE hThread = ::CreateThread(NULL, 0, Waiter, hQuit, 0, NULL);
++  CHECK(imp.Impersonate(hThread));
++  HANDLE h = NULL;
++  CHECK(::OpenThreadToken(hThread, TOKEN_QUERY, TRUE, &h));
++  if (h) ::CloseHandle(h);
++  CHECK(!ThreadToken());
++  CHECK(imp.Revert(hThread));
++  h = NULL;
++  CHECK(!::OpenThreadToken(hThread, TOKEN_QUERY, TRUE, &h));
++  if (h) ::CloseHandle(h);
++  ::SetEvent(hQuit);
++  ::WaitForSingleObject(hThread, INFINITE);
++  ::CloseHandle(hThread);
++  ::CloseHandle(hQuit);
++}
++
++static void TestDuplicates() {
++  CAccessToken proc, pri, weak, imp, pri2;
++  CHECK(proc.GetProcessToken(MAXIMUM_ALLOWED));
++  CHECK(proc.CreatePrimaryToken(&pri));
++  TOKEN_TYPE type;
++  CHECK(pri.GetType(&type) && type == TokenPrimary);
++
++  // The access asked for, and a security descriptor that grants nothing.
++  CSecurityDesc sd;
++  CHECK(sd.FromString(TEXT("D:")));
++  CSecurityAttributes sa;
++  sa.Set(sd);
++  CHECK(proc.CreatePrimaryToken(&weak, TOKEN_QUERY_SOURCE, &sa));
++  LUID l;
++  ::SetLastError(0);
++  CHECK(!weak.GetTokenId(&l) && ::GetLastError() == ERROR_ACCESS_DENIED);
++  TOKEN_SOURCE src;
++  CHECK(weak.GetSource(&src));
++
++  // An impersonation token from CreateImpersonationToken may not be
++  // duplicated.
++  CHECK(proc.CreateImpersonationToken(&imp));
++  ::SetLastError(0);
++  CHECK(!imp.CreatePrimaryToken(&pri2) && ::GetLastError() == ERROR_ACCESS_DENIED);
++
++  CTokenGroups disable, restrict;
++  disable.Add(Sids::World(), 0);
++  restrict.Add(Sids::RestrictedCode(), 0);
++  restrict.Add(Sids::Users(), 0);
++  CAccessToken r;
++  CHECK(proc.CreateRestrictedToken(&r, disable, restrict));
++  CHECK(r.IsTokenRestricted());
++  CHECK(r.GetType(&type) && type == TokenPrimary);
++  std::vector<BYTE> rs = Info(r.GetHandle(), TokenRestrictedSids);
++  const TOKEN_GROUPS* rg = rs.empty() ? NULL : (const TOKEN_GROUPS*)rs.data();
++  CHECK(rg != NULL && rg->GroupCount == 2);
++  for (DWORD i = 0; rg && i < rg->GroupCount; i++) {
++    CHECK(restrict.LookupSid(CSid(*(const SID*)rg->Groups[i].Sid)));
++    CHECK(rg->Groups[i].Attributes == (SE_GROUP_MANDATORY | SE_GROUP_ENABLED_BY_DEFAULT | SE_GROUP_ENABLED));
++  }
++  CTokenGroups rgroups;
++  DWORD wa = 0;
++  CHECK(r.GetGroups(&rgroups) && rgroups.LookupSid(Sids::World(), &wa) && wa == SE_GROUP_USE_FOR_DENY_ONLY);
++
++  CTokenPrivileges del, left;
++  del.Add(SE_CHANGE_NOTIFY_NAME, false);
++  CAccessToken r2, r3;
++  CHECK(proc.CreateRestrictedToken(&r2, CTokenGroups(), CTokenGroups(), del));
++  CHECK(r2.GetPrivileges(&left) && !left.LookupPrivilege(SE_CHANGE_NOTIFY_NAME));
++  CHECK(!r2.IsTokenRestricted());
++  CHECK(proc.CreateRestrictedToken(&r3, CTokenGroups(), CTokenGroups()) && !r3.IsTokenRestricted());
++}
++
++static void TestPrivileges() {
++  CAccessToken t;
++  CHECK(t.GetProcessToken(TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY));
++  // The privilege's former state is added to what pPreviousState holds.
++  CTokenPrivileges prev;
++  prev.Add(SE_TIME_ZONE_NAME, true);
++  bool notall = true;
++  CHECK(t.EnablePrivilege(SE_SHUTDOWN_NAME, &prev, &notall) && !notall);
++  DWORD a = 0xdead;
++  CHECK(prev.GetCount() == 2 && prev.LookupPrivilege(SE_SHUTDOWN_NAME, &a) && a == 0);
++  CHECK(prev.LookupPrivilege(SE_TIME_ZONE_NAME, &a) && a == SE_PRIVILEGE_ENABLED);
++  CTokenPrivileges now;
++  CHECK(t.GetPrivileges(&now) && now.LookupPrivilege(SE_SHUTDOWN_NAME, &a) && a == SE_PRIVILEGE_ENABLED);
++  // Nothing changes: nothing is added.
++  CTokenPrivileges prev2;
++  notall = true;
++  CHECK(t.EnablePrivilege(SE_SHUTDOWN_NAME, &prev2, &notall) && !notall && prev2.GetCount() == 0);
++  notall = true;
++  CHECK(t.DisablePrivilege(SE_SHUTDOWN_NAME, &prev2, &notall) && !notall);
++  CHECK(prev2.LookupPrivilege(SE_SHUTDOWN_NAME, &a) && a == SE_PRIVILEGE_ENABLED);
++
++  // A privilege the token lacks: success, with ERROR_NOT_ALL_ASSIGNED.
++  notall = false;
++  ::SetLastError(0);
++  CHECK(t.EnablePrivilege(SE_TCB_NAME, NULL, &notall) && notall &&
++        ::GetLastError() == ERROR_NOT_ALL_ASSIGNED);
++  CHECK(t.EnablePrivilege(SE_TCB_NAME));
++  // An unknown name: success, changing nothing.
++  ::SetLastError(0);
++  CHECK(t.EnablePrivilege(TEXT("SeNoSuchPrivilege")) && ::GetLastError() == ERROR_NO_SUCH_PRIVILEGE);
++  CHECK(t.DisablePrivilege(SE_SHUTDOWN_NAME));
++  // Without TOKEN_ADJUST_PRIVILEGES, a failure.
++  CAccessToken q;
++  CHECK(q.GetProcessToken(TOKEN_QUERY));
++  ::SetLastError(0);
++  CHECK(!q.EnablePrivilege(SE_SHUTDOWN_NAME) && ::GetLastError() == ERROR_ACCESS_DENIED);
++}
++
++int main() {
++  TestTokenGroups();
++  TestTokenPrivileges();
++  TestQueries();
++  TestImpersonation();
++  TestDuplicates();
++  TestPrivileges();
++  printf(g_nFailures ? "FAIL: %d failure(s)\n" : "PASS: %d failure(s)\n", g_nFailures);
++  return g_nFailures ? 1 : 0;
++}
+diff --git a/tests/run-tests.sh b/tests/run-tests.sh
+index 72cd508..0e3f3b6 100755
+--- a/tests/run-tests.sh
++++ b/tests/run-tests.sh
+@@ -28,7 +28,7 @@ esac
+ RC=${RC:-${BIN:+$BIN/}llvm-windres}
+ LDFLAGS=${LDFLAGS:-}
+ SHARED_TESTS=${SHARED_TESTS-"exttest core sditest dlgtest dlltest"}
+-TESTS=${TESTS:-"core compattest memtest wintest disptest isapitest daotest socktest inettest dlgtest sditest mditest docktest splittest richtest dbtest rvtest dvtest autotest conntest dragtest oletest srvtest linktest richsrvtest iptest docobtest occtest htmltest ctltest cmntest wltest bindtest dlltest atltest atlwintest atlctltest atlutiltest wtltest cdlgtest vistatest oledbtest atldbtest atlnettest atlsnaptest atlperftest comdeftest fptest fpctrltest fpframetest fpribbontest fpribbonxmltest animtest d2dtest layouttest win7test rmtest iotest audiotest"}
++TESTS=${TESTS:-"core compattest memtest wintest disptest isapitest daotest socktest inettest dlgtest sditest mditest docktest splittest richtest dbtest rvtest dvtest autotest conntest dragtest oletest srvtest linktest richsrvtest iptest docobtest occtest htmltest ctltest cmntest wltest bindtest dlltest atltest atlwintest atlctltest atlutiltest atlsectest wtltest cdlgtest vistatest oledbtest atldbtest atlnettest atlsnaptest atlperftest comdeftest fptest fpctrltest fpframetest fpribbontest fpribbonxmltest animtest d2dtest layouttest win7test rmtest iotest audiotest"}
+ 
+ if [ -z "${DISPLAY:-}" ] && [ -z "${MFC_TEST_NO_XVFB:-}" ] && command -v xvfb-run >/dev/null 2>&1; then
+   MFC_TEST_NO_XVFB=1 exec xvfb-run -a -s "-screen 0 1024x768x24" "$0" "$@"
+-- 
+2.56.1
+
