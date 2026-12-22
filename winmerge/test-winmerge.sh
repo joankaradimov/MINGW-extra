@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compares two files and two folders with an installed WinMergeU.exe, and
+# Compares files, folders and archives with an installed WinMergeU.exe, and
 # reads the reports and exit codes.
 #
 # Usage: test-winmerge.sh <prefix>
@@ -7,8 +7,12 @@ set -euo pipefail
 
 winmerge=$(cd "$1" && pwd)/bin/WinMergeU.exe
 work=$(mktemp -d)
-trap 'rm -rf "${work}"' EXIT
+# WebView2 keeps its files open for a moment after WinMerge has closed.
+trap 'for _ in {1..20}; do rm -rf "${work}" 2> /dev/null && break; sleep 0.5; done' EXIT
 cd "${work}"
+# WebView2 keeps its profile here.
+mkdir appdata
+export APPDATA=$(cygpath -w "${work}/appdata")
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
@@ -41,3 +45,34 @@ done
 grep -qi 'identical' folders.html || fail 'no identical file in the folder report'
 
 echo 'PASS: files and folders'
+
+# Each other kind of file has a DLL of its own.
+printf 'one\0two\1' > left/data.bin
+printf 'one\0tw0\1' > right/data.bin
+run 1 "${work}/binary.html" left/data.bin right/data.bin -t binary
+echo 'PASS: binary files'
+
+base64 -d > left/image.png <<< 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAK0lEQVR42mP8//8/AymAiYFEQHsNLCg8RkbsqpD8OQj9MBw0sOAK7yHkBwAQrAcfuhJLBQAAAABJRU5ErkJggg=='
+base64 -d > right/image.png <<< 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAK0lEQVR42mP8//8/AymAiYFEQHsNLMgcRkbsipC9OQj9MBw0sOAK7yHkBwAUqgcflTu4AQAAAABJRU5ErkJggg=='
+run 1 "${work}/image.html" left/image.png right/image.png
+[[ -s image.files/1_1_1.png ]] || fail 'the image report has no image'
+echo 'PASS: images'
+
+for type in zip 7z tar.xz; do
+  for side in left right; do
+    bsdtar -acf "${side}.${type}" -C "${side}" same.txt changed.txt
+  done
+  run 1 "${work}/${type}.html" "left.${type}" "right.${type}" -r
+  grep -q '^changed.txt,.*different' "${type}.html" || fail "the report on .${type} files lacks the changed file"
+done
+echo 'PASS: archives'
+
+if [[ -d $(cygpath -F 42)/Microsoft/EdgeWebView/Application ]]; then
+  echo '<p>one</p>' > left/page.html
+  echo '<p>two</p>' > right/page.html
+  run 1 "${work}/page.html" left/page.html right/page.html -t webpage
+  [[ -s page.files/1_1.pdf ]] || fail 'the web page report has no page'
+  echo 'PASS: web pages'
+else
+  echo 'SKIP: web pages, without the WebView2 runtime'
+fi

@@ -1,0 +1,668 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 23:09:32 +0200
+Subject: [PATCH] Frhed: Write what GCC and Clang accept too
+
+Templates name the members of a base class that depends on a parameter, and
+declare what they use before they use it. Handles are cast where the class
+that wraps them is not complete yet, and pointers are no longer cut to 32
+bits. A stream is a variable before a function takes a reference to it.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ FRHED/DllProxies.cpp    |  2 +-
+ FRHED/H2O.h             | 77 ++++++++++++++++++++++++++++++++---------
+ FRHED/LangArray.cpp     |  4 +--
+ FRHED/MAUtil/String.cpp | 22 +++++-------
+ FRHED/MAUtil/Vector.h   |  2 ++
+ FRHED/Simparr.h         | 12 ++++---
+ FRHED/hexwnd.cpp        | 20 ++++++-----
+ FRHED/hexwnd.h          |  8 ++---
+ FRHED/hgstream.h        |  7 +++-
+ FRHED/precomp.h         | 11 ++++++
+ FRHED/version.h         |  2 +-
+ 11 files changed, 115 insertions(+), 52 deletions(-)
+
+diff --git a/Externals/frhed/FRHED/DllProxies.cpp b/Externals/frhed/FRHED/DllProxies.cpp
+index 54bbe5e..b7246fe 100644
+--- a/Externals/frhed/FRHED/DllProxies.cpp
++++ b/Externals/frhed/FRHED/DllProxies.cpp
+@@ -41,7 +41,7 @@ Last change: 2013-04-09 by Jochen Neubeck
+ /**
+  * @brief Load a dll and import a number of functions.
+  */
+-LPVOID DllProxy::Load()
++LPVOID DllProxy::Load() throw()
+ {
+ 	if (Names[0])
+ 	{
+diff --git a/Externals/frhed/FRHED/H2O.h b/Externals/frhed/FRHED/H2O.h
+index dded4c1..063592e 100644
+--- a/Externals/frhed/FRHED/H2O.h
++++ b/Externals/frhed/FRHED/H2O.h
+@@ -110,6 +110,8 @@ namespace H2O
+ 	template<class Super>
+ 	class Window : public Super
+ 	{
++	protected:
++		using Super::m_hWnd;
+ 	public:
+ 		ATOM GetClassAtom()
+ 		{
+@@ -301,7 +303,7 @@ namespace H2O
+ 		void SetFont(HFont *pFont, BOOL bRedraw = TRUE)
+ 		{
+ 			assert(::IsWindow(m_hWnd));
+-			::SendMessage(m_hWnd, WM_SETFONT, reinterpret_cast<WPARAM>(pFont->m_hFont), bRedraw);
++			::SendMessage(m_hWnd, WM_SETFONT, reinterpret_cast<WPARAM>(pFont), bRedraw);
+ 		}
+ 		HICON GetIcon(int iImage = ICON_BIG)
+ 		{
+@@ -327,12 +329,12 @@ namespace H2O
+ 		HWindow *FindWindowExA(HWindow *pwndChildAfter, LPCSTR lpszClass, LPCSTR lpszWindow = NULL)
+ 		{
+ 			assert(::IsWindow(m_hWnd));
+-			return reinterpret_cast<HWindow *>(::FindWindowExA(m_hWnd, pwndChildAfter->m_hWnd, lpszClass, lpszWindow));
++			return reinterpret_cast<HWindow *>(::FindWindowExA(m_hWnd, reinterpret_cast<HWND>(pwndChildAfter), lpszClass, lpszWindow));
+ 		}
+ 		HWindow *FindWindowExW(HWindow *pwndChildAfter, LPCWSTR lpszClass, LPCWSTR lpszWindow = NULL)
+ 		{
+ 			assert(::IsWindow(m_hWnd));
+-			return reinterpret_cast<HWindow *>(::FindWindowExW(m_hWnd, pwndChildAfter->m_hWnd, lpszClass, lpszWindow));
++			return reinterpret_cast<HWindow *>(::FindWindowExW(m_hWnd, reinterpret_cast<HWND>(pwndChildAfter), lpszClass, lpszWindow));
+ 		}
+ 		HWindow *ChildWindowFromPoint(POINT pt)
+ 		{
+@@ -362,12 +364,12 @@ namespace H2O
+ 		HWindow *GetNextDlgTabItem(HWindow *pCtl, BOOL bPrevious = FALSE)
+ 		{
+ 			assert(::IsWindow(m_hWnd));
+-			return reinterpret_cast<HWindow *>(::GetNextDlgTabItem(m_hWnd, pCtl->m_hWnd, bPrevious));
++			return reinterpret_cast<HWindow *>(::GetNextDlgTabItem(m_hWnd, reinterpret_cast<HWND>(pCtl), bPrevious));
+ 		}
+ 		HWindow *GetNextDlgGroupItem(HWindow *pCtl, BOOL bPrevious = FALSE)
+ 		{
+ 			assert(::IsWindow(m_hWnd));
+-			return reinterpret_cast<HWindow *>(::GetNextDlgGroupItem(m_hWnd, pCtl->m_hWnd, bPrevious));
++			return reinterpret_cast<HWindow *>(::GetNextDlgGroupItem(m_hWnd, reinterpret_cast<HWND>(pCtl), bPrevious));
+ 		}
+ 		HWindow *GetParent()
+ 		{
+@@ -377,7 +379,7 @@ namespace H2O
+ 		HWindow *SetParent(HWindow *pWndNewParent)
+ 		{
+ 			assert(::IsWindow(m_hWnd));
+-			return reinterpret_cast<HWindow *>(::SetParent(m_hWnd, pWndNewParent->m_hWnd));
++			return reinterpret_cast<HWindow *>(::SetParent(m_hWnd, reinterpret_cast<HWND>(pWndNewParent)));
+ 		}
+ 		HWindow *SetFocus()
+ 		{
+@@ -454,12 +456,12 @@ namespace H2O
+ 		BOOL MapWindowPoints(HWindow *pWndTo, LPPOINT lpPoints, UINT cPoints)
+ 		{
+ 			assert(::IsWindow(m_hWnd));
+-			return ::MapWindowPoints(m_hWnd, pWndTo->m_hWnd, lpPoints, cPoints);
++			return ::MapWindowPoints(m_hWnd, reinterpret_cast<HWND>(pWndTo), lpPoints, cPoints);
+ 		}
+ 		BOOL SetWindowPos(HWindow *pWndInsertAfter, int x, int y, int cx, int cy, UINT uFlags)
+ 		{
+ 			assert(::IsWindow(m_hWnd));
+-			return ::SetWindowPos(m_hWnd, pWndInsertAfter->m_hWnd, x, y, cx, cy, uFlags);
++			return ::SetWindowPos(m_hWnd, reinterpret_cast<HWND>(pWndInsertAfter), x, y, cx, cy, uFlags);
+ 		}
+ 		BOOL MoveWindow(int x, int y, int cx, int cy, BOOL bRedraw = TRUE)
+ 		{
+@@ -530,7 +532,7 @@ namespace H2O
+ 		BOOL IsChild(HWindow *pWnd)
+ 		{
+ 			assert(::IsWindow(m_hWnd));
+-			return ::IsChild(m_hWnd, pWnd->m_hWnd);
++			return ::IsChild(m_hWnd, reinterpret_cast<HWND>(pWnd));
+ 		}
+ 		BOOL ShowWindow(int nCmdShow)
+ 		{
+@@ -695,7 +697,7 @@ namespace H2O
+ 		BOOL SetMenu(HMenu *pMenu)
+ 		{
+ 			assert(::IsWindow(m_hWnd));
+-			return ::SetMenu(m_hWnd, pMenu->m_hMenu);
++			return ::SetMenu(m_hWnd, reinterpret_cast<HMENU>(pMenu));
+ 		}
+ 		HMenu *GetSystemMenu(BOOL bRevert)
+ 		{
+@@ -715,7 +717,7 @@ namespace H2O
+ 		int ReleaseDC(HSurface *pDC)
+ 		{
+ 			assert(::IsWindow(m_hWnd));
+-			return ::ReleaseDC(m_hWnd, pDC->m_hDC);
++			return ::ReleaseDC(m_hWnd, reinterpret_cast<HDC>(pDC));
+ 		}
+ 		HSurface *BeginPaint(PAINTSTRUCT *pps)
+ 		{
+@@ -807,6 +809,8 @@ namespace H2O
+ 	template<class Super>
+ 	class Menu : public Super
+ 	{
++	protected:
++		using Super::m_hMenu;
+ 	public:
+ 		BOOL DestroyMenu()
+ 		{
+@@ -826,12 +830,12 @@ namespace H2O
+ 		BOOL TrackPopupMenu(UINT nFlags, int x, int y, HWindow *pWnd, LPCRECT lpRect = NULL)
+ 		{
+ 			assert(::IsMenu(m_hMenu));
+-			return ::TrackPopupMenu(m_hMenu, nFlags, x, y, NULL, pWnd->m_hWnd, lpRect);
++			return ::TrackPopupMenu(m_hMenu, nFlags, x, y, NULL, reinterpret_cast<HWND>(pWnd), lpRect);
+ 		}
+ 		BOOL TrackPopupMenuEx(UINT nFlags, int x, int y, HWindow *pWnd, TPMPARAMS *pParams = NULL)
+ 		{
+ 			assert(::IsMenu(m_hMenu));
+-			return ::TrackPopupMenuEx(m_hMenu, nFlags, x, y, pWnd->m_hWnd, pParams);
++			return ::TrackPopupMenuEx(m_hMenu, nFlags, x, y, reinterpret_cast<HWND>(pWnd), pParams);
+ 		}
+ 		BOOL GetMenuInfo(LPMENUINFO pmi)
+ 		{
+@@ -995,6 +999,8 @@ namespace H2O
+ 	template<class Super>
+ 	class Font : public Super
+ 	{
++	protected:
++		using Super::m_hFont;
+ 	public:
+ 		int GetLogFont(LOGFONT *plf)
+ 		{
+@@ -1040,6 +1046,8 @@ namespace H2O
+ 	template<class Super>
+ 	class Bitmap : public Super
+ 	{
++	protected:
++		using Super::m_hBitmap;
+ 	public:
+ 		int GetBitmap(BITMAP *pbm)
+ 		{
+@@ -1056,6 +1064,8 @@ namespace H2O
+ 	template<class Super>
+ 	class Brush : public Super
+ 	{
++	protected:
++		using Super::m_hBrush;
+ 	public:
+ 		int GetLogBrush(LOGBRUSH *plb)
+ 		{
+@@ -1080,6 +1090,8 @@ namespace H2O
+ 	template<class Super>
+ 	class Pen : public Super
+ 	{
++	protected:
++		using Super::m_hPen;
+ 	public:
+ 		int GetLogPen(LOGPEN *plp)
+ 		{
+@@ -1104,6 +1116,8 @@ namespace H2O
+ 	template<class Super>
+ 	class ImageList : public Super
+ 	{
++	protected:
++		using Super::m_hImageList;
+ 	public:
+ 		int GetImageCount()
+ 		{
+@@ -1157,6 +1171,8 @@ namespace H2O
+ 	template<class Super>
+ 	class Surface : public Super
+ 	{
++	protected:
++		using Super::m_hDC;
+ 	public:
+ 		HGdiObj *SelectObject(HGdiObj *pGdiObj)
+ 		{
+@@ -1286,7 +1302,7 @@ namespace H2O
+ 		}
+ 		BOOL BitBlt(int nXDest, int nYDest, int nWidth, int nHeight, HSurface *pdcSrc, int nXSrc, int nYSrc, DWORD dwRop)
+ 		{
+-			return ::BitBlt(m_hDC, nXDest, nYDest, nWidth, nHeight, pdcSrc->m_hDC, nXSrc, nYSrc, dwRop);
++			return ::BitBlt(m_hDC, nXDest, nYDest, nWidth, nHeight, reinterpret_cast<HDC>(pdcSrc), nXSrc, nYSrc, dwRop);
+ 		}
+ 		BOOL PatBlt(int nXLeft, int nYLeft, int nWidth, int nHeight, DWORD dwRop)
+ 		{
+@@ -1448,6 +1464,8 @@ namespace H2O
+ 	template<class Super>
+ 	class ListBox : public Super
+ 	{
++	public:
++		using Super::m_hWnd;
+ 	public:
+ 		int GetCount()
+ 		// Returns the number of items in the list box.
+@@ -1735,6 +1753,8 @@ namespace H2O
+ 	template<class Super>
+ 	class ComboBox : public Super
+ 	{
++	public:
++		using Super::m_hWnd;
+ 	public:
+ 		int AddString(LPCTSTR lpszString)
+ 		// Adds a string to the list box of a combo box. If the combo box does not 
+@@ -2042,6 +2062,8 @@ namespace H2O
+ 	template<class Super>
+ 	class Edit : public Super
+ 	{
++	public:
++		using Super::m_hWnd;
+ 	public:
+ 		BOOL CanUndo()
+ 		// Returns TRUE if the edit control operation can be undone.
+@@ -2348,6 +2370,8 @@ namespace H2O
+ 	template<class Super>
+ 	class Static : public Super
+ 	{
++	public:
++		using Super::m_hWnd;
+ 	public:
+ 		HBITMAP GetBitmap()
+ 		// Returns the handle to the bitmap for the static control
+@@ -2420,6 +2444,8 @@ namespace H2O
+ 	template<class Super>
+ 	class Button : public Super
+ 	{
++	public:
++		using Super::m_hWnd;
+ 	public:
+ 		HBITMAP GetBitmap()
+ 		// returns the handle to the bitmap associated with the button
+@@ -2520,6 +2546,8 @@ namespace H2O
+ 	template<class Super>
+ 	class HeaderCtrl : public Super
+ 	{
++	public:
++		using Super::m_hWnd;
+ 	public:
+ 		int GetItemCount()
+ 		{
+@@ -2549,7 +2577,7 @@ namespace H2O
+ 		{
+ 			using ::SendMessage;
+ 			assert(::IsWindow(m_hWnd));
+-			return Header_SetBitmapMargin(m_hWnd, iWidthh);
++			return Header_SetBitmapMargin(m_hWnd, iWidth);
+ 		}
+ 	};
+ 
+@@ -2567,6 +2595,8 @@ namespace H2O
+ 	template<class Super>
+ 	class ListView : public Super
+ 	{
++	public:
++		using Super::m_hWnd;
+ 	public:
+ 		DWORD ApproximateViewRect(int iWidth, int iHeight, int iCount = -1)
+ 		// Calculates the approximate width and height required to display a given number of items.
+@@ -3349,6 +3379,8 @@ namespace H2O
+ 	template<class Super>
+ 	class TreeView : public Super
+ 	{
++	public:
++		using Super::m_hWnd;
+ 	public:
+ 		COLORREF GetBkColor()
+ 		// Retrieves the current background color of the control.
+@@ -3901,6 +3933,8 @@ namespace H2O
+ 	template<class Super>
+ 	class ToolTips : public Super
+ 	{
++	public:
++		using Super::m_hWnd;
+ 	public:
+ 		BOOL AddTool(TOOLINFO *pti)
+ 		{
+@@ -3938,6 +3972,8 @@ namespace H2O
+ 	template<class Super>
+ 	class ToolBar : public Super
+ 	{
++	public:
++		using Super::m_hWnd;
+ 	public:
+ 		void ButtonStructSize(UINT cbStruct = sizeof(TBBUTTON))
+ 		{
+@@ -4114,6 +4150,8 @@ namespace H2O
+ 	template<class Super>
+ 	class StatusBar : public Super
+ 	{
++	public:
++		using Super::m_hWnd;
+ 	public:
+ 		BOOL SetParts(int iParts, const int *iPaneWidths)
+ 		// Sets the number of parts in a status window and the coordinate of the right edge of each part. 
+@@ -4204,6 +4242,8 @@ namespace H2O
+ 	template<class Super>
+ 	class TabCtrl : public Super
+ 	{
++	public:
++		using Super::m_hWnd;
+ 	public:
+ 		BOOL GetItem(int index, TCITEM *item)
+ 		{
+@@ -4321,7 +4361,7 @@ namespace H2O
+ 		{
+ 			using ::SendMessage;
+ 			assert(::IsWindow(m_hWnd));
+-			return TabCtrl_GetToolTips(m_hWnd);
++			return reinterpret_cast<HWindow *>(TabCtrl_GetToolTips(m_hWnd));
+ 		}
+ 
+ 		void SetToolTips(HWND hwndTT)
+@@ -4402,7 +4442,7 @@ namespace H2O
+ 		}
+ 		ToolBarButton(TBBUTTON *&id)
+ 		{
+-			idCommand = reinterpret_cast<int>(id);
++			idCommand = static_cast<int>(reinterpret_cast<INT_PTR>(id));
+ 			id = this;
+ 		}
+ 		ToolBarButton(ToolBarButton *p)
+@@ -4428,6 +4468,9 @@ namespace H2O
+ 	template<class Super>
+ 	class SysString : public Super
+ 	{
++	protected:
++		using Super::B;
++		using Super::W;
+ 	public:
+ 		UINT Len() const
+ 		{
+diff --git a/Externals/frhed/FRHED/LangArray.cpp b/Externals/frhed/FRHED/LangArray.cpp
+index 7c891b5..eb77543 100644
+--- a/Externals/frhed/FRHED/LangArray.cpp
++++ b/Externals/frhed/FRHED/LangArray.cpp
+@@ -462,10 +462,10 @@ void LangArray::TranslateMenu(HMENU h)
+ 		{
+ 			--i;
+ 			UINT state = GetMenuState(h, i, MF_BYPOSITION);
+-			UINT id;
++			UINT_PTR id;
+ 			if (state & MF_POPUP)
+ 			{
+-				id = reinterpret_cast<UINT>(GetSubMenu(h, i));
++				id = reinterpret_cast<UINT_PTR>(GetSubMenu(h, i));
+ 				TranslateMenu(reinterpret_cast<HMENU>(id));
+ 			}
+ 			else
+diff --git a/Externals/frhed/FRHED/MAUtil/String.cpp b/Externals/frhed/FRHED/MAUtil/String.cpp
+index ce3f0f2..2b008ad 100644
+--- a/Externals/frhed/FRHED/MAUtil/String.cpp
++++ b/Externals/frhed/FRHED/MAUtil/String.cpp
+@@ -23,6 +23,12 @@ Last change: 2017-06-27 by Jochen Neubeck
+ #include "precomp.h"
+ #include "String.h"
+ 
++template<> int tstrlen<char>(const char* str) { return static_cast<int>(strlen(str)); }
++template<> int tstrcmp<char>(const char* a, const char* b) { return strcmp(a, b); }
++
++template<> int tstrlen<wchar_t>(const wchar_t* str) { return static_cast<int>(wcslen(str)); }
++template<> int tstrcmp<wchar_t>(const wchar_t* a, const wchar_t* b) { return wcscmp(a, b); }
++
+ namespace MAUtil {
+ 
+ #if defined(MAUTIL_VECTOR_DEBUGGING)
+@@ -32,11 +38,11 @@ namespace MAUtil {
+ 	template<class Tchar> StringData<Tchar>::StringData(int len, const Tchar* text)
+ 		: RefCounted(1)
+ 	{
+-		if (!resize(len + 1))
++		if (!this->resize(len + 1))
+ 			return;
+-		mData[--mSize] = 0;
++		this->mData[--this->mSize] = 0;
+ 		if (text != NULL)
+-			memcpy(mData, text, mSize * sizeof(Tchar));
++			memcpy(this->mData, text, this->mSize * sizeof(Tchar));
+ 	}
+ 
+ #ifdef HAVE_EMPTY_STRING
+@@ -366,13 +372,3 @@ namespace MAUtil {
+ 	template class StringData<char>;
+ 	template class StringData<wchar_t>;
+ }
+-
+-template<> int tstrlen<char>(const char* str) { return static_cast<int>(strlen(str)); }
+-template<> int tstrcmp<char>(const char* a, const char* b) { return strcmp(a, b); }
+-
+-template<class Tchar> int tstrlen(const Tchar* str) { return static_cast<int>(wcslen(str)); }
+-template<class Tchar> int tstrcmp(const Tchar* a, const Tchar* b) { return wcscmp(a, b); }
+-
+-//explicit instantiation (needed to link with these functions in MAPIP.)
+-template int tstrlen<wchar_t>(const wchar_t*);
+-template int tstrcmp<wchar_t>(const wchar_t*, const wchar_t*);
+diff --git a/Externals/frhed/FRHED/MAUtil/Vector.h b/Externals/frhed/FRHED/MAUtil/Vector.h
+index 0ad1319..b16f786 100644
+--- a/Externals/frhed/FRHED/MAUtil/Vector.h
++++ b/Externals/frhed/FRHED/MAUtil/Vector.h
+@@ -31,6 +31,8 @@ Last change: 2017-06-27 by Jochen Neubeck
+ #ifndef _SE_MSAB_MAUTIL_VECTOR_H_
+ #define _SE_MSAB_MAUTIL_VECTOR_H_
+ 
++#include <new>
++
+ #ifdef MOSYNCDEBUG
+ #include <maassert.h>
+ #endif
+diff --git a/Externals/frhed/FRHED/Simparr.h b/Externals/frhed/FRHED/Simparr.h
+index df44e64..9c91989 100644
+--- a/Externals/frhed/FRHED/Simparr.h
++++ b/Externals/frhed/FRHED/Simparr.h
+@@ -35,25 +35,29 @@ Last change: 2017-06-24 by Jochen Neubeck
+ template<typename Type, int mGrowBy = 1>
+ class SimpleArray : public Vector<Type, mGrowBy>
+ {
++protected:
++	using Vector<Type, mGrowBy>::mData;
++	using Vector<Type, mGrowBy>::mSize;
++	using Vector<Type, mGrowBy>::mCapacity;
+ public:
+ 	SimpleArray() { }
+ 	bool InsertAtGrow(size_t index, Type val, size_t number = 1)
+ 	{
+ 		if (index > mSize)
+ 			return false;
+-		return Vector::insert(index, val, number);
++		return this->insert(index, val, number);
+ 	}
+ 	bool InsertAtGrow(size_t index, Type const *ptr, size_t number)
+ 	{
+ 		if (index > mSize)
+ 			return false;
+-		return Vector::insert(index, ptr, number);
++		return this->insert(index, ptr, number);
+ 	}
+ 	bool RemoveAt(size_t index, size_t number = 1)
+ 	{
+ 		if (index >= mSize || number <= 0)
+ 			return false;
+-		Vector::remove(index, number);
++		this->remove(index, number);
+ 		return true;
+ 	}
+ 	void Adopt(Type *data, size_t size, size_t capacity)
+@@ -67,7 +71,7 @@ public:
+ 	{
+ 		if (length <= 0 || index + length > mSize)
+ 			return false;
+-		return replace(index, length, ptr, number);
++		return this->replace(index, length, ptr, number);
+ 	}
+ private:
+ 	SimpleArray(const SimpleArray &); // disallow copy construction
+diff --git a/Externals/frhed/FRHED/hexwnd.cpp b/Externals/frhed/FRHED/hexwnd.cpp
+index 0c4f5d0..c30b784 100644
+--- a/Externals/frhed/FRHED/hexwnd.cpp
++++ b/Externals/frhed/FRHED/hexwnd.cpp
+@@ -234,17 +234,17 @@ void HexEditorWindow::set_sibling2(IHexEditorWindow *p1, IHexEditorWindow *p2)
+ 	ary_sibling[1] = p2;
+ }
+ 
+-HexEditorWindow::Colors *HexEditorWindow::get_colors()
++IHexEditorWindow::Colors *HexEditorWindow::get_colors()
+ {
+ 	return this;
+ }
+ 
+-HexEditorWindow::Settings *HexEditorWindow::get_settings()
++IHexEditorWindow::Settings *HexEditorWindow::get_settings()
+ {
+ 	return this;
+ }
+ 
+-HexEditorWindow::Status *HexEditorWindow::get_status()
++IHexEditorWindow::Status *HexEditorWindow::get_status()
+ {
+ 	return this;
+ }
+@@ -726,7 +726,7 @@ void HexEditorWindow::kill_focus()
+ 	{
+ 		if (ary_sibling[i] != this)
+ 		{
+-			Status *sibling_status = ary_sibling[i]->get_status();
++			IHexEditorWindow::Status *sibling_status = ary_sibling[i]->get_status();
+ 			size_t sibling_length = ary_sibling[i]->get_length();
+ 			sibling_status->iEnteringMode = iEnteringMode;
+ 			sibling_status->iCurByte = iCurByte < sibling_length ? iCurByte : sibling_length;
+@@ -5168,8 +5168,8 @@ void HexEditorWindow::synch_sibling(BOOL bSynchSelection)
+ 	{
+ 		if (ary_sibling[i] != this)
+ 		{
+-			Status *sibling_status = ary_sibling[i]->get_status();
+-			Settings *sibling_settings = ary_sibling[i]->get_settings();
++			IHexEditorWindow::Status *sibling_status = ary_sibling[i]->get_status();
++			IHexEditorWindow::Settings *sibling_settings = ary_sibling[i]->get_settings();
+ 
+ 			size_t sibling_length = ary_sibling[i]->get_length();
+ 
+@@ -5504,7 +5504,8 @@ void HexEditorWindow::CMD_open_hexdump()
+ 		//Import from clipboard
+ 		if (char *hexin = (char *)GlobalLock(hClipMemory))
+ 		{
+-			done = load_hexfile(chexfile_stream(hexin));
++			chexfile_stream stream(hexin);
++			done = load_hexfile(stream);
+ 			GlobalUnlock(hClipMemory);
+ 		}
+ 		else
+@@ -5536,7 +5537,8 @@ void HexEditorWindow::CMD_open_hexdump()
+ 			MessageBox(pwnd, GetLangString(IDS_ERR_CANNOT_GET_TEXT), MB_ICONERROR);
+ 			return;
+ 		}
+-		done = load_hexfile(fhexfile_stream(f));
++		fhexfile_stream stream(f);
++		done = load_hexfile(stream);
+ 		fclose(f);
+ 		if (done)
+ 			bReadOnly = -1 == _taccess(szFileName, 02);
+@@ -6194,7 +6196,7 @@ HGLOBAL HexEditorWindow::RTF_hexdump(size_t start, size_t end, SIZE_T *plen)
+ 
+ 				if (otm)
+ 				{
+-					FaceName = (char*)otm + (UINT)otm->otmpFaceName;
++					FaceName = (char*)otm + (UINT_PTR)otm->otmpFaceName;
+ 					PitchAndFamily = otm->otmTextMetrics.tmPitchAndFamily;
+ 					CharSet = otm->otmTextMetrics.tmCharSet;
+ 				}
+diff --git a/Externals/frhed/FRHED/hexwnd.h b/Externals/frhed/FRHED/hexwnd.h
+index a260702..0c5505e 100644
+--- a/Externals/frhed/FRHED/hexwnd.h
++++ b/Externals/frhed/FRHED/hexwnd.h
+@@ -285,9 +285,9 @@ public:
+ 	size_t STDMETHODCALLTYPE get_length();
+ 	void STDMETHODCALLTYPE set_sibling(IHexEditorWindow *);
+ 	void STDMETHODCALLTYPE set_sibling2(IHexEditorWindow *, IHexEditorWindow *);
+-	Colors *STDMETHODCALLTYPE get_colors();
+-	Settings *STDMETHODCALLTYPE get_settings();
+-	Status *STDMETHODCALLTYPE get_status();
++	IHexEditorWindow::Colors *STDMETHODCALLTYPE get_colors();
++	IHexEditorWindow::Settings *STDMETHODCALLTYPE get_settings();
++	IHexEditorWindow::Status *STDMETHODCALLTYPE get_status();
+ 	int STDMETHODCALLTYPE translate_accelerator(MSG *);
+ 	BOOL STDMETHODCALLTYPE load_lang(LANGID langid, LPCWSTR langdir = NULL);
+ 	LPTSTR STDMETHODCALLTYPE load_string(UINT);
+@@ -431,7 +431,7 @@ class dialog : public T
+ public:
+ 	int DoModal(HWindow *pWnd)
+ 	{
+-		return ShowModalDialog(IDD, pWnd, DlgProc, this);
++		return ShowModalDialog(T::IDD, pWnd, DlgProc, this);
+ 	}
+ };
+ 
+diff --git a/Externals/frhed/FRHED/hgstream.h b/Externals/frhed/FRHED/hgstream.h
+index 2f11a8f..5522610 100644
+--- a/Externals/frhed/FRHED/hgstream.h
++++ b/Externals/frhed/FRHED/hgstream.h
+@@ -46,7 +46,7 @@ public:
+ 	void filter(const char *src);
+ 	HGLOBAL Relinquish();
+ 	void Reset();
+-	inline HGlobalStream& HGlobalStream::operator<<(HGlobalStream&(*_f)(HGlobalStream&))
++	inline HGlobalStream& operator<<(HGlobalStream&(*_f)(HGlobalStream&))
+ 	{
+ 		(*_f)(*this);
+ 		return *this;
+@@ -80,4 +80,9 @@ private:
+ 	unsigned _escfilt:1;
+ };
+ 
++// Name the manipulators at namespace scope, where their users look for them
++HGlobalStream& hex(HGlobalStream&);
++HGlobalStream& nbsp(HGlobalStream&);
++HGlobalStream& escapefilter(HGlobalStream&);
++
+ #endif // _HG_STREAM_H_
+diff --git a/Externals/frhed/FRHED/precomp.h b/Externals/frhed/FRHED/precomp.h
+index 539a06c..f1cb6ef 100644
+--- a/Externals/frhed/FRHED/precomp.h
++++ b/Externals/frhed/FRHED/precomp.h
+@@ -51,6 +51,7 @@ using H2O::HMenu;
+ using MAUtil::Vector;
+ using MAUtil::String;
+ 
++#ifdef _MSC_VER
+ namespace NT4
+ {
+ 	struct OPENFILENAME : public OPENFILENAME_NT4
+@@ -63,6 +64,7 @@ namespace NT4
+ using NT4::OPENFILENAME;
+ using NT4::GetOpenFileName;
+ using NT4::GetSaveFileName;
++#endif
+ 
+ #include <windowsx.h>
+ #include <crtdbg.h>
+@@ -80,6 +82,15 @@ using NT4::GetSaveFileName;
+ #include <shlobj.h>
+ #include <limits.h>
+ #include <stdint.h>
++#include <new>
++
++#ifndef min
++#define min(a, b) ((a) < (b) ? (a) : (b))
++#endif
++#ifndef max
++#define max(a, b) ((a) > (b) ? (a) : (b))
++#endif
++
+ #include "gtools.h"
+ 
+ #if _MSC_VER >= 1500
+diff --git a/Externals/frhed/FRHED/version.h b/Externals/frhed/FRHED/version.h
+index 5080c8e..36c33b7 100644
+--- a/Externals/frhed/FRHED/version.h
++++ b/Externals/frhed/FRHED/version.h
+@@ -36,7 +36,7 @@ Last change: 2013-04-10 by Jochen Neubeck
+ #define SHARPEN_A(X) #X
+ #define SHARPEN_W(X) L#X
+ 
+-#ifdef UNICODE
++#if defined(UNICODE) && !defined(RC_INVOKED)
+ #define SHARPEN(X) SHARPEN_W(X)
+ #else
+ #define SHARPEN(X) SHARPEN_A(X)

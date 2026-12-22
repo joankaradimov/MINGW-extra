@@ -1,0 +1,137 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 23:22:30 +0200
+Subject: [PATCH] Merge7z: Throw its errors by value
+
+The constructors of Complain throw "this", the address of a temporary that is
+gone when the handler reads it, so the error box shows garbage. Also use
+va_start instead of an address computed from the last named argument, which
+only works for 32-bit x86.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ ArchiveSupport/Merge7z/Merge7z.cpp       |  8 ++++----
+ ArchiveSupport/Merge7z/Merge7zCommon.cpp | 18 +++++++++---------
+ ArchiveSupport/Merge7z/tools.cpp         |  9 ++++++---
+ 3 files changed, 19 insertions(+), 16 deletions(-)
+ mode change 100644 => 100755 ArchiveSupport/Merge7z/Merge7zCommon.cpp
+
+diff --git a/ArchiveSupport/Merge7z/Merge7z.cpp b/ArchiveSupport/Merge7z/Merge7z.cpp
+index 89e07db15..b51f1b378 100644
+--- a/ArchiveSupport/Merge7z/Merge7z.cpp
++++ b/ArchiveSupport/Merge7z/Merge7z.cpp
+@@ -255,9 +255,9 @@ HRESULT Format7zDLL::Interface::Inspector::Extract(HWND hwndParent, LPCTSTR fold
+ 			Complain(result, path);
+ 		}
+ 	}
+-	catch (Complain *complain)
++	catch (Complain &complain)
+ 	{
+-		result = complain->Alert(hwndParent);
++		result = complain.Alert(hwndParent);
+ 	}
+ 	Release(static_cast<IArchiveExtractCallback*>(extractCallbackSpec));
+ 	Release(static_cast<IFolderArchiveExtractCallback*>(extractCallbackSpec2));
+@@ -397,9 +397,9 @@ HRESULT Format7zDLL::Interface::Updater::Commit(HWND hwndParent)
+ 			Complain(result, path);
+ 		}
+ 	}
+-	catch (Complain *complain)
++	catch (Complain &complain)
+ 	{
+-		result = complain->Alert(hwndParent);
++		result = complain.Alert(hwndParent);
+ 	}
+ 	//	Always release interfaces in this order, or else all hell will break
+ 	//	loose!
+diff --git a/ArchiveSupport/Merge7z/Merge7zCommon.cpp b/ArchiveSupport/Merge7z/Merge7zCommon.cpp
+old mode 100644
+new mode 100755
+index dbe5bcf19..246961cb2
+--- a/ArchiveSupport/Merge7z/Merge7zCommon.cpp
++++ b/ArchiveSupport/Merge7z/Merge7zCommon.cpp
+@@ -279,19 +279,19 @@ Merge7z::Format::Inspector *Format7zDLL::Interface::Open(HWND hwndParent, LPCTST
+ 				inspector->Init(hwndParent);
+ 				break;
+ 			}
+-			catch (Complain* complain)
++			catch (Complain &complain)
+ 			{
+ 				inspector->Free();
+ 				inspector = 0;
+ 				pFormat = pFormat->next;
+ 				if (!pFormat)
+-					throw complain;
++					throw;
+ 			}
+ 		}
+ 	}
+-	catch (Complain *complain)
++	catch (Complain &complain)
+ 	{
+-		complain->Alert(hwndParent);
++		complain.Alert(hwndParent);
+ 	}
+ 	return inspector;
+ }
+@@ -421,9 +421,9 @@ Merge7z::Format::Updater *Format7zDLL::Interface::Update(HWND hwndParent, LPCTST
+ 	{
+ 		updater->Init(hwndParent);
+ 	}
+-	catch (Complain *complain)
++	catch (Complain &complain)
+ 	{
+-		complain->Alert(hwndParent);
++		complain.Alert(hwndParent);
+ 		updater->Free();
+ 		updater = 0;
+ 	}
+@@ -552,9 +552,9 @@ HRESULT Format7zDLL::Interface::GetHandlerProperty(HWND hwndParent, PROPID propI
+ 			result = DISP_E_TYPEMISMATCH;
+ 		}
+ 	}
+-	catch (Complain *complain)
++	catch (Complain &complain)
+ 	{
+-		complain->Alert(hwndParent);
++		complain.Alert(hwndParent);
+ 	}
+ 	return result;
+ }
+@@ -1032,7 +1032,7 @@ Merge7z::Format* Merge7z::GuessFormatEx(LPCSTR ext, LPCH sig, int cchSig)
+ 					return pFormat;
+ 			}
+ 		}
+-		catch (Complain*)
++		catch (Complain &)
+ 		{
+ 			// Ignore unsupported/problematic formats while probing.
+ 		}
+diff --git a/ArchiveSupport/Merge7z/tools.cpp b/ArchiveSupport/Merge7z/tools.cpp
+index 42f68daa2..5e570ea3b 100755
+--- a/ArchiveSupport/Merge7z/tools.cpp
++++ b/ArchiveSupport/Merge7z/tools.cpp
+@@ -33,8 +33,11 @@ DATE:		BY:					DESCRIPTION:
+  */
+ Complain::Complain(LPCTSTR format, ...)
+ {
+-	wvsprintf(msg, format, (va_list)(&format + 1));
+-	throw this;
++	va_list args;
++	va_start(args, format);
++	wvsprintf(msg, format, args);
++	va_end(args);
++	throw *this;
+ }
+ 
+ Complain::Complain(DWORD dwError, LPCTSTR pszContext, HMODULE hContext)
+@@ -62,7 +65,7 @@ Complain::Complain(DWORD dwError, LPCTSTR pszContext, HMODULE hContext)
+ 		MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
+ 		pszMessage, 500, NULL
+ 	);
+-	throw this;
++	throw *this;
+ }
+ 
+ /**

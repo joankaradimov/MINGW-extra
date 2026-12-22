@@ -1,0 +1,479 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 23:09:35 +0200
+Subject: [PATCH] WinIMerge: Build with GCC and Clang on mingw-w64
+
+mingw-w64's WRL lacks Callback, Event and FileHandle, so a small header has
+the parts used here. It also has no windows.data.pdf.h: describe the
+interfaces that render PDF files in an .idl file for widl.
+
+WINIMERGE_NO_OCR leaves out text recognition, for want of the headers of
+Windows.Media.Ocr. The program then says that it is not supported.
+
+The rest is what Visual C++ alone accepts: "sizeof TYPE" without
+parentheses, the address of a temporary, and a goto over a declaration.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ src/WinIMergeLib/Diff.hpp             |   3 +-
+ src/WinIMergeLib/ImgConverter.hpp     |   1 -
+ src/WinIMergeLib/ImgMergeWindow.hpp   |  33 +++++---
+ src/WinIMergeLib/ImgWindow.hpp        |  16 ++--
+ src/WinIMergeLib/Ocr.hpp              |   2 +-
+ src/WinIMergeLib/Win78Libraries.h     |   3 +
+ src/WinIMergeLib/WrlHelpers.h         | 104 ++++++++++++++++++++++++
+ src/WinIMergeLib/windows.data.pdf.idl | 111 ++++++++++++++++++++++++++
+ 8 files changed, 249 insertions(+), 24 deletions(-)
+ create mode 100644 src/WinIMergeLib/WrlHelpers.h
+ create mode 100644 src/WinIMergeLib/windows.data.pdf.idl
+
+diff --git a/Externals/winimerge/src/WinIMergeLib/Diff.hpp b/Externals/winimerge/src/WinIMergeLib/Diff.hpp
+index 8863642..4f51836 100644
+--- a/Externals/winimerge/src/WinIMergeLib/Diff.hpp
++++ b/Externals/winimerge/src/WinIMergeLib/Diff.hpp
+@@ -1732,6 +1732,7 @@ int xdl_prepare_ctx(unsigned int pass, mmfile_t *mf, long narec, xpparam_t const
+ 	unsigned long hav;
+ 	char const *blk, *cur, *top, *prev;
+ 	xrecord_t *crec;
++	const Data& data = ((pass == 1) ? m_data1 : m_data2);
+ 	xrecord_t **recs, **rrecs;
+ 	xrecord_t **rhash;
+ 	unsigned long *ha;
+@@ -1759,8 +1760,6 @@ int xdl_prepare_ctx(unsigned int pass, mmfile_t *mf, long narec, xpparam_t const
+ 		memset(rhash, 0, hsize * sizeof(xrecord_t *));
+ 	}
+ 
+-	const Data& data = ((pass == 1) ? m_data1 : m_data2);
+-
+ 	nrec = 0;
+ 	if ((cur = blk = reinterpret_cast<const char *>(xdl_mmfile_first(mf, &bsize))) != NULL) {
+ 		for (top = blk + bsize; cur < top; ) {
+diff --git a/Externals/winimerge/src/WinIMergeLib/ImgConverter.hpp b/Externals/winimerge/src/WinIMergeLib/ImgConverter.hpp
+index c463ceb..9164a74 100644
+--- a/Externals/winimerge/src/WinIMergeLib/ImgConverter.hpp
++++ b/Externals/winimerge/src/WinIMergeLib/ImgConverter.hpp
+@@ -6,7 +6,6 @@
+ #include <Windows.Storage.h>
+ #include <Windows.Storage.Streams.h>
+ #include <Windows.Data.Pdf.h>
+-#include <windows.data.pdf.interop.h>
+ #include <wincodec.h>
+ #include <wrl.h>
+ #include "Win78Libraries.h"
+diff --git a/Externals/winimerge/src/WinIMergeLib/ImgMergeWindow.hpp b/Externals/winimerge/src/WinIMergeLib/ImgMergeWindow.hpp
+index 24c5390..b8d0b2e 100644
+--- a/Externals/winimerge/src/WinIMergeLib/ImgMergeWindow.hpp
++++ b/Externals/winimerge/src/WinIMergeLib/ImgMergeWindow.hpp
+@@ -46,6 +46,17 @@ namespace
+ 	}
+ }
+ 
++// Taking a rectangle by value lets callers pass what a function returned
++inline bool IsPointInRect(const RECT& rc, POINT pt)
++{
++	return !!PtInRect(&rc, pt);
++}
++
++inline bool IsSamePoint(const POINT& pt1, const POINT& pt2)
++{
++	return pt1.x == pt2.x && pt1.y == pt2.y;
++}
++
+ class CImgMergeWindow : public IImgMergeWindow
+ {
+ 	static constexpr int TIMER_INTERVAL = 25;
+@@ -1789,21 +1800,21 @@ private:
+ 		if (imgWindow.IsRectanlgeSelectionVisible() && !PtInRect(&rcSelection, pt))
+ 			imgWindow.DeleteRectangleSelection();
+ 
+-		if (PtInRect(&GetRightBottomBoxRect(evt.pane), pt))
++		if (IsPointInRect(GetRightBottomBoxRect(evt.pane), pt))
+ 		{
+ 			imgWindow.SetRectangleSelection(
+ 				rcPreprocessedImage.left, rcPreprocessedImage.top,
+ 				rcPreprocessedImage.right, rcPreprocessedImage.bottom);
+ 			m_draggingModeCurrent = DRAGGING_MODE::RESIZE_BOTH;
+ 		}
+-		else if (PtInRect(&GetRightBoxRect(evt.pane), pt))
++		else if (IsPointInRect(GetRightBoxRect(evt.pane), pt))
+ 		{
+ 			imgWindow.SetRectangleSelection(
+ 				rcPreprocessedImage.left, rcPreprocessedImage.top,
+ 				rcPreprocessedImage.right, rcPreprocessedImage.bottom);
+ 			m_draggingModeCurrent = DRAGGING_MODE::RESIZE_WIDTH;
+ 		}
+-		else if (PtInRect(&GetBottomBoxRect(evt.pane), pt))
++		else if (IsPointInRect(GetBottomBoxRect(evt.pane), pt))
+ 		{
+ 			imgWindow.SetRectangleSelection(
+ 				rcPreprocessedImage.left, rcPreprocessedImage.top,
+@@ -1866,9 +1877,7 @@ private:
+ 		}
+ 		case DRAGGING_MODE::RECTANGLE_SELECT:
+ 		{
+-			if (memcmp(
+-				&m_imgWindow[evt.pane].GetRectangleSelectionStart(),
+-				&m_imgWindow[evt.pane].GetRectangleSelectionEnd(), sizeof POINT) == 0)
++			if (IsSamePoint(m_imgWindow[evt.pane].GetRectangleSelectionStart(), m_imgWindow[evt.pane].GetRectangleSelectionEnd()))
+ 			{
+ 				m_imgWindow[evt.pane].DeleteRectangleSelection();
+ 				Invalidate();
+@@ -1911,11 +1920,11 @@ private:
+ 			if ((imgWindow.IsRectanlgeSelectionVisible() && PtInRect(&rcSelect, pt)) ||
+ 				(imgWindow.GetOverlappedImage().isValid() && PtInRect(&rcOverlappedImage, pt)))
+ 				imgWindow.SetCursor(LoadCursor(nullptr, IDC_SIZEALL));
+-			else if (PtInRect(&GetRightBottomBoxRect(evt.pane), pt))
++			else if (IsPointInRect(GetRightBottomBoxRect(evt.pane), pt))
+ 				imgWindow.SetCursor(LoadCursor(nullptr, IDC_SIZENWSE));
+-			else if (PtInRect(&GetRightBoxRect(evt.pane), pt))
++			else if (IsPointInRect(GetRightBoxRect(evt.pane), pt))
+ 				imgWindow.SetCursor(LoadCursor(nullptr, IDC_SIZEWE));
+-			else if (PtInRect(&GetBottomBoxRect(evt.pane), pt))
++			else if (IsPointInRect(GetBottomBoxRect(evt.pane), pt))
+ 				imgWindow.SetCursor(LoadCursor(nullptr, IDC_SIZENS));
+ 			else
+ 				imgWindow.SetCursor(GetMouseCursorFromDraggingMode(m_draggingMode));
+@@ -1924,7 +1933,7 @@ private:
+ 		double zoom = GetZoom();
+ 		if (m_draggingModeCurrent == DRAGGING_MODE::MOVE)
+ 		{
+-			SCROLLINFO sih{ sizeof SCROLLINFO, SIF_RANGE | SIF_PAGE };
++			SCROLLINFO sih{ sizeof(SCROLLINFO), SIF_RANGE | SIF_PAGE };
+ 			GetScrollInfo(hwnd, SB_HORZ, &sih);
+ 			if (sih.nMax > static_cast<int>(sih.nPage))
+ 			{
+@@ -1935,7 +1944,7 @@ private:
+ 				m_ptOrg.x = evt.x;
+ 			}
+ 
+-			SCROLLINFO siv{ sizeof SCROLLINFO, SIF_RANGE | SIF_PAGE };
++			SCROLLINFO siv{ sizeof(SCROLLINFO), SIF_RANGE | SIF_PAGE };
+ 			GetScrollInfo(hwnd, SB_VERT, &siv);
+ 			if (siv.nMax > static_cast<int>(siv.nPage))
+ 			{
+@@ -2061,7 +2070,7 @@ private:
+ 		case WM_VSCROLL:
+ 			if (LOWORD(wParam) == SB_THUMBTRACK)
+ 			{
+-				SCROLLINFO si{ sizeof SCROLLINFO, SIF_TRACKPOS };
++				SCROLLINFO si{ sizeof(SCROLLINFO), SIF_TRACKPOS };
+ 				GetScrollInfo(hwnd, (iMsg == WM_HSCROLL) ? SB_HORZ : SB_VERT, &si);
+ 				wParam |= (si.nTrackPos & 0xff0000) >> 8;
+ 			}
+diff --git a/Externals/winimerge/src/WinIMergeLib/ImgWindow.hpp b/Externals/winimerge/src/WinIMergeLib/ImgWindow.hpp
+index e072b8f..24e0021 100644
+--- a/Externals/winimerge/src/WinIMergeLib/ImgWindow.hpp
++++ b/Externals/winimerge/src/WinIMergeLib/ImgWindow.hpp
+@@ -157,8 +157,8 @@ public:
+ 
+ 	void ScrollTo(int x, int y, bool force = false)
+ 	{
+-		SCROLLINFO sih{ sizeof SCROLLINFO, SIF_POS | SIF_RANGE | SIF_PAGE | SIF_TRACKPOS };
+-		SCROLLINFO siv{ sizeof SCROLLINFO, SIF_POS | SIF_RANGE | SIF_PAGE | SIF_TRACKPOS };
++		SCROLLINFO sih{ sizeof(SCROLLINFO), SIF_POS | SIF_RANGE | SIF_PAGE | SIF_TRACKPOS };
++		SCROLLINFO siv{ sizeof(SCROLLINFO), SIF_POS | SIF_RANGE | SIF_PAGE | SIF_TRACKPOS };
+ 		GetScrollInfo(m_hWnd, SB_HORZ, &sih);
+ 		GetScrollInfo(m_hWnd, SB_VERT, &siv);
+ 
+@@ -205,8 +205,8 @@ public:
+ 
+ 	void ScrollTo2(int lx, int ly, int dx, int dy)
+ 	{
+-		SCROLLINFO sih{ sizeof SCROLLINFO, SIF_POS | SIF_RANGE | SIF_PAGE | SIF_TRACKPOS };
+-		SCROLLINFO siv{ sizeof SCROLLINFO, SIF_POS | SIF_RANGE | SIF_PAGE | SIF_TRACKPOS };
++		SCROLLINFO sih{ sizeof(SCROLLINFO), SIF_POS | SIF_RANGE | SIF_PAGE | SIF_TRACKPOS };
++		SCROLLINFO siv{ sizeof(SCROLLINFO), SIF_POS | SIF_RANGE | SIF_PAGE | SIF_TRACKPOS };
+ 		GetScrollInfo(m_hWnd, SB_HORZ, &sih);
+ 		GetScrollInfo(m_hWnd, SB_VERT, &siv);
+ 
+@@ -562,7 +562,7 @@ private:
+ 
+ 	void OnHScroll(UINT nSBCode, UINT nPos)
+ 	{
+-		SCROLLINFO si{ sizeof SCROLLINFO, SIF_POS | SIF_RANGE | SIF_PAGE | SIF_TRACKPOS };
++		SCROLLINFO si{ sizeof(SCROLLINFO), SIF_POS | SIF_RANGE | SIF_PAGE | SIF_TRACKPOS };
+ 		GetScrollInfo(m_hWnd, SB_HORZ, &si);
+ 		switch (nSBCode) {
+ 		case SB_LINEUP:
+@@ -588,7 +588,7 @@ private:
+ 
+ 	void OnVScroll(UINT nSBCode, UINT nPos)
+ 	{
+-		SCROLLINFO si{ sizeof SCROLLINFO, SIF_POS | SIF_RANGE | SIF_PAGE | SIF_TRACKPOS };
++		SCROLLINFO si{ sizeof(SCROLLINFO), SIF_POS | SIF_RANGE | SIF_PAGE | SIF_TRACKPOS };
+ 		GetScrollInfo(m_hWnd, SB_VERT, &si);
+ 		switch (nSBCode) {
+ 		case SB_LINEUP:
+@@ -632,7 +632,7 @@ private:
+ 			{
+ 				if (rc.bottom - rc.top < m_fip->getHeight() * m_zoom + MARGIN * 2)
+ 				{
+-					SCROLLINFO si{ sizeof SCROLLINFO, SIF_POS | SIF_RANGE | SIF_PAGE | SIF_TRACKPOS };
++					SCROLLINFO si{ sizeof(SCROLLINFO), SIF_POS | SIF_RANGE | SIF_PAGE | SIF_TRACKPOS };
+ 					GetScrollInfo(m_hWnd, SB_VERT, &si);
+ 					m_nVScrollPos += - zDelta / (WHEEL_DELTA / 16);
+ 					CalcScrollBarRange();
+@@ -643,7 +643,7 @@ private:
+ 			{
+ 				if (rc.right - rc.left < m_fip->getWidth() * m_zoom + MARGIN * 2)
+ 				{
+-					SCROLLINFO si{ sizeof SCROLLINFO, SIF_POS | SIF_RANGE | SIF_PAGE | SIF_TRACKPOS };
++					SCROLLINFO si{ sizeof(SCROLLINFO), SIF_POS | SIF_RANGE | SIF_PAGE | SIF_TRACKPOS };
+ 					GetScrollInfo(m_hWnd, SB_HORZ, &si);
+ 					m_nHScrollPos += - zDelta / (WHEEL_DELTA / 16);
+ 					CalcScrollBarRange();
+diff --git a/Externals/winimerge/src/WinIMergeLib/Ocr.hpp b/Externals/winimerge/src/WinIMergeLib/Ocr.hpp
+index 72b454a..33e924a 100644
+--- a/Externals/winimerge/src/WinIMergeLib/Ocr.hpp
++++ b/Externals/winimerge/src/WinIMergeLib/Ocr.hpp
+@@ -34,7 +34,7 @@ struct Result
+ 
+ }
+ 
+-#ifdef _WIN64
++#if defined(_WIN64) && !defined(WINIMERGE_NO_OCR)
+ #include <Windows.Storage.h>
+ #include <Windows.Storage.Streams.h>
+ #include <Windows.Graphics.Imaging.h>
+diff --git a/Externals/winimerge/src/WinIMergeLib/Win78Libraries.h b/Externals/winimerge/src/WinIMergeLib/Win78Libraries.h
+index a2ca50c..9fd4cea 100644
+--- a/Externals/winimerge/src/WinIMergeLib/Win78Libraries.h
++++ b/Externals/winimerge/src/WinIMergeLib/Win78Libraries.h
+@@ -6,6 +6,9 @@
+ #include <roapi.h>
+ #include <windows.foundation.h>
+ #include <wrl.h>
++#ifndef _MSC_VER
++#include "WrlHelpers.h"
++#endif
+ 
+ namespace Win78Libraries
+ {
+diff --git a/Externals/winimerge/src/WinIMergeLib/WrlHelpers.h b/Externals/winimerge/src/WinIMergeLib/WrlHelpers.h
+new file mode 100644
+index 0000000..46a0645
+--- /dev/null
++++ b/Externals/winimerge/src/WinIMergeLib/WrlHelpers.h
+@@ -0,0 +1,104 @@
++// The parts of WRL that this library uses and mingw-w64 does not have.
++#pragma once
++
++#include <windows.h>
++#include <wrl/client.h>
++#include <type_traits>
++#include <utility>
++
++namespace Microsoft { namespace WRL {
++
++namespace CallbackDetails {
++
++template<class Interface, class Function, class Method>
++class Object;
++
++template<class Interface, class Function, class Base, class... Args>
++class Object<Interface, Function, HRESULT (STDMETHODCALLTYPE Base::*)(Args...)> final : public Interface
++{
++public:
++	explicit Object(Function&& function) : m_function(std::move(function)) {}
++	virtual ~Object() = default;
++
++	HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppv) override
++	{
++		if (!ppv)
++			return E_POINTER;
++		if (!IsEqualIID(riid, IID_IUnknown) && !IsEqualIID(riid, __uuidof(Interface)))
++		{
++			*ppv = nullptr;
++			return E_NOINTERFACE;
++		}
++		*ppv = static_cast<Interface*>(this);
++		AddRef();
++		return S_OK;
++	}
++	ULONG STDMETHODCALLTYPE AddRef() override { return InterlockedIncrement(&m_refCount); }
++	ULONG STDMETHODCALLTYPE Release() override
++	{
++		const ULONG count = InterlockedDecrement(&m_refCount);
++		if (count == 0)
++			delete this;
++		return count;
++	}
++	HRESULT STDMETHODCALLTYPE Invoke(Args... args) override { return m_function(args...); }
++
++private:
++	Function m_function;
++	LONG m_refCount = 1;
++};
++
++} // namespace CallbackDetails
++
++template<class Interface, class Function>
++ComPtr<Interface> Callback(Function&& function)
++{
++	using Type = std::decay_t<Function>;
++	ComPtr<Interface> result;
++	result.Attach(new CallbackDetails::Object<Interface, Type, decltype(&Interface::Invoke)>(Type(std::forward<Function>(function))));
++	return result;
++}
++
++namespace Wrappers {
++
++namespace HandleTraits {
++struct HANDLETraits
++{
++	static HANDLE GetInvalidValue() { return INVALID_HANDLE_VALUE; }
++};
++struct HANDLENullTraits
++{
++	static HANDLE GetInvalidValue() { return nullptr; }
++};
++} // namespace HandleTraits
++
++template<class Traits>
++class HandleT
++{
++public:
++	HandleT() : m_handle(Traits::GetInvalidValue()) {}
++	explicit HandleT(HANDLE h) : m_handle(h) {}
++	HandleT(HandleT&& other) : m_handle(std::exchange(other.m_handle, Traits::GetInvalidValue())) {}
++	HandleT(const HandleT&) = delete;
++	HandleT& operator=(const HandleT&) = delete;
++	~HandleT() { Close(); }
++
++	void Attach(HANDLE h) { Close(); m_handle = h; }
++	void Close()
++	{
++		if (IsValid())
++			CloseHandle(std::exchange(m_handle, Traits::GetInvalidValue()));
++	}
++	HANDLE Get() const { return m_handle; }
++	bool IsValid() const { return m_handle != Traits::GetInvalidValue(); }
++
++private:
++	HANDLE m_handle;
++};
++
++using Event = HandleT<HandleTraits::HANDLENullTraits>;
++using FileHandle = HandleT<HandleTraits::HANDLETraits>;
++
++} // namespace Wrappers
++
++}} // namespace Microsoft::WRL
+diff --git a/Externals/winimerge/src/WinIMergeLib/windows.data.pdf.idl b/Externals/winimerge/src/WinIMergeLib/windows.data.pdf.idl
+new file mode 100644
+index 0000000..c5d75c7
+--- /dev/null
++++ b/Externals/winimerge/src/WinIMergeLib/windows.data.pdf.idl
+@@ -0,0 +1,111 @@
++#ifdef __WIDL__
++#pragma winrt ns_prefix
++#endif
++
++import "inspectable.idl";
++import "asyncinfo.idl";
++import "eventtoken.idl";
++import "windowscontracts.idl";
++import "windows.foundation.idl";
++import "windows.storage.idl";
++import "windows.storage.streams.idl";
++import "windows.ui.idl";
++
++namespace Windows.Data.Pdf {
++    typedef enum PdfPageRotation PdfPageRotation;
++
++    interface IPdfDocument;
++    interface IPdfDocumentStatics;
++    interface IPdfPage;
++    interface IPdfPageDimensions;
++    interface IPdfPageRenderOptions;
++
++    runtimeclass PdfDocument;
++    runtimeclass PdfPage;
++    runtimeclass PdfPageDimensions;
++    runtimeclass PdfPageRenderOptions;
++
++    declare {
++        interface Windows.Foundation.AsyncOperationCompletedHandler<Windows.Data.Pdf.PdfDocument *>;
++        interface Windows.Foundation.IAsyncOperation<Windows.Data.Pdf.PdfDocument *>;
++    }
++
++    [contract(Windows.Foundation.UniversalApiContract, 1.0)]
++    enum PdfPageRotation
++    {
++        Normal    = 0,
++        Rotate90  = 1,
++        Rotate180 = 2,
++        Rotate270 = 3
++    };
++
++    [object, uuid(ac7ebedd-80fa-4089-846e-81b77ff5a86c), exclusiveto(Windows.Data.Pdf.PdfDocument), contract(Windows.Foundation.UniversalApiContract, 1.0)]
++    interface IPdfDocument : IInspectable
++    {
++        HRESULT GetPage([in] UINT32 page_index, [out, retval] Windows.Data.Pdf.PdfPage **value);
++        [propget] HRESULT PageCount([out, retval] UINT32 *value);
++        [propget] HRESULT IsPasswordProtected([out, retval] boolean *value);
++    }
++
++    [object, uuid(433a0b5f-c007-4788-90f2-08143d922599), exclusiveto(Windows.Data.Pdf.PdfDocument), contract(Windows.Foundation.UniversalApiContract, 1.0)]
++    interface IPdfDocumentStatics : IInspectable
++    {
++        [overload("LoadFromFileAsync")] HRESULT LoadFromFileAsync([in] Windows.Storage.IStorageFile *file, [out, retval] Windows.Foundation.IAsyncOperation<Windows.Data.Pdf.PdfDocument *> **operation);
++        [overload("LoadFromFileAsync")] HRESULT LoadFromFileWithPasswordAsync([in] Windows.Storage.IStorageFile *file, [in] HSTRING password, [out, retval] Windows.Foundation.IAsyncOperation<Windows.Data.Pdf.PdfDocument *> **operation);
++        [overload("LoadFromStreamAsync")] HRESULT LoadFromStreamAsync([in] Windows.Storage.Streams.IRandomAccessStream *stream, [out, retval] Windows.Foundation.IAsyncOperation<Windows.Data.Pdf.PdfDocument *> **operation);
++        [overload("LoadFromStreamAsync")] HRESULT LoadFromStreamWithPasswordAsync([in] Windows.Storage.Streams.IRandomAccessStream *stream, [in] HSTRING password, [out, retval] Windows.Foundation.IAsyncOperation<Windows.Data.Pdf.PdfDocument *> **operation);
++    }
++
++    [object, uuid(9db4b0c8-5320-4cfc-ad76-493fdad0e594), exclusiveto(Windows.Data.Pdf.PdfPage), contract(Windows.Foundation.UniversalApiContract, 1.0)]
++    interface IPdfPage : IInspectable
++        requires Windows.Foundation.IClosable
++    {
++        [overload("RenderToStreamAsync")] HRESULT RenderToStreamAsync([in] Windows.Storage.Streams.IRandomAccessStream *stream, [out, retval] Windows.Foundation.IAsyncAction **action);
++        [overload("RenderToStreamAsync")] HRESULT RenderWithOptionsToStreamAsync([in] Windows.Storage.Streams.IRandomAccessStream *stream, [in] Windows.Data.Pdf.PdfPageRenderOptions *options, [out, retval] Windows.Foundation.IAsyncAction **action);
++        HRESULT PreparePageAsync([out, retval] Windows.Foundation.IAsyncAction **action);
++        [propget] HRESULT Index([out, retval] UINT32 *value);
++        [propget] HRESULT Size([out, retval] Windows.Foundation.Size *value);
++        [propget] HRESULT Dimensions([out, retval] Windows.Data.Pdf.PdfPageDimensions **value);
++        [propget] HRESULT Rotation([out, retval] Windows.Data.Pdf.PdfPageRotation *value);
++        [propget] HRESULT PreferredZoom([out, retval] FLOAT *value);
++    }
++
++    [object, uuid(22170471-313e-44e8-835d-63a3e7624a10), exclusiveto(Windows.Data.Pdf.PdfPageDimensions), contract(Windows.Foundation.UniversalApiContract, 1.0)]
++    interface IPdfPageDimensions : IInspectable
++    {
++        [propget] HRESULT MediaBox([out, retval] Windows.Foundation.Rect *value);
++        [propget] HRESULT CropBox([out, retval] Windows.Foundation.Rect *value);
++        [propget] HRESULT BleedBox([out, retval] Windows.Foundation.Rect *value);
++        [propget] HRESULT TrimBox([out, retval] Windows.Foundation.Rect *value);
++        [propget] HRESULT ArtBox([out, retval] Windows.Foundation.Rect *value);
++    }
++
++    [object, uuid(3c98056f-b7cf-4c29-9a04-52d90267f425), exclusiveto(Windows.Data.Pdf.PdfPageRenderOptions), contract(Windows.Foundation.UniversalApiContract, 1.0)]
++    interface IPdfPageRenderOptions : IInspectable
++    {
++        [propget] HRESULT SourceRect([out, retval] Windows.Foundation.Rect *value);
++        [propput] HRESULT SourceRect([in] Windows.Foundation.Rect value);
++        [propget] HRESULT DestinationWidth([out, retval] UINT32 *value);
++        [propput] HRESULT DestinationWidth([in] UINT32 value);
++        [propget] HRESULT DestinationHeight([out, retval] UINT32 *value);
++        [propput] HRESULT DestinationHeight([in] UINT32 value);
++        [propget] HRESULT BackgroundColor([out, retval] Windows.UI.Color *value);
++        [propput] HRESULT BackgroundColor([in] Windows.UI.Color value);
++        [propget] HRESULT IsIgnoringHighContrast([out, retval] boolean *value);
++        [propput] HRESULT IsIgnoringHighContrast([in] boolean value);
++        [propget] HRESULT BitmapEncoderId([out, retval] GUID *value);
++        [propput] HRESULT BitmapEncoderId([in] GUID value);
++    }
++
++    [static(Windows.Data.Pdf.IPdfDocumentStatics, Windows.Foundation.UniversalApiContract, 1.0), contract(Windows.Foundation.UniversalApiContract, 1.0), marshaling_behavior(agile)]
++    runtimeclass PdfDocument { [default] interface Windows.Data.Pdf.IPdfDocument; }
++
++    [contract(Windows.Foundation.UniversalApiContract, 1.0), marshaling_behavior(agile)]
++    runtimeclass PdfPage { [default] interface Windows.Data.Pdf.IPdfPage; interface Windows.Foundation.IClosable; }
++
++    [contract(Windows.Foundation.UniversalApiContract, 1.0), marshaling_behavior(agile)]
++    runtimeclass PdfPageDimensions { [default] interface Windows.Data.Pdf.IPdfPageDimensions; }
++
++    [activatable(Windows.Foundation.UniversalApiContract, 1.0), contract(Windows.Foundation.UniversalApiContract, 1.0), marshaling_behavior(agile)]
++    runtimeclass PdfPageRenderOptions { [default] interface Windows.Data.Pdf.IPdfPageRenderOptions; }
++}

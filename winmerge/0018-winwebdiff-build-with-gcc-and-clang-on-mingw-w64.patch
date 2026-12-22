@@ -1,0 +1,357 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 23:09:37 +0200
+Subject: [PATCH] WinWebDiff: Build with GCC and Clang on mingw-w64
+
+WIL does not build with GCC, and mingw-w64's WRL lacks Callback. A small
+header has the parts of both that are used here. WebView2.h does not tell
+GCC the interface identifiers that __uuidof would find, so name them.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ src/WinWebDiffLib/ComHelpers.hpp      | 175 ++++++++++++++++++++++++++
+ src/WinWebDiffLib/DiffHighlighter.hpp |   2 +-
+ src/WinWebDiffLib/InterfaceIds.hpp    |  56 +++++++++
+ src/WinWebDiffLib/WebDiffWindow.hpp   |   1 -
+ src/WinWebDiffLib/WebWindow.hpp       |  17 ++-
+ 5 files changed, 244 insertions(+), 7 deletions(-)
+ create mode 100644 src/WinWebDiffLib/ComHelpers.hpp
+ create mode 100644 src/WinWebDiffLib/InterfaceIds.hpp
+
+diff --git a/Externals/winwebdiff/src/WinWebDiffLib/ComHelpers.hpp b/Externals/winwebdiff/src/WinWebDiffLib/ComHelpers.hpp
+new file mode 100644
+index 0000000..0de43d6
+--- /dev/null
++++ b/Externals/winwebdiff/src/WinWebDiffLib/ComHelpers.hpp
+@@ -0,0 +1,175 @@
++// The parts of WRL's Callback and of WIL that this library uses, for
++// toolchains that provide neither.
++#pragma once
++
++#include <windows.h>
++#include <wrl/client.h>
++#include <cstdio>
++#include <memory>
++#include <string>
++#include <type_traits>
++#include <utility>
++#include <vector>
++#include "InterfaceIds.hpp"
++
++namespace Microsoft { namespace WRL { namespace CallbackDetails {
++
++template<class Interface, class Function, class Method>
++class Object;
++
++template<class Interface, class Function, class... Args>
++class Object<Interface, Function, HRESULT (STDMETHODCALLTYPE Interface::*)(Args...)> final : public Interface
++{
++public:
++	explicit Object(Function&& function) : m_function(std::move(function)) {}
++	virtual ~Object() = default;
++
++	HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppv) override
++	{
++		if (!ppv)
++			return E_POINTER;
++		if (!IsEqualIID(riid, IID_IUnknown) && !IsEqualIID(riid, InterfaceId<Interface>::get()))
++		{
++			*ppv = nullptr;
++			return E_NOINTERFACE;
++		}
++		*ppv = static_cast<Interface*>(this);
++		AddRef();
++		return S_OK;
++	}
++	ULONG STDMETHODCALLTYPE AddRef() override { return InterlockedIncrement(&m_refCount); }
++	ULONG STDMETHODCALLTYPE Release() override
++	{
++		const ULONG count = InterlockedDecrement(&m_refCount);
++		if (count == 0)
++			delete this;
++		return count;
++	}
++	HRESULT STDMETHODCALLTYPE Invoke(Args... args) override { return m_function(args...); }
++
++private:
++	Function m_function;
++	LONG m_refCount = 1;
++};
++
++} // namespace CallbackDetails
++
++template<class Interface, class Function>
++ComPtr<Interface> Callback(Function&& function)
++{
++	using Type = std::decay_t<Function>;
++	ComPtr<Interface> result;
++	result.Attach(new CallbackDetails::Object<Interface, Type, decltype(&Interface::Invoke)>(Type(std::forward<Function>(function))));
++	return result;
++}
++
++}} // namespace Microsoft::WRL
++
++namespace wil {
++
++template<class T>
++class com_ptr
++{
++public:
++	com_ptr() = default;
++	com_ptr(std::nullptr_t) {}
++	com_ptr(T* p) : m_p(p) { if (m_p) m_p->AddRef(); }
++	com_ptr(const com_ptr& other) : com_ptr(other.m_p) {}
++	com_ptr(com_ptr&& other) noexcept : m_p(std::exchange(other.m_p, nullptr)) {}
++	~com_ptr() { reset(); }
++
++	com_ptr& operator=(com_ptr other) noexcept { std::swap(m_p, other.m_p); return *this; }
++
++	void reset() { if (T* p = std::exchange(m_p, nullptr)) p->Release(); }
++	T* get() const { return m_p; }
++	T* operator->() const { return m_p; }
++	explicit operator bool() const { return m_p != nullptr; }
++	T** operator&() { reset(); return &m_p; }
++
++	template<class U>
++	com_ptr<U> try_query() const
++	{
++		com_ptr<U> result;
++		if (m_p)
++			m_p->QueryInterface(InterfaceId<U>::get(), reinterpret_cast<void**>(&result));
++		return result;
++	}
++	// WIL's version throws when the object lacks the interface; every caller here checks the result
++	template<class U>
++	com_ptr<U> query() const { return try_query<U>(); }
++
++	friend bool operator==(const com_ptr& a, const com_ptr& b) { return a.m_p == b.m_p; }
++	friend bool operator!=(const com_ptr& a, const com_ptr& b) { return a.m_p != b.m_p; }
++
++private:
++	T* m_p = nullptr;
++};
++
++template<class T>
++using com_ptr_t = com_ptr<T>;
++
++template<class T, class Traits>
++class unique_value
++{
++public:
++	unique_value() = default;
++	explicit unique_value(T value) : m_value(value) {}
++	unique_value(unique_value&& other) noexcept : m_value(std::exchange(other.m_value, Traits::invalid())) {}
++	unique_value(const unique_value&) = delete;
++	unique_value& operator=(unique_value other) noexcept { std::swap(m_value, other.m_value); return *this; }
++	~unique_value() { reset(); }
++
++	void reset()
++	{
++		T value = std::exchange(m_value, Traits::invalid());
++		if (value != Traits::invalid())
++			Traits::close(value);
++	}
++	T get() const { return m_value; }
++	T* operator&() { reset(); return &m_value; }
++	explicit operator bool() const { return m_value != Traits::invalid(); }
++	friend bool operator==(const unique_value& a, T b) { return a.m_value == b; }
++	friend bool operator!=(const unique_value& a, T b) { return a.m_value != b; }
++
++private:
++	T m_value = Traits::invalid();
++};
++
++struct cotaskmem_traits
++{
++	static wchar_t* invalid() { return nullptr; }
++	static void close(wchar_t* p) { CoTaskMemFree(p); }
++};
++struct file_traits
++{
++	static FILE* invalid() { return nullptr; }
++	static void close(FILE* fp) { fclose(fp); }
++};
++struct hfile_traits
++{
++	static HANDLE invalid() { return INVALID_HANDLE_VALUE; }
++	static void close(HANDLE h) { CloseHandle(h); }
++};
++using unique_cotaskmem_string = unique_value<wchar_t*, cotaskmem_traits>;
++using unique_file = unique_value<FILE*, file_traits>;
++using unique_hfile = unique_value<HANDLE, hfile_traits>;
++
++inline std::unique_ptr<wchar_t[]> ExpandEnvironmentStringsW(const wchar_t* text)
++{
++	const DWORD size = ::ExpandEnvironmentStringsW(text, nullptr, 0);
++	std::unique_ptr<wchar_t[]> result(new wchar_t[size + 1]());
++	::ExpandEnvironmentStringsW(text, result.get(), size);
++	return result;
++}
++
++inline std::unique_ptr<wchar_t[]> GetModuleFileNameW(HMODULE module)
++{
++	for (DWORD size = MAX_PATH; ; size *= 2)
++	{
++		std::unique_ptr<wchar_t[]> result(new wchar_t[size]());
++		if (::GetModuleFileNameW(module, result.get(), size) < size)
++			return result;
++	}
++}
++
++} // namespace wil
+diff --git a/Externals/winwebdiff/src/WinWebDiffLib/DiffHighlighter.hpp b/Externals/winwebdiff/src/WinWebDiffLib/DiffHighlighter.hpp
+index c9f7f5e..73ca137 100644
+--- a/Externals/winwebdiff/src/WinWebDiffLib/DiffHighlighter.hpp
++++ b/Externals/winwebdiff/src/WinWebDiffLib/DiffHighlighter.hpp
+@@ -880,7 +880,7 @@ public:
+ 
+ 	struct Context
+ 	{
+-		explicit struct Context(bool inPreElement, std::list<ModifiedNode>& nodes)
++		explicit Context(bool inPreElement, std::list<ModifiedNode>& nodes)
+ 			: inPreElement(inPreElement), nodes(nodes) { }
+ 		bool inPreElement;
+ 		std::list<ModifiedNode>& nodes;
+diff --git a/Externals/winwebdiff/src/WinWebDiffLib/InterfaceIds.hpp b/Externals/winwebdiff/src/WinWebDiffLib/InterfaceIds.hpp
+new file mode 100644
+index 0000000..005f6d9
+--- /dev/null
++++ b/Externals/winwebdiff/src/WinWebDiffLib/InterfaceIds.hpp
+@@ -0,0 +1,56 @@
++// Interface identifiers without __uuidof, which not every compiler has.
++#pragma once
++
++#include <WebView2.h>
++#include "WinWebDiffLib.h"
++
++template<class T>
++struct InterfaceId;
++
++template<>
++struct InterfaceId<IWebDiffCallback>
++{
++	static REFIID get()
++	{
++		static const IID iid = { 0xdc951f69, 0xc8ca, 0x44dd, { 0x8c, 0x3c, 0x8a, 0x9c, 0x76, 0xb0, 0x02, 0x2c } };
++		return iid;
++	}
++};
++
++#define WEBVIEW2_INTERFACE_ID(name) \
++	template<> struct InterfaceId<name> { static REFIID get() { return IID_##name; } }
++
++WEBVIEW2_INTERFACE_ID(ICoreWebView2);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2AcceleratorKeyPressedEventHandler);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2CallDevToolsProtocolMethodCompletedHandler);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2CapturePreviewCompletedHandler);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2Controller2);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2CreateCoreWebView2ControllerCompletedHandler);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2DevToolsProtocolEventReceivedEventHandler);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2DocumentTitleChangedEventHandler);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2Environment6);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2ExecuteScriptCompletedHandler);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2Frame2);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2Frame3);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2FrameCreatedEventHandler);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2FrameDestroyedEventHandler);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2FrameNavigationCompletedEventHandler);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2FrameNavigationStartingEventHandler);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2FrameWebMessageReceivedEventHandler);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2HistoryChangedEventHandler);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2NavigationCompletedEventHandler);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2NavigationStartingEventHandler);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2NewWindowRequestedEventHandler);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2PrintToPdfCompletedHandler);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2Profile2);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2Settings2);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2SourceChangedEventHandler);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2WebMessageReceivedEventHandler);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2WindowCloseRequestedEventHandler);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2ZoomFactorChangedEventHandler);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2_13);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2_4);
++WEBVIEW2_INTERFACE_ID(ICoreWebView2_7);
++
++#undef WEBVIEW2_INTERFACE_ID
+diff --git a/Externals/winwebdiff/src/WinWebDiffLib/WebDiffWindow.hpp b/Externals/winwebdiff/src/WinWebDiffLib/WebDiffWindow.hpp
+index ecb9231..b87f374 100644
+--- a/Externals/winwebdiff/src/WinWebDiffLib/WebDiffWindow.hpp
++++ b/Externals/winwebdiff/src/WinWebDiffLib/WebDiffWindow.hpp
+@@ -5,7 +5,6 @@
+ #include "DiffHighlighter.hpp"
+ #include "DiffLocation.hpp"
+ #include <shellapi.h>
+-#include <wil/win32_helpers.h>
+ 
+ class CWebDiffWindow : public IWebDiffWindow
+ {
+diff --git a/Externals/winwebdiff/src/WinWebDiffLib/WebWindow.hpp b/Externals/winwebdiff/src/WinWebDiffLib/WebWindow.hpp
+index 2e92c0b..7a30392 100644
+--- a/Externals/winwebdiff/src/WinWebDiffLib/WebWindow.hpp
++++ b/Externals/winwebdiff/src/WinWebDiffLib/WebWindow.hpp
+@@ -4,19 +4,26 @@
+ #undef min
+ #include <string>
+ #include <vector>
++#include <algorithm>
++#include <cfloat>
+ #include <filesystem>
+ #include <memory>
+ #include <cassert>
+ #include <functional>
+ #include <WebView2.h>
+-#include <WebView2EnvironmentOptions.h>
+ #include <CommCtrl.h>
+ #include <Shlwapi.h>
+ #include <WinInet.h>
++#ifdef _MSC_VER
+ #include <wrl.h>
+ #include <wil/com.h>
++#include <wil/win32_helpers.h>
++#else
++#include "ComHelpers.hpp"
++#endif
+ #include <wincrypt.h>
+ #include "WinWebDiffLib.h"
++#include "InterfaceIds.hpp"
+ #include "Utils.hpp"
+ #include "DOMUtils.hpp"
+ #include "resource.h"
+@@ -1110,7 +1117,7 @@ public:
+ 			return E_FAIL;
+ 		ComPtr<IWebDiffCallback> callback2(callback);
+ 		wil::com_ptr<ICoreWebView2Frame2> frame;
+-		target->QueryInterface<ICoreWebView2Frame2>(&frame);
++		target->QueryInterface(InterfaceId<ICoreWebView2Frame2>::get(), reinterpret_cast<void**>(&frame));
+ 		if (frame)
+ 			return frame->ExecuteScript(script,
+ 				Callback<ICoreWebView2ExecuteScriptCompletedHandler>(
+@@ -1125,7 +1132,7 @@ public:
+ 						return S_OK;
+ 					}).Get());
+ 		wil::com_ptr<ICoreWebView2> webview;
+-		target->QueryInterface<ICoreWebView2>(&webview);
++		target->QueryInterface(InterfaceId<ICoreWebView2>::get(), reinterpret_cast<void**>(&webview));
+ 		if (webview)
+ 			return webview->ExecuteScript(script,
+ 				Callback<ICoreWebView2ExecuteScriptCompletedHandler>(
+@@ -1880,7 +1887,7 @@ private:
+ 
+ 	void OnHScroll(UINT nSBCode, UINT nPos)
+ 	{
+-		SCROLLINFO si{ sizeof SCROLLINFO, SIF_POS | SIF_RANGE | SIF_PAGE | SIF_TRACKPOS };
++		SCROLLINFO si{ sizeof(SCROLLINFO), SIF_POS | SIF_RANGE | SIF_PAGE | SIF_TRACKPOS };
+ 		GetScrollInfo(m_hWebViewParent, SB_HORZ, &si);
+ 		switch (nSBCode) {
+ 		case SB_LINEUP:
+@@ -1907,7 +1914,7 @@ private:
+ 
+ 	void OnVScroll(UINT nSBCode, UINT nPos)
+ 	{
+-		SCROLLINFO si{ sizeof SCROLLINFO, SIF_POS | SIF_RANGE | SIF_PAGE | SIF_TRACKPOS };
++		SCROLLINFO si{ sizeof(SCROLLINFO), SIF_POS | SIF_RANGE | SIF_PAGE | SIF_TRACKPOS };
+ 		GetScrollInfo(m_hWebViewParent, SB_VERT, &si);
+ 		switch (nSBCode) {
+ 		case SB_LINEUP:

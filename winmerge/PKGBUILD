@@ -8,6 +8,12 @@ pkgrel=1
 # Submodules, at the commits of the release.
 _cliphcat_commit=8205db8a18ce664aa32ceb2aa6c107509b503a13
 _darkmodelib_commit=570c94f6902ee0c37d336d9c43f1254e8d13b9ae
+_frhed_commit=a0a2f13fe4c37a8f979407e997186680450ad7ca
+_winimerge_commit=10e78f722d4fb4beef9b38f8dd49111148206947
+_winwebdiff_commit=599feec418625462631aa904c74998c3358cc6b5
+# Merge7z compiles parts of 7-Zip's user interface, which the 7zip package does
+# not have. The code that reads archives is that package's 7z.dll.
+_7zip_commit=28aa8f4d9c30a04f2f463b9e86828440c0533fdb
 pkgdesc="Compare and merge files and folders (mingw-w64)"
 arch=('any')
 mingw_arch=('ucrt64' 'clang64')
@@ -17,17 +23,23 @@ msys2_references=(
   'anitya: 389957'
   'cpe: cpe:/a:winmerge:winmerge'
 )
-# MPL-2.0 is darkmodelib, MIT is cliphcat.
-license=('spdx:GPL-2.0-or-later AND MPL-2.0 AND MIT')
+# GPL-2.0-only is Frhed, LGPL-2.1-or-later is Merge7z, 7-Zip and LibXDiff,
+# BSD-3-Clause is WinWebDiff, MPL-2.0 is darkmodelib, MIT is cliphcat and
+# RapidJSON.
+license=('spdx:GPL-2.0-or-later AND GPL-2.0-only AND LGPL-2.1-or-later AND BSD-3-Clause AND MPL-2.0 AND MIT')
 depends=("${MINGW_PACKAGE_PREFIX}-cc-libs"
+         "${MINGW_PACKAGE_PREFIX}-7zip"
+         "${MINGW_PACKAGE_PREFIX}-freeimage"
          "${MINGW_PACKAGE_PREFIX}-libtree-sitter"
-         "${MINGW_PACKAGE_PREFIX}-poco")
+         "${MINGW_PACKAGE_PREFIX}-poco"
+         "${MINGW_PACKAGE_PREFIX}-webview2-loader")
 makedepends=("${MINGW_PACKAGE_PREFIX}-cc"
              "${MINGW_PACKAGE_PREFIX}-cmake"
              "${MINGW_PACKAGE_PREFIX}-ninja"
              "${MINGW_PACKAGE_PREFIX}-pkgconf"
              "${MINGW_PACKAGE_PREFIX}-boost"
              "${MINGW_PACKAGE_PREFIX}-clang-retro-mfc"
+             "${MINGW_PACKAGE_PREFIX}-rapidjson"
              "${MINGW_PACKAGE_PREFIX}-tools"
              'lemon'
              're2c')
@@ -39,6 +51,10 @@ optdepends=("${MINGW_PACKAGE_PREFIX}-gettext-tools: plugins for .po files"
 source=("${_realname}-${pkgver}.tar.gz::https://github.com/WinMerge/winmerge/archive/refs/tags/v${pkgver}.tar.gz"
         "cliphcat-${_cliphcat_commit}.tar.gz::https://github.com/WinMerge/cliphcat/archive/${_cliphcat_commit}.tar.gz"
         "darkmodelib-${_darkmodelib_commit}.tar.gz::https://github.com/WinMerge/darkmodelib/archive/${_darkmodelib_commit}.tar.gz"
+        "frhed-${_frhed_commit}.tar.gz::https://github.com/WinMerge/frhed/archive/${_frhed_commit}.tar.gz"
+        "winimerge-${_winimerge_commit}.tar.gz::https://github.com/WinMerge/winimerge/archive/${_winimerge_commit}.tar.gz"
+        "winwebdiff-${_winwebdiff_commit}.tar.gz::https://github.com/WinMerge/winwebdiff/archive/${_winwebdiff_commit}.tar.gz"
+        "7zip-${_7zip_commit}.tar.gz::https://github.com/WinMerge/7zip/archive/${_7zip_commit}.tar.gz"
         0001-add-a-cmake-build-for-mingw-w64.patch
         0002-name-the-base-class-instead-of-super.patch
         0003-find-the-program-s-files-in-a-prefix.patch
@@ -51,10 +67,20 @@ source=("${_realname}-${pkgver}.tar.gz::https://github.com/WinMerge/winmerge/arc
         0010-read-a-date-without-a-zone-in-the-offset-of-that-date.patch
         0011-write-what-gcc-and-clang-accept-too.patch
         0012-build-darkmodelib-without-xutility.patch
+        0013-build-the-hex-image-web-page-and-archive-components.patch
+        0014-merge7z-throw-its-errors-by-value.patch
+        0015-don-t-close-while-a-web-page-report-is-being-made.patch
+        0016-frhed-write-what-gcc-and-clang-accept-too.patch
+        0017-winimerge-build-with-gcc-and-clang-on-mingw-w64.patch
+        0018-winwebdiff-build-with-gcc-and-clang-on-mingw-w64.patch
         test-winmerge.sh)
 sha256sums=('c3362b3fe7b8c5a2a4dd2a0b2517d5a419d45ea0da0101a14f8b2fca7ad4e6a7'
             '9e66c050afad2e76fe5a3709962bf85b91fbd968c100d7bb037c62d46d6ffc2a'
             'fedbef28036b8791bdf1b903323bde01649c7b9325b385687b6431522550ae81'
+            '5cde6af71857e66c63b0f05863f1d4c5e01be274b44e1d403366bc0c0bab85a2'
+            '3741c8b712b32bc8e8a458164ed56ef7b304be7dc889fc5f4d361e8f82462d6b'
+            '55abeb85eabe49dc5785501a6307306e0e1109bd08d22cdc6e3eb194671376bd'
+            'a5234bfb6d7a54eacc8ded9825a0e032f64635998a903511dbc35d2698ac2872'
             '523664deac563d77b2e9c46f1a8dd634e929953447e72a330df3b23ad974017f'
             '7fffad3e36d1c368f30bc278c4cad72d35444f21a05f67915734c5037f874f22'
             '5561b2706b42cd319ccffd5ec4363ca3a0c09496b5ed328f975a834ab877f92e'
@@ -67,7 +93,13 @@ sha256sums=('c3362b3fe7b8c5a2a4dd2a0b2517d5a419d45ea0da0101a14f8b2fca7ad4e6a7'
             '9c6d8a2118108916b5592c694a284e74850ff39d66b50ab1bf30151c9c9dcbac'
             '8d5a169ecb4435a229be0bbad9ec99ff06cb407dbe486a8f8188ca65cf56d955'
             '191efa017d5e52e73283781312b3c7848b14c3e442be6dfe278ba12a284ed597'
-            'd40a72f67af9abde6a0d83d352459fd4965e3a603b033e28fd0491f53efe05f4')
+            'ff0c470c05cce0b146d580f41827eed8f78fb0c39205e6520268a029ceb53363'
+            'de0ec99f2a018a21d39b5333f953f330e387ffd6405a02d23ec78d6559a07bfc'
+            'e97966ba6568ae617c119d6dfe905c80388f334d261f6f4b0d84e80af2fb2c58'
+            '7a36fa0df883a4e026297d688ce00837d48aa5fa868d4b8f8af1749d021a25db'
+            'f890ac83b061153749c6eec2392a0cdcc162b3993bf44055a09a6ce1c745b886'
+            '1476ed51ae86adf697529ce832f64cd29a6b6bc01a3a37a10dfee3d292b1aca1'
+            'ca0ccd225c7a04c902645c318ae9b37ab96562fc9d7f2a7feca98cf22e0b7fe4')
 
 apply_patch_with_msg() {
   for _patch in "$@"; do
@@ -81,9 +113,12 @@ prepare() {
   cd "${_realname}-${pkgver}"
 
   rm -r Externals/{boost,googletest,poco,tree-sitter}
-  rmdir Externals/{cliphcat,darkmodelib}
-  mv "../cliphcat-${_cliphcat_commit}" Externals/cliphcat
-  mv "../darkmodelib-${_darkmodelib_commit}" Externals/darkmodelib
+  local _module _commit
+  for _module in cliphcat darkmodelib frhed winimerge winwebdiff 7zip; do
+    _commit="_${_module}_commit"
+    rmdir "Externals/${_module}"
+    mv "../${_module}-${!_commit}" "Externals/${_module}"
+  done
 
   apply_patch_with_msg \
     0001-add-a-cmake-build-for-mingw-w64.patch \
@@ -97,7 +132,13 @@ prepare() {
     0009-make-up-for-gaps-in-the-headers-of-mingw-w64.patch \
     0010-read-a-date-without-a-zone-in-the-offset-of-that-date.patch \
     0011-write-what-gcc-and-clang-accept-too.patch \
-    0012-build-darkmodelib-without-xutility.patch
+    0012-build-darkmodelib-without-xutility.patch \
+    0013-build-the-hex-image-web-page-and-archive-components.patch \
+    0014-merge7z-throw-its-errors-by-value.patch \
+    0015-don-t-close-while-a-web-page-report-is-being-made.patch \
+    0016-frhed-write-what-gcc-and-clang-accept-too.patch \
+    0017-winimerge-build-with-gcc-and-clang-on-mingw-w64.patch \
+    0018-winwebdiff-build-with-gcc-and-clang-on-mingw-w64.patch
 }
 
 build() {
@@ -127,10 +168,11 @@ check() {
   GTEST_FILTER=-CodepageDetectTest.GuessCodepageEncoding1 \
     ctest --test-dir "build-${MSYSTEM}" --output-on-failure
 
-  # The program itself: compare two files and two folders, and read the
-  # reports it writes.
+  # The program itself: compare files of each kind and folders, and read the
+  # reports it writes. It looks for 7z.dll in its own directory.
   rm -rf stage
   DESTDIR="${srcdir}/stage" cmake --install "build-${MSYSTEM}"
+  cp "${MINGW_PREFIX}/bin/7z.dll" "stage${MINGW_PREFIX}/bin"
   bash test-winmerge.sh "stage${MINGW_PREFIX}"
 }
 
@@ -142,4 +184,9 @@ package() {
   install -Dm644 LICENSE.md "${_licenses}/LICENSE.md"
   install -Dm644 Externals/cliphcat/LICENSE "${_licenses}/cliphcat/LICENSE"
   install -Dm644 -t "${_licenses}/darkmodelib" Externals/darkmodelib/LICENSE*.md
+  install -Dm644 Externals/frhed/GPL.txt "${_licenses}/frhed/GPL.txt"
+  install -Dm644 Externals/winimerge/GPL.txt "${_licenses}/winimerge/GPL.txt"
+  install -Dm644 -t "${_licenses}/winwebdiff" \
+    Externals/winwebdiff/LICENSE{,_LibXDiff,_RapidJSON,_WebView2}.txt
+  install -Dm644 -t "${_licenses}/7zip" Externals/7zip/DOC/{License,copying}.txt
 }

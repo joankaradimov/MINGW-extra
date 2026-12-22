@@ -1,0 +1,175 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 23:22:29 +0200
+Subject: [PATCH] Build the hex, image, web page and archive components
+
+WinMerge loads Frhed, WinIMerge, WinWebDiff and Merge7z at run time. Upstream
+builds each one from a solution of its own and downloads the result. Build
+those whose sources are in Externals, against the packaged FreeImage,
+WebView2 loader and RapidJSON, and install them where GetLibraryPath() looks.
+
+7z.dll comes from the 7zip package, which puts it next to WinMergeU.exe.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ ArchiveSupport/Merge7z/Merge7zCommon.cpp |   6 +-
+ CMakeLists.txt                           | 100 +++++++++++++++++++++++
+ Src/7zCommon.cpp                         |   4 +-
+ 3 files changed, 106 insertions(+), 4 deletions(-)
+ mode change 100755 => 100644 ArchiveSupport/Merge7z/Merge7zCommon.cpp
+
+diff --git a/ArchiveSupport/Merge7z/Merge7zCommon.cpp b/ArchiveSupport/Merge7z/Merge7zCommon.cpp
+old mode 100755
+new mode 100644
+index 47d8d5a69..dbe5bcf19
+--- a/ArchiveSupport/Merge7z/Merge7zCommon.cpp
++++ b/ArchiveSupport/Merge7z/Merge7zCommon.cpp
+@@ -621,7 +621,7 @@ int Merge7z::Initialize(DWORD dwFlags)
+ 	g_dwFlags = dwFlags;
+ 	if (dwFlags & Initialize::Local7z)
+ 	{
+-		GetModuleFileNameA(g_hInstance, g_cPath7z, sizeof g_cPath7z);
++		GetModuleFileNameA(nullptr, g_cPath7z, sizeof g_cPath7z);
+ 		PathRemoveFileSpecA(g_cPath7z);
+ 	}
+ 	else
+@@ -1091,10 +1091,10 @@ LPCTSTR Merge7z::LoadLang(LPCTSTR langFile)
+ 	if (HIWORD(langFile) == 0)
+ 	{
+ 		langFileGuess[0] = '\0';
+-		if (int cchLng = GetLocaleInfo(LCID(langFile), LOCALE_SISO639LANGNAME, langFileGuess, 4))
++		if (int cchLng = GetLocaleInfo(LCID(LOWORD(langFile)), LOCALE_SISO639LANGNAME, langFileGuess, 4))
+ 		{
+ 			langFileGuess[cchLng - 1] = '-';
+-			GetLocaleInfo(LCID(langFile), LOCALE_SISO3166CTRYNAME, langFileGuess + cchLng, 4);
++			GetLocaleInfo(LCID(LOWORD(langFile)), LOCALE_SISO3166CTRYNAME, langFileGuess + cchLng, 4);
+ 			langFile = langFileGuess;
+ 		}
+ 	}
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index b20599cbc..2fa1c4cda 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -460,6 +460,106 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/Externals/cliphcat/src/cliphcat.cpp)
+   install(TARGETS cliphcat RUNTIME DESTINATION ${libdir})
+ endif()
+ 
++# The comparison windows for other kinds of files. WinMerge loads each one on
++# first use, and does without the ones that are missing.
++set(ext ${CMAKE_CURRENT_SOURCE_DIR}/Externals)
++function(winmerge_component name folder)
++  set_target_properties(${name} PROPERTIES PREFIX "")
++  target_compile_definitions(${name} PRIVATE UNICODE _UNICODE)
++  install(TARGETS ${name} LIBRARY DESTINATION ${libdir}/${folder})
++endfunction()
++
++# The source files that a Visual C++ project lists.
++function(vcxproj_sources variable project)
++  get_filename_component(folder ${project} DIRECTORY)
++  file(STRINGS ${project} lines REGEX "<ClCompile Include=\"")
++  set(sources)
++  foreach(line IN LISTS lines)
++    string(REGEX REPLACE ".*Include=\"([^\"]+)\".*" "\\1" path "${line}")
++    string(REPLACE "\\" "/" path "${path}")
++    list(APPEND sources ${folder}/${path})
++  endforeach()
++  set(${variable} ${sources} PARENT_SCOPE)
++endfunction()
++
++# Upstream generates this header from the component's git tags.
++function(version_header name version)
++  string(REPLACE "." "," digits ${version})
++  file(CONFIGURE OUTPUT ${gen}/${name}/gen-versioninfo.h CONTENT
++"#define GEN_VER_VERSION_STRING \"${version}\\0\"
++#define GEN_VER_DIGITAL_VERSION ${digits}
++")
++  target_include_directories(${name} PRIVATE ${gen}/${name})
++endfunction()
++
++if(EXISTS ${ext}/frhed/FRHED/heksedit.def)
++  vcxproj_sources(frhed_sources ${ext}/frhed/FRHED/heksedit.vcxproj)
++  add_library(hekseditU MODULE ${frhed_sources}
++    ${ext}/frhed/FRHED/heksedit.def ${ext}/frhed/FRHED/heksedit.rc)
++  winmerge_component(hekseditU Frhed)
++  target_include_directories(hekseditU PRIVATE ${ext}/frhed/FRHED)
++  target_compile_definitions(hekseditU PRIVATE _WINDOWS)
++  # Its window classes are handles cast to object pointers: "this" may be
++  # null, and does not point to an object of that type.
++  target_compile_options(hekseditU PRIVATE
++    -fno-delete-null-pointer-checks -fno-strict-aliasing)
++  target_link_libraries(hekseditU PRIVATE
++    comctl32 comdlg32 gdi32 htmlhelp ole32 oleaut32 shlwapi uuid version wininet)
++endif()
++
++if(EXISTS ${ext}/winimerge/src/WinIMergeLib/WinIMergeLib.def)
++  find_path(FREEIMAGEPLUS_INCLUDE_DIR FreeImagePlus.h REQUIRED)
++  find_library(FREEIMAGE_LIBRARY freeimage REQUIRED)
++  find_library(FREEIMAGEPLUS_LIBRARY freeimageplus REQUIRED)
++  set(src ${ext}/winimerge/src/WinIMergeLib)
++  add_library(WinIMergeLib MODULE ${src}/WinIMergeLib.cpp ${src}/Win78Libraries.cpp
++    ${src}/WinIMergeLib.def ${src}/WinIMergeLib.rc)
++  winmerge_component(WinIMergeLib WinIMerge)
++  version_header(WinIMergeLib 1.0.60.0)
++  target_include_directories(WinIMergeLib PRIVATE ${FREEIMAGEPLUS_INCLUDE_DIR})
++  # mingw-w64 has neither Windows.Data.Pdf.h nor Windows.Media.Ocr.h.
++  add_custom_command(
++    OUTPUT ${gen}/windows.data.pdf.h
++    COMMAND ${WIDL} -h -o ${gen}/windows.data.pdf.h ${src}/windows.data.pdf.idl
++    DEPENDS ${src}/windows.data.pdf.idl)
++  target_sources(WinIMergeLib PRIVATE ${gen}/windows.data.pdf.h)
++  target_include_directories(WinIMergeLib PRIVATE ${gen})
++  target_compile_definitions(WinIMergeLib PRIVATE WINIMERGE_NO_OCR)
++  target_link_libraries(WinIMergeLib PRIVATE ${FREEIMAGEPLUS_LIBRARY} ${FREEIMAGE_LIBRARY}
++    comctl32 comdlg32 d2d1 gdi32 gdiplus msimg32 ole32 oleaut32 shlwapi uuid windowscodecs)
++endif()
++
++if(EXISTS ${ext}/winwebdiff/src/WinWebDiffLib/WinWebDiffLib.def)
++  find_path(WEBVIEW2_INCLUDE_DIR WebView2.h REQUIRED)
++  # There is no import library.
++  find_file(WEBVIEW2_LIBRARY WebView2Loader.dll
++    HINTS ${WEBVIEW2_INCLUDE_DIR}/../bin REQUIRED)
++  find_path(RAPIDJSON_INCLUDE_DIR rapidjson/document.h REQUIRED)
++  set(src ${ext}/winwebdiff/src/WinWebDiffLib)
++  add_library(WinWebDiffLib MODULE ${src}/WinWebDiffLib.cpp
++    ${src}/WinWebDiffLib.def ${src}/WinWebDiffLib.rc)
++  winmerge_component(WinWebDiffLib WinWebDiff)
++  version_header(WinWebDiffLib 1.0.21.0)
++  target_compile_definitions(WinWebDiffLib PRIVATE WINWEBDIFFLIB_EXPORTS)
++  target_include_directories(WinWebDiffLib PRIVATE ${WEBVIEW2_INCLUDE_DIR} ${RAPIDJSON_INCLUDE_DIR})
++  target_link_libraries(WinWebDiffLib PRIVATE ${WEBVIEW2_LIBRARY}
++    comctl32 comdlg32 crypt32 gdi32 msimg32 ole32 oleaut32 shlwapi uuid uxtheme wininet)
++endif()
++
++if(EXISTS ${ext}/7zip/CPP/7zip/Archive/IArchive.h)
++  vcxproj_sources(merge7z_sources ${CMAKE_CURRENT_SOURCE_DIR}/ArchiveSupport/Merge7z/Merge7z.vcxproj)
++  # GNU ld wants every class that an inline function names, called or not.
++  add_library(Merge7z MODULE ${merge7z_sources}
++    ${ext}/7zip/CPP/Common/DynLimBuf.cpp
++    ${ext}/7zip/CPP/7zip/Common/MethodProps.cpp
++    ${ext}/7zip/CPP/7zip/UI/Common/HashCalc.cpp
++    ArchiveSupport/Merge7z/Merge7z.def ${ext}/7zip/CPP/7zip/UI/GUI/resource.rc)
++  winmerge_component(Merge7z Merge7z)
++  target_compile_definitions(Merge7z PRIVATE Z7_LANG _WINDOWS _USRDLL)
++  target_include_directories(Merge7z PRIVATE ${ext}/7zip ${ext}/7zip/CPP)
++  target_link_libraries(Merge7z PRIVATE comctl32 comdlg32 gdi32 ole32 oleaut32 shell32 shlwapi uuid version)
++endif()
++
+ # GetProgPath() looks for share/winmerge next to bin.
+ set(datadir ${CMAKE_INSTALL_DATAROOTDIR}/winmerge)
+ install(TARGETS WinMergeU RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+diff --git a/Src/7zCommon.cpp b/Src/7zCommon.cpp
+index f6017a369..e7f151927 100644
+--- a/Src/7zCommon.cpp
++++ b/Src/7zCommon.cpp
+@@ -247,7 +247,9 @@ void CTempPathContext::Swap(int idx1, int idx2)
+  */
+ DWORD NTAPI VersionOf7z()
+ {
+-	String path = paths::ConcatPath(env::GetProgPath(), _T("Merge7z\\7z.dll"));
++	tchar_t program[MAX_PATH] = {};
++	::GetModuleFileName(nullptr, program, MAX_PATH);
++	String path = paths::ConcatPath(paths::GetPathOnly(program), _T("7z.dll"));
+ 	unsigned versionMS = 0;
+ 	unsigned versionLS = 0;
+ 	CVersionInfo(path.c_str()).GetFixedFileVersion(versionMS, versionLS);

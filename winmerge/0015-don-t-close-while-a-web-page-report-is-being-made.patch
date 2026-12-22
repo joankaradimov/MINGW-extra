@@ -1,0 +1,62 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Tue, 22 Dec 2026 23:22:32 +0200
+Subject: [PATCH] Don't close while a web page report is being made
+
+With -noninteractive, WinMerge closes its window once it is idle. Waiting for
+the web page view runs a message loop, whose OnIdle() counted as idle: the
+window closed before the report was done, and the loop then used it.
+
+Upstream: not submitted
+Applies-to: all environments
+---
+ Src/MainFrm.cpp | 2 ++
+ Src/Merge.cpp   | 2 ++
+ Src/Merge.h     | 1 +
+ 3 files changed, 5 insertions(+)
+
+diff --git a/Src/MainFrm.cpp b/Src/MainFrm.cpp
+index 28bddca6a..56d7e315b 100644
+--- a/Src/MainFrm.cpp
++++ b/Src/MainFrm.cpp
+@@ -4376,6 +4376,7 @@ void CMainFrame::UnwatchDocuments(IMergeDoc* pMergeDoc)
+ 
+ void CMainFrame::WaitAndDoMessageLoop(bool& completed, int ms)
+ {
++	++theApp.m_nWaitLoops;
+ 	long lIdleCount = 0;
+ 	while (!completed)
+ 	{
+@@ -4389,6 +4390,7 @@ void CMainFrame::WaitAndDoMessageLoop(bool& completed, int ms)
+ 			lIdleCount = 0;
+ 		Sleep(ms);
+ 	}
++	--theApp.m_nWaitLoops;
+ }
+ 
+ void CMainFrame::OutputLog(Logger::LogLevel level, const std::chrono::system_clock::time_point& tp, const String& msg, bool show)
+diff --git a/Src/Merge.cpp b/Src/Merge.cpp
+index 020888e91..65333863f 100644
+--- a/Src/Merge.cpp
++++ b/Src/Merge.cpp
+@@ -774,6 +774,8 @@ int CMergeApp::DoMessageBox(const tchar_t* lpszPrompt, UINT nType, UINT nIDPromp
+ 
+ bool CMergeApp::IsReallyIdle() const
+ {
++	if (m_nWaitLoops > 0)
++		return false;
+ 	if (!m_pDirTemplate)
+ 		return true;
+ 	bool idle = true;
+diff --git a/Src/Merge.h b/Src/Merge.h
+index 4cde86b1d..9f0dd9888 100644
+--- a/Src/Merge.h
++++ b/Src/Merge.h
+@@ -99,6 +99,7 @@ public:
+ 	static void SetupTempPath();
+ 	static void InitSyntaxParserFactories();
+ 	bool IsReallyIdle() const;
++	int m_nWaitLoops = 0; /**< Nested message loops waiting for something to complete */
+ 	void RegisterIdleFunc(std::function<void()> func) { m_idleFuncs.push_back(func); };
+ 	CMultiDocTemplate* GetOpenTemplate();
+ 	CMultiDocTemplate* GetDiffTemplate();
