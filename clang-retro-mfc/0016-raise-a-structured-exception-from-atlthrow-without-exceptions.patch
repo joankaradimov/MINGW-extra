@@ -1,0 +1,84 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joan Karadimov <joan.karadimov@gmail.com>
+Date: Sat, 26 Dec 2026 04:40:00 +0200
+Subject: [PATCH] Raise a structured exception from AtlThrow without exceptions
+
+AtlThrow and AtlThrowLastWin32 threw a CAtlException unconditionally.
+GCC rejects a throw expression under -fno-exceptions, so every file that
+includes atlbase.h failed to compile in a program built without C++
+exceptions, as Chromium is: twenty of its objects with MinGW GCC. Clang
+lets a throw in a system header through, and the program then ends in
+std::terminate.
+
+ATL, with _ATL_NO_EXCEPTIONS defined, raises a noncontinuable structured
+exception with no parameters instead: STATUS_NO_MEMORY for E_OUTOFMEMORY
+and STATUS_ILLEGAL_INSTRUCTION for any other HRESULT, AtlThrowLastWin32
+included (checked against MSVC's ATL by running a program, not by
+reading it). atlexcept.h now does the same with _ATL_NO_EXCEPTIONS or
+without C++ exceptions; with them, nothing changes.
+---
+ include/atlexcept.h | 27 ++++++++++++++++++++++++++-
+ 1 file changed, 26 insertions(+), 1 deletion(-)
+
+diff --git a/include/atlexcept.h b/include/atlexcept.h
+index f9749c2..eec74cc 100644
+--- a/include/atlexcept.h
++++ b/include/atlexcept.h
+@@ -8,6 +8,11 @@
+ // COleException for the rest. Define AtlThrow before including ATL's
+ // headers to throw something else.
+ //
++// Without C++ exceptions (-fno-exceptions), or with _ATL_NO_EXCEPTIONS
++// defined, AtlThrow raises a noncontinuable structured exception instead,
++// as ATL does with _ATL_NO_EXCEPTIONS: STATUS_NO_MEMORY for E_OUTOFMEMORY,
++// STATUS_ILLEGAL_INSTRUCTION for any other HRESULT.
++//
+ // Part of clang-retro MFC, an independent implementation of the MFC API.
+ // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+ #ifndef __ATLEXCEPT_H__
+@@ -20,8 +25,22 @@
+ void __stdcall AfxThrowOleException(LONG sc);
+ #endif
+ 
++#if defined(_ATL_NO_EXCEPTIONS) || \
++    !(defined(__cpp_exceptions) || defined(__EXCEPTIONS))
++#define _ATLEXCEPT_RAISES 1
++#endif
++
+ namespace ATL {
+ 
++#ifdef _ATLEXCEPT_RAISES
++[[noreturn]] inline void AtlRaiseForHresult(HRESULT hr) {
++  ::RaiseException(hr == E_OUTOFMEMORY ? 0xC0000017u   // STATUS_NO_MEMORY
++                                       : 0xC000001Du,  // STATUS_ILLEGAL_INSTRUCTION
++                   EXCEPTION_NONCONTINUABLE, 0, nullptr);
++  __builtin_unreachable();
++}
++#endif
++
+ class CAtlException {
+ public:
+   HRESULT m_hr;
+@@ -33,7 +52,9 @@ public:
+ 
+ #ifndef AtlThrow
+ #define AtlThrow ATL::AtlThrowImpl
+-#ifdef __AFX_H__
++#ifdef _ATLEXCEPT_RAISES
++[[noreturn]] inline void AtlThrowImpl(HRESULT hr) { AtlRaiseForHresult(hr); }
++#elif defined(__AFX_H__)
+ [[noreturn]] inline void AtlThrowImpl(HRESULT hr) {
+   if (hr == E_OUTOFMEMORY) AfxThrowMemoryException();
+   if (hr == E_INVALIDARG) AfxThrowInvalidArgException();
+@@ -55,7 +76,11 @@ inline HRESULT AtlHresultFromWin32(DWORD dw) { return HRESULT_FROM_WIN32(dw); }
+ // Declared as ATL declares it, so that a program may declare it first.
+ ATL_NOINLINE __declspec(noreturn) inline void WINAPI AtlThrowLastWin32() {
+   AtlThrow(AtlHresultFromLastError());
++#ifdef _ATLEXCEPT_RAISES
++  AtlRaiseForHresult(E_FAIL);  // (not reached when AtlThrow raises)
++#else
+   throw CAtlException(E_FAIL);  // (not reached when AtlThrow throws)
++#endif
+ }
+ 
+ }  // namespace ATL

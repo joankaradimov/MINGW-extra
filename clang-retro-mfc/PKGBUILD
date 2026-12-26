@@ -6,7 +6,7 @@ pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
 _commit=6e685d8e7cf2e4def99039f2c71e96b44287a8c8
 # Upstream tags no releases: 6.0 is the version its .pc files give.
 pkgver=6.0.r568.6e685d8
-pkgrel=2
+pkgrel=3
 pkgdesc="Independent implementation of the MFC and ATL APIs (mingw-w64)"
 arch=('any')
 mingw_arch=('ucrt64' 'clang64')
@@ -38,7 +38,8 @@ source=("${_realname}-${_commit}.tar.gz::https://github.com/clang-retro/mfc/arch
         0012-define-atl-noinline-and-declare-atlthrowlastwin32-as-atl-does.patch
         0013-include-shellapi-h-from-atlwin-h.patch
         0014-add-atls-token-classes-to-atlsecurity-h.patch
-        0015-translate-a-pages-messages-itself-outside-a-property-sheet.patch)
+        0015-translate-a-pages-messages-itself-outside-a-property-sheet.patch
+        0016-raise-a-structured-exception-from-atlthrow-without-exceptions.patch)
 sha256sums=('27b0211e91c33a9458ab5e0f2282963b2203007ddb1eb555123d373293c88855'
             '6b9a54628b0c912d1dcc82881c3a01a7a387dc330d68b8f205dbab60ac536edf'
             '40372bac45e8d401ee5118fa89448f4e79122dbb972132a8491ae5d398e6503f'
@@ -54,7 +55,8 @@ sha256sums=('27b0211e91c33a9458ab5e0f2282963b2203007ddb1eb555123d373293c88855'
             '53e55e3745940b24d5af9b0773ad2f29fc63e16921fd1f4f858cea880befef5f'
             '50ac1cc3028c000ade5e218f2181c10801128dbec5aabc81bbd7b72b185eab4c'
             'c652de618ce76d65e96d780142e59f1c5d36db37c5198f2e0decce684b271499'
-            '1613b852ab83d124c9cb48b23003316463551c69bc324d288f707f2fce58083a')
+            '1613b852ab83d124c9cb48b23003316463551c69bc324d288f707f2fce58083a'
+            'f9588319e4e7b66c7c49d8e370c99dc93a72f7b0cac2d44a77768a43fc505e51')
 
 apply_patch_with_msg() {
   for _patch in "$@"; do
@@ -81,7 +83,8 @@ prepare() {
     0012-define-atl-noinline-and-declare-atlthrowlastwin32-as-atl-does.patch \
     0013-include-shellapi-h-from-atlwin-h.patch \
     0014-add-atls-token-classes-to-atlsecurity-h.patch \
-    0015-translate-a-pages-messages-itself-outside-a-property-sheet.patch
+    0015-translate-a-pages-messages-itself-outside-a-property-sheet.patch \
+    0016-raise-a-structured-exception-from-atlthrow-without-exceptions.patch
 }
 
 _make() {
